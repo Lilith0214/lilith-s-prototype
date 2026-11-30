@@ -195,6 +195,8 @@ button { cursor: pointer; }
   padding: 0;
   flex: none;
 }
+.set-main { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; }
+.set-main .btn { height: 28px; padding: 0 10px; font-size: 12px; }
 .glance-card .hd .tag,
 .biz-flag .tag { flex: 0 0 auto; width: fit-content; align-self: center; }
 .biz-flag { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -801,6 +803,8 @@ const customers = [
   }
 ];
 
+customers.forEach(function (c) { c.main = firstWalletCurrency(c); });
+
 let lines, merchants, credit, ledger, vouchers, receivables;
 function cur() { return customers.find(function (c) { return c.id === state.customerId; }); }
 function bind(id) {
@@ -1098,9 +1102,9 @@ function creditAmount(c, merchant, biz) {
   const own = merchant.lineCredit && merchant.lineCredit[biz];
   if (own && (own.limit || own.used)) return { limit: own.limit, used: own.used, tag: "", source: own };
   const pool = merchant.credit;
-  if (pool && (pool.limit || pool.used)) return { limit: pool.limit, used: pool.used, tag: "商户维度共用", source: pool };
+  if (pool && (pool.limit || pool.used)) return { limit: pool.limit, used: pool.used, tag: "跨业务共享", source: pool };
   const shared = c.customerCredit && c.customerCredit[c.main];
-  if (shared && (shared.limit || shared.used)) return { limit: shared.limit, used: shared.used, tag: "客户维度共用", source: shared };
+  if (shared && (shared.limit || shared.used)) return { limit: shared.limit, used: shared.used, tag: "跨业务共享", source: shared };
   const bagItem = c.credit && c.credit[c.main] && c.credit[c.main][biz];
   if (bagItem && (bagItem.limit || bagItem.used)) return { limit: bagItem.limit, used: bagItem.used, tag: "", source: bagItem };
   return null;
@@ -1130,8 +1134,8 @@ function creditRecords() {
       const p = c.pendingCredit[key];
       const targets = [];
       if (p.dim === "line") targets.push({ merchantId: p.merchantId, biz: p.biz, tag: "" });
-      else if (p.dim === "merchant") CREDIT_BIZ.forEach(function (biz) { targets.push({ merchantId: p.merchantId, biz: biz, tag: "商户维度共用" }); });
-      else c.merchants.forEach(function (m) { CREDIT_BIZ.forEach(function (biz) { if ((c.lines || []).some(function (l) { return l.merchantId === m.id && l.biz === biz; })) targets.push({ merchantId: m.id, biz: biz, tag: "客户维度共用" }); }); });
+          else if (p.dim === "merchant") CREDIT_BIZ.forEach(function (biz) { targets.push({ merchantId: p.merchantId, biz: biz, tag: "跨业务共享" }); });
+      else c.merchants.forEach(function (m) { CREDIT_BIZ.forEach(function (biz) { if ((c.lines || []).some(function (l) { return l.merchantId === m.id && l.biz === biz; })) targets.push({ merchantId: m.id, biz: biz, tag: "跨业务共享" }); }); });
       targets.forEach(function (t) {
         const merchant = c.merchants.find(function (x) { return x.id === t.merchantId; }) || {};
         pushCreditRow(rows, {
@@ -1154,7 +1158,7 @@ function viewCredit() {
     return true;
   });
   state.creditRows = creditRecords();
-  const head = ["商户ID", "商户名称", "客户名称", "子业务线", "币种", "信用额度", "总信用额度", "已用额度", "剩余额度", "审核状态", "申请人", "申请时间", "操作"];
+  const head = ["商户ID", "商户名称", "客户名称", "子业务线", "币种", "信用额度", "总信用额度（客户）", "已用额度", "剩余额度", "审核状态", "申请人", "申请时间", "操作"];
   const body = rows.length ? rows.map(function (r) {
     const amount = '<div>' + money(r.limit, r.ccy) + (r.tag ? ' <span class="tag main">' + esc(r.tag) + "</span>" : "") + "</div>";
     const used = r.used == null ? "—" : money(r.used, r.ccy);
@@ -1203,17 +1207,6 @@ function mainCredit(c) {
 }
 function atLeastZero(n) {
   return n < 0 ? 0 : n;
-}
-function usableMainAmount(c) {
-  const mine = activeOf(c);
-  const realUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.real) || 0, l.ccy); }, 0);
-  const debtUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.openingDebt) || 0, l.ccy); }, 0);
-  const creditUsd = usdOf(mainCredit(c).remain, c.main);
-  const pre = (c.precharge && c.precharge[c.main] && c.precharge[c.main].used) || 0;
-  return atLeastZero((realUsd - debtUsd + creditUsd + usdOf(pre, c.main)) / RATE[c.main]);
-}
-function usableInMain(c) {
-  return money(usableMainAmount(c), c.main);
 }
 function usableInCcy(list, ccy, preUsed) {
   const real = list.filter(function (l) { return l.ccy === ccy; }).reduce(function (s, l) { return s + (Number(l.real) || 0); }, 0);
@@ -1290,18 +1283,39 @@ function stackMoney(rows, key) {
   return rows.map(function (r) { return "<div>" + money(r[key], r.ccy) + "</div>"; }).join("");
 }
 function totalInMain(c, rows, key) {
-  const usd = rows.reduce(function (s, r) { return s + usdOf(Number(r[key] || 0), r.ccy); }, 0);
-  return money(usd / RATE[c.main], c.main);
+  const row = (rows || []).find(function (r) { return r.ccy === c.main; });
+  return money(row ? Number(row[key] || 0) : 0, c.main);
+}
+function usableInMain(c) {
+  const mine = activeOf(c).filter(function (l) { return l.ccy === c.main; });
+  const real = mine.reduce(function (s, l) { return s + (Number(l.real) || 0); }, 0);
+  const debt = mine.reduce(function (s, l) { return s + (Number(l.openingDebt) || 0); }, 0);
+  const pre = (c.precharge && c.precharge[c.main] && c.precharge[c.main].used) || 0;
+  return money(atLeastZero(real - debt + mainCredit(c).remain + pre), c.main);
+}
+function mainStatNote(main) {
+  return "按主币种 " + main + " 统计";
+}
+function firstWalletCurrency(c) {
+  const rows = (c.lines || []).slice().sort(function (a, b) {
+    const ac = a.created || "9999-99-99";
+    const bc = b.created || "9999-99-99";
+    if (ac < bc) return -1;
+    if (ac > bc) return 1;
+    return String(a.id) < String(b.id) ? -1 : 1;
+  });
+  return rows.length ? rows[0].ccy : c.main;
 }
 
 function viewHome() {
   const list = active();
   const main = cur().main;
-  const note = "按主币种" + main + "换算";
+  const note = mainStatNote(main);
+  const preUsed = (cur().precharge && cur().precharge[main] && cur().precharge[main].used) || 0;
   const credit = mainCredit(cur());
   return '<div class="wallet-board"><div class="hero-row">'
-    + '<div class="hero-amt"><div class="k">当前金额</div><div class="v">' + mainMoney(sumUsd(list, "current")) + '</div><div class="s">' + note + "</div></div>"
-    + '<div class="hero-amt avail"><div class="k">可用余额</div><div class="v">' + money(usableMainAmount(cur()), main) + '</div><div class="s">' + note + "</div></div>"
+    + '<div class="hero-amt"><div class="k">当前金额</div><div class="v">' + money(sumCcy(list, main, "current"), main) + '</div><div class="s">' + note + "</div></div>"
+    + '<div class="hero-amt avail"><div class="k">可用余额</div><div class="v">' + money(usableInCcy(list, main, preUsed), main) + '</div><div class="s">' + note + "</div></div>"
     + '<div class="hero-amt"><div class="k">信用额度</div><div class="v">' + money(credit.limit, main) + "</div></div>"
     + "</div>"
     + '<div class="glance"><div class="glance-head"><div class="seg">'
@@ -1573,8 +1587,9 @@ function switchBox(key, title, on, text) {
   return '<div class="sw"><div class="hd"><span>' + esc(title) + '</span><button class="toggle' + (on ? " on" : "") + '" data-toggle="' + key + '" aria-label="' + esc(title) + '"><i></i></button></div><p>' + esc(text) + '</p></div>';
 }
 function inMainMoney(list, key, main) {
-  if (!list.length) return "—";
-  return money(sumMain(list, key) / RATE[main], main);
+  const mine = list.filter(function (l) { return l.ccy === main; });
+  if (!mine.length) return money(0, main);
+  return money(mine.reduce(function (s, l) { return s + Number(l[key] || 0); }, 0), main);
 }
 function earliest(list, key) {
   const vals = list.map(function (l) { return l[key]; }).filter(function (v) { return v && v !== "—"; });
@@ -1630,12 +1645,8 @@ function merchantAvail(list, main, merchant) {
     }, 0);
   }
   const pre = merchant && merchant.precharge && merchant.precharge[main] ? Number(merchant.precharge[main].used) || 0 : 0;
-  let totalUsd = 0;
-  ccyOrder(list, main).forEach(function (ccy) {
-    totalUsd += usdOf(atLeastZero(raw(ccy) + (ccy === main ? pre : 0)), ccy);
-  });
   return {
-    total: list.length ? money(totalUsd / RATE[main], main) : "—",
+    total: list.length ? money(atLeastZero(raw(main) + pre), main) : "—",
     main: hasMain ? money(atLeastZero(raw(main) + pre), main) : "—",
     other: others.length ? others.map(function (ccy) { return "<div>" + money(atLeastZero(raw(ccy)), ccy) + "</div>"; }).join("") : "—"
   };
@@ -1716,7 +1727,8 @@ function currencyCards(list) {
       const preUsed = (cur().precharge && cur().precharge[ccy] && cur().precharge[ccy].used) || 0;
       const extra = (ccy === main && cur().customerCredit && cur().customerCredit[ccy]) || { limit: 0, used: 0 };
       const limit = ccy === main ? creditSum(ccy).limit + (Number(extra.limit) || 0) : null;
-      return '<article class="glance-card"><div class="hd">' + flagIcon(ccy) + '<div class="hd-title inline"><span class="ccy-code">' + esc(ccy) + "</span>" + tag(ccy === main ? "main" : "sub", ccy === main ? "主币种" : "非主币种") + '</div><button class="link detail-link" type="button" data-ccy-open="' + esc(ccy) + '">账户明细</button></div><div class="big">' + money(sumCcy(list, ccy, "current"), ccy) + "</div>"
+      const setMain = ccy === main ? "" : '<div class="set-main"><button type="button" class="btn" data-set-main="' + esc(ccy) + '">设为主币种</button><button type="button" class="help-tip" data-tip="设为主币种不会换汇，而是支持按不同币种进行总金额维度的统计" aria-label="设为主币种不会换汇，而是支持按不同币种进行总金额维度的统计">?</button></div>';
+      return '<article class="glance-card"><div class="hd">' + flagIcon(ccy) + '<div class="hd-title inline"><span class="ccy-code">' + esc(ccy) + "</span>" + tag(ccy === main ? "main" : "sub", ccy === main ? "主币种" : "非主币种") + '</div><button class="link detail-link" type="button" data-ccy-open="' + esc(ccy) + '">账户明细</button></div>' + setMain + '<div class="big">' + money(sumCcy(list, ccy, "current"), ccy) + "</div>"
         + subline("可用金额", money(usableInCcy(list, ccy, preUsed), ccy), "avail")
         + subline("真实金额", money(sumCcy(list, ccy, "real"), ccy))
         + subline("信用额度", limit == null ? "—" : money(limit, ccy))
@@ -1730,17 +1742,17 @@ function bizCards(list) {
   if (!bizs.length) return "";
   return '<div class="glance-grid">'
     + bizs.map(function (b) {
-      const mine = list.filter(function (l) { return l.biz === b; });
-      const currentUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.current) || 0, l.ccy); }, 0);
-      const realUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.real) || 0, l.ccy); }, 0);
-      const debtUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.openingDebt) || 0, l.ccy); }, 0);
+      const mine = list.filter(function (l) { return l.biz === b && l.ccy === main; });
+      const current = mine.reduce(function (s, l) { return s + (Number(l.current) || 0); }, 0);
+      const real = mine.reduce(function (s, l) { return s + (Number(l.real) || 0); }, 0);
+      const debt = mine.reduce(function (s, l) { return s + (Number(l.openingDebt) || 0); }, 0);
       const item = bag(main, b);
       const creditLimit = hasCredit(b) ? item.limit : null;
       const creditRemain = hasCredit(b) ? item.limit - item.used : 0;
-      const usable = atLeastZero((realUsd - debtUsd) / RATE[main] + creditRemain);
-      return '<article class="glance-card"><div class="hd"><span class="mark">' + esc(b.slice(0, 1)) + '</span><div class="hd-title"><span class="ccy-code">' + b + '</span></div><button class="link detail-link" type="button" data-biz-open="' + b + '">账户明细</button></div><div class="big">' + money(currentUsd / RATE[main], main) + "</div>"
+      const usable = atLeastZero(real - debt + creditRemain);
+      return '<article class="glance-card"><div class="hd"><span class="mark">' + esc(b.slice(0, 1)) + '</span><div class="hd-title"><span class="ccy-code">' + b + '</span></div><button class="link detail-link" type="button" data-biz-open="' + b + '">账户明细</button></div><div class="big">' + money(current, main) + "</div>"
         + subline("可用金额", money(usable, main), "avail")
-        + subline("真实金额", money(realUsd / RATE[main], main))
+        + subline("真实金额", money(real, main))
         + subline("信用额度", creditLimit == null ? "—" : money(creditLimit, main))
         + "</article>";
     }).join("")
@@ -1790,30 +1802,31 @@ function linesTableBody(rows) {
     const item = bag(l.ccy, l.biz);
     const pre = l.ccy === cur().main && m.precharge && m.precharge[l.ccy] ? m.precharge[l.ccy] : null;
     const showLineCredit = hasCredit(l.biz) && l.ccy === cur().main;
-    return "<tr><td>" + esc(l.merchantId) + "</td><td class=\"biz " + l.biz + "\">" + l.biz + "</td><td>" + esc(l.merchantName) + "</td><td>" + esc(m.email || "—") + "</td><td>" + esc(l.uniq || m.uniq || "—") + "</td><td>" + esc(l.erp || m.erp || "—") + "</td><td>" + esc(l.ccy) + "</td><td>" + tag(l.ccy === cur().main ? "main" : "sub", l.ccy === cur().main ? "主币种" : "非主币种") + "</td><td>" + statusTag(l.status) + "</td><td>" + (pre ? money(pre.limit || 0, l.ccy) : "—") + "</td><td>" + (pre ? money(pre.used || 0, l.ccy) : "—") + "</td><td>" + esc(l.fee || "公司承担") + "</td><td>" + esc(l.fxTopup || "关闭") + "</td><td>" + money(l.current, l.ccy) + "</td><td>" + money(atLeastZero((Number(l.real) || 0) - (Number(l.openingDebt) || 0)), l.ccy) + "</td><td>" + money(l.real, l.ccy) + "</td><td>" + money(l.frozen, l.ccy) + "</td><td>" + (showLineCredit ? money(item.limit, l.ccy) : "—") + "</td><td>" + (showLineCredit ? money(item.used, l.ccy) : "—") + "</td><td>" + (showLineCredit ? money(item.limit - item.used, l.ccy) : "—") + "</td><td>" + (showLineCredit ? quotaStatus(item.limit, item.limit - item.used) : "—") + "</td><td>" + money(Number(l.openingDebt) || 0, l.ccy) + "</td><td>" + (l.opening ? tag("ok", "已设置") : tag("off", "未设置")) + "</td><td>" + (l.opening ? esc(l.openingAt) : "—") + "</td><td>" + esc(l.id) + "</td><td>" + esc(l.created) + "</td></tr>";
+    return "<tr><td>" + esc(l.merchantId) + "</td><td class=\"biz " + l.biz + "\">" + l.biz + "</td><td>" + esc(l.merchantName) + "</td><td>" + esc(m.email || "—") + "</td><td>" + esc(l.ccy) + "</td><td>" + tag(l.ccy === cur().main ? "main" : "sub", l.ccy === cur().main ? "主币种" : "非主币种") + "</td><td>" + statusTag(l.status) + "</td><td>" + (pre ? money(pre.limit || 0, l.ccy) : "—") + "</td><td>" + (pre ? money(pre.used || 0, l.ccy) : "—") + "</td><td>" + esc(l.fee || "公司承担") + "</td><td>" + esc(l.fxTopup || "关闭") + "</td><td>" + money(l.current, l.ccy) + "</td><td>" + money(atLeastZero((Number(l.real) || 0) - (Number(l.openingDebt) || 0)), l.ccy) + "</td><td>" + money(l.real, l.ccy) + "</td><td>" + money(l.frozen, l.ccy) + "</td><td>" + (showLineCredit ? money(item.limit, l.ccy) : "—") + "</td><td>" + (showLineCredit ? money(item.used, l.ccy) : "—") + "</td><td>" + (showLineCredit ? money(item.limit - item.used, l.ccy) : "—") + "</td><td>" + (showLineCredit ? quotaStatus(item.limit, item.limit - item.used) : "—") + "</td><td>" + money(Number(l.openingDebt) || 0, l.ccy) + "</td><td>" + (l.opening ? tag("ok", "已设置") : tag("off", "未设置")) + "</td><td>" + (l.opening ? esc(l.openingAt) : "—") + "</td><td>" + esc(l.id) + "</td><td>" + esc(l.created) + "</td></tr>";
   }).join("");
 }
 function viewBizWallet() {
   const biz = state.detailBiz;
   const main = cur().main;
   const mine = active().filter(function (l) { return l.biz === biz; });
-  const currentUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.current) || 0, l.ccy); }, 0);
-  const realUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.real) || 0, l.ccy); }, 0);
-  const debtUsd = mine.reduce(function (s, l) { return s + usdOf(Number(l.openingDebt) || 0, l.ccy); }, 0);
+  const mineMain = mine.filter(function (l) { return l.ccy === main; });
+  const current = mineMain.reduce(function (s, l) { return s + (Number(l.current) || 0); }, 0);
+  const real = mineMain.reduce(function (s, l) { return s + (Number(l.real) || 0); }, 0);
+  const debt = mineMain.reduce(function (s, l) { return s + (Number(l.openingDebt) || 0); }, 0);
   const item = bag(main, biz);
   const creditLimit = hasCredit(biz) ? item.limit : null;
   const creditRemain = hasCredit(biz) ? item.limit - item.used : 0;
-  const usable = atLeastZero((realUsd - debtUsd) / RATE[main] + creditRemain);
-  const note = "按主币种" + main + "换算";
+  const usable = atLeastZero(real - debt + creditRemain);
+  const note = mainStatNote(main);
   const rows = detailLines();
   return '<div class="wallet-board"><div class="biz-flag"><span class="mark">' + esc(biz.slice(0, 1)) + '</span><span class="ccy-code">' + esc(biz) + "</span></div>"
     + '<div class="hero-row">'
-    + '<div class="hero-amt"><div class="k">当前金额</div><div class="v">' + money(currentUsd / RATE[main], main) + '</div><div class="s">' + note + "</div></div>"
+    + '<div class="hero-amt"><div class="k">当前金额</div><div class="v">' + money(current, main) + '</div><div class="s">' + note + "</div></div>"
     + '<div class="hero-amt avail"><div class="k">可用金额</div><div class="v">' + money(usable, main) + '</div><div class="s">' + note + "</div></div>"
     + '<div class="hero-amt"><div class="k">信用额度</div><div class="v">' + (creditLimit == null ? "—" : money(creditLimit, main)) + "</div></div>"
     + "</div></div>"
-    + '<div class="panel" id="account-lines"><div class="filters" style="margin-bottom:8px"><h3 style="margin:0">账户明细</h3><span class="spacer"></span><button class="btn primary" id="export-lines" type="button">导出</button></div><div class="tablewrap"><table><thead><tr><th>商户ID</th><th>业务线</th><th>商户名称</th><th>商户邮箱</th><th>商户唯一标识</th><th>ERP代码</th><th>币种</th><th>币种属性</th><th>账户状态</th><th>预充总额限制</th><th>预充已用额度</th><th>手续费承担方式</th><th>是否开启汇损补足</th><th>当前金额</th><th>可用余额</th><th>真实金额</th><th>冻结金额</th><th>信用额度</th><th>已用额度</th><th>剩余额度</th><th>额度状态</th><th>期初负债</th><th>期初设置</th><th>期初时点</th><th>资金账户ID</th><th>创建时间</th></tr></thead><tbody>'
-    + (linesTableBody(rows) || '<tr><td colspan="26">这个业务线还没有账户</td></tr>')
+    + '<div class="panel" id="account-lines"><div class="filters" style="margin-bottom:8px"><h3 style="margin:0">账户明细</h3><span class="spacer"></span><button class="btn primary" id="export-lines" type="button">导出</button></div><div class="tablewrap"><table><thead><tr><th>商户ID</th><th>业务线</th><th>商户名称</th><th>商户邮箱</th><th>币种</th><th>币种属性</th><th>账户状态</th><th>预充总额限制</th><th>预充已用额度</th><th>手续费承担方式</th><th>是否开启汇损补足</th><th>当前金额</th><th>可用余额</th><th>真实金额</th><th>冻结金额</th><th>信用额度</th><th>已用额度</th><th>剩余额度</th><th>额度状态</th><th>期初负债</th><th>期初设置</th><th>期初时点</th><th>资金账户ID</th><th>创建时间</th></tr></thead><tbody>'
+    + (linesTableBody(rows) || '<tr><td colspan="24">这个业务线还没有账户</td></tr>')
     + "</tbody></table></div></div>";
 }
 function viewCcyWallet() {
@@ -1823,7 +1836,7 @@ function viewCcyWallet() {
   const preUsed = (cur().precharge && cur().precharge[ccy] && cur().precharge[ccy].used) || 0;
   const extra = (ccy === main && cur().customerCredit && cur().customerCredit[ccy]) || { limit: 0, used: 0 };
   const creditLimit = ccy === main ? creditSum(ccy).limit + (Number(extra.limit) || 0) : null;
-  const note = ccy === main ? "按主币种" + main + "换算" : "原币金额";
+  const note = ccy === main ? mainStatNote(main) : "原币金额";
   const rows = detailLines();
   return '<div class="wallet-board"><div class="biz-flag">' + flagIcon(ccy) + '<span class="ccy-code">' + esc(ccy) + "</span>" + tag(ccy === main ? "main" : "sub", ccy === main ? "主币种" : "非主币种") + "</div>"
     + '<div class="hero-row">'
@@ -1831,8 +1844,8 @@ function viewCcyWallet() {
     + '<div class="hero-amt avail"><div class="k">可用金额</div><div class="v">' + money(usableInCcy(mine, ccy, preUsed), ccy) + '</div><div class="s">' + note + "</div></div>"
     + '<div class="hero-amt"><div class="k">信用额度</div><div class="v">' + (creditLimit == null ? "—" : money(creditLimit, ccy)) + "</div></div>"
     + "</div></div>"
-    + '<div class="panel" id="account-lines"><div class="filters" style="margin-bottom:8px"><h3 style="margin:0">账户明细</h3><span class="spacer"></span><button class="btn primary" id="export-lines" type="button">导出</button></div><div class="tablewrap"><table><thead><tr><th>商户ID</th><th>业务线</th><th>商户名称</th><th>商户邮箱</th><th>商户唯一标识</th><th>ERP代码</th><th>币种</th><th>币种属性</th><th>账户状态</th><th>预充总额限制</th><th>预充已用额度</th><th>手续费承担方式</th><th>是否开启汇损补足</th><th>当前金额</th><th>可用余额</th><th>真实金额</th><th>冻结金额</th><th>信用额度</th><th>已用额度</th><th>剩余额度</th><th>额度状态</th><th>期初负债</th><th>期初设置</th><th>期初时点</th><th>资金账户ID</th><th>创建时间</th></tr></thead><tbody>'
-    + (linesTableBody(rows) || '<tr><td colspan="26">这个币种还没有账户</td></tr>')
+    + '<div class="panel" id="account-lines"><div class="filters" style="margin-bottom:8px"><h3 style="margin:0">账户明细</h3><span class="spacer"></span><button class="btn primary" id="export-lines" type="button">导出</button></div><div class="tablewrap"><table><thead><tr><th>商户ID</th><th>业务线</th><th>商户名称</th><th>商户邮箱</th><th>币种</th><th>币种属性</th><th>账户状态</th><th>预充总额限制</th><th>预充已用额度</th><th>手续费承担方式</th><th>是否开启汇损补足</th><th>当前金额</th><th>可用余额</th><th>真实金额</th><th>冻结金额</th><th>信用额度</th><th>已用额度</th><th>剩余额度</th><th>额度状态</th><th>期初负债</th><th>期初设置</th><th>期初时点</th><th>资金账户ID</th><th>创建时间</th></tr></thead><tbody>'
+    + (linesTableBody(rows) || '<tr><td colspan="24">这个币种还没有账户</td></tr>')
     + "</tbody></table></div></div>";
 }
 function viewMerchantWallet() {
@@ -1841,7 +1854,7 @@ function viewMerchantWallet() {
   const mine = active().filter(function (l) { return l.merchantId === merchant.id; });
   const avail = merchantAvail(mine, main, merchant);
   const creditMain = merchantCreditMain(mine, main);
-  const note = "按主币种" + main + "换算";
+  const note = mainStatNote(main);
   const rows = detailLines();
   return '<div class="wallet-board"><div class="biz-flag"><span class="mark">' + esc(nameMark(cur().name)) + '</span><div><div class="ccy-code">' + esc(merchant.id) + '</div><div class="mini">' + esc(merchant.name || "") + "</div></div></div>"
     + '<div class="hero-row">'
@@ -1849,8 +1862,8 @@ function viewMerchantWallet() {
     + '<div class="hero-amt avail"><div class="k">可用金额</div><div class="v">' + avail.total + '</div><div class="s">' + note + "</div></div>"
     + '<div class="hero-amt"><div class="k">信用额度</div><div class="v">' + (creditMain.limit ? money(creditMain.limit, main) : "—") + "</div></div>"
     + "</div></div>"
-    + '<div class="panel" id="account-lines"><div class="filters" style="margin-bottom:8px"><h3 style="margin:0">账户明细</h3><span class="spacer"></span><button class="link" id="merchant-ledger" type="button">资金流水</button><button class="btn primary" id="export-lines" type="button">导出</button></div><div class="tablewrap"><table><thead><tr><th>商户ID</th><th>业务线</th><th>商户名称</th><th>商户邮箱</th><th>商户唯一标识</th><th>ERP代码</th><th>币种</th><th>币种属性</th><th>账户状态</th><th>预充总额限制</th><th>预充已用额度</th><th>手续费承担方式</th><th>是否开启汇损补足</th><th>当前金额</th><th>可用余额</th><th>真实金额</th><th>冻结金额</th><th>信用额度</th><th>已用额度</th><th>剩余额度</th><th>额度状态</th><th>期初负债</th><th>期初设置</th><th>期初时点</th><th>资金账户ID</th><th>创建时间</th></tr></thead><tbody>'
-    + (linesTableBody(rows) || '<tr><td colspan="26">这个商户还没有账户</td></tr>')
+    + '<div class="panel" id="account-lines"><div class="filters" style="margin-bottom:8px"><h3 style="margin:0">账户明细</h3><span class="spacer"></span><button class="link" id="merchant-ledger" type="button">资金流水</button><button class="btn primary" id="export-lines" type="button">导出</button></div><div class="tablewrap"><table><thead><tr><th>商户ID</th><th>业务线</th><th>商户名称</th><th>商户邮箱</th><th>币种</th><th>币种属性</th><th>账户状态</th><th>预充总额限制</th><th>预充已用额度</th><th>手续费承担方式</th><th>是否开启汇损补足</th><th>当前金额</th><th>可用余额</th><th>真实金额</th><th>冻结金额</th><th>信用额度</th><th>已用额度</th><th>剩余额度</th><th>额度状态</th><th>期初负债</th><th>期初设置</th><th>期初时点</th><th>资金账户ID</th><th>创建时间</th></tr></thead><tbody>'
+    + (linesTableBody(rows) || '<tr><td colspan="24">这个商户还没有账户</td></tr>')
     + "</tbody></table></div></div>";
 }
 function viewLines() {
@@ -1881,7 +1894,7 @@ function exportCustomerList() {
 }
 function exportAccountLines() {
   const rows = detailLines();
-  const header = ["商户ID", "业务线", "商户名称", "商户邮箱", "商户唯一标识", "ERP代码", "币种", "币种属性", "账户状态", "预充总额限制", "预充已用额度", "手续费承担方式", "是否开启汇损补足", "当前金额", "可用余额", "真实金额", "冻结金额", "信用额度", "已用额度", "剩余额度", "额度状态", "期初负债", "期初设置", "期初时点", "资金账户ID", "创建时间"];
+  const header = ["商户ID", "业务线", "商户名称", "商户邮箱", "币种", "币种属性", "账户状态", "预充总额限制", "预充已用额度", "手续费承担方式", "是否开启汇损补足", "当前金额", "可用余额", "真实金额", "冻结金额", "信用额度", "已用额度", "剩余额度", "额度状态", "期初负债", "期初设置", "期初时点", "资金账户ID", "创建时间"];
   const body = rows.map(function (l) {
     const m = merchants.find(function (x) { return x.id === l.merchantId; }) || {};
     const item = bag(l.ccy, l.biz);
@@ -1891,7 +1904,7 @@ function exportAccountLines() {
     const creditLimit = showLineCredit ? money(item.limit, l.ccy) : "—";
     const creditUsed = showLineCredit ? money(item.used, l.ccy) : "—";
     const creditRemainText = showLineCredit ? money(item.limit - item.used, l.ccy) : "—";
-    return [l.merchantId, l.biz, l.merchantName, m.email || "—", l.uniq || m.uniq || "—", l.erp || m.erp || "—", l.ccy, l.ccy === cur().main ? "主币种" : "非主币种", l.status, pre ? money(pre.limit || 0, l.ccy) : "—", pre ? money(pre.used || 0, l.ccy) : "—", l.fee || "公司承担", l.fxTopup || "关闭", money(l.current, l.ccy), money(atLeastZero((Number(l.real) || 0) - (Number(l.openingDebt) || 0)), l.ccy), money(l.real, l.ccy), money(l.frozen, l.ccy), creditLimit, creditUsed, creditRemainText, quota, money(Number(l.openingDebt) || 0, l.ccy), l.opening ? "已设置" : "未设置", l.opening ? l.openingAt : "—", l.id, l.created];
+    return [l.merchantId, l.biz, l.merchantName, m.email || "—", l.ccy, l.ccy === cur().main ? "主币种" : "非主币种", l.status, pre ? money(pre.limit || 0, l.ccy) : "—", pre ? money(pre.used || 0, l.ccy) : "—", l.fee || "公司承担", l.fxTopup || "关闭", money(l.current, l.ccy), money(atLeastZero((Number(l.real) || 0) - (Number(l.openingDebt) || 0)), l.ccy), money(l.real, l.ccy), money(l.frozen, l.ccy), creditLimit, creditUsed, creditRemainText, quota, money(Number(l.openingDebt) || 0, l.ccy), l.opening ? "已设置" : "未设置", l.opening ? l.openingAt : "—", l.id, l.created];
   });
   const csv = "\uFEFF" + [header].concat(body).map(function (row) {
     return row.map(function (cell) { return '"' + String(cell == null ? "" : cell).replace(/"/g, '""') + '"'; }).join(",");
@@ -2504,6 +2517,12 @@ document.body.addEventListener("click", function (e) {
   const merchantOpen = e.target.closest("[data-merchant-open]");
   if (merchantOpen) {
     go("lines", { lineMode: "merchant", merchant: merchantOpen.dataset.merchantOpen, biz: "全部", ccy: "全部", detailBiz: "全部", detailCcy: "全部", lineId: "" });
+    return;
+  }
+  const setMainBtn = e.target.closest("[data-set-main]");
+  if (setMainBtn) {
+    cur().main = setMainBtn.dataset.setMain;
+    render();
     return;
   }
   const ccyOpen = e.target.closest("[data-ccy-open]");

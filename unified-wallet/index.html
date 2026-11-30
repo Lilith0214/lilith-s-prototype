@@ -249,13 +249,24 @@ button { cursor: pointer; }
   gap: 16px; align-items: end; margin-bottom: 16px;
 }
 .qform.list-form { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.qform.list-form .actions { grid-column: 1 / -1; justify-content: flex-start; }
 .qform .actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 .cust-table { border-collapse: separate; border-spacing: 0; min-width: 1680px; }
 .cust-table td.stack { white-space: normal; line-height: 1.7; }
 .cust-table .freeze { position: sticky; right: 0; z-index: 2; background: #fff; box-shadow: -8px 0 8px rgba(0,0,0,.04); }
 .cust-table th.freeze { z-index: 3; background: #fafafa; }
 .cust-table tbody tr:hover td { background: #fafafa; }
-.amt-avail { color: var(--blue); font-variant-numeric: tabular-nums; }
+.help-tip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; margin-left: 4px; border-radius: 50%;
+  border: 1px solid #bfbfbf; color: #8c8c8c; font-size: 11px; line-height: 1;
+  cursor: help; position: relative; vertical-align: middle; font-weight: 500;
+}
+.help-pop {
+  position: fixed; z-index: 30; max-width: 240px; padding: 8px 10px;
+  background: #1f1f1f; color: #fff; border-radius: 6px; font-size: 12px;
+  font-weight: 400; line-height: 1.5; pointer-events: none;
+}
 .contact-cell { display: inline-flex; align-items: center; gap: 6px; }
 .eye {
   display: inline-flex; align-items: center; justify-content: center;
@@ -1042,22 +1053,26 @@ function viewList() {
   const grades = ["S", "A", "B", "C", "D"];
   const mains = ["USD", "EUR", "GBP", "CNY"];
   const rows = customers.filter(matchCustomer);
-  const head = ["客户名称", "客户联系方式", "商户id", "主币种", "客户状态", "代发客户等级", "当前金额", "可用余额", "信用额度", "已用额度", "剩余额度", "操作"];
+  const head = ["客户名称", "客户联系方式", "商户id", "主币种", "客户状态", "客户等级", "当前金额", "可用余额", "信用额度", "已用额度", "剩余额度", "操作"];
   const body = rows.length ? rows.map(function (c) {
     const creditMain = mainCredit(c);
     const hasDaifa = (c.lines || []).some(function (l) { return l.biz === "代发"; });
     return "<tr><td>" + esc(c.name) + "</td><td>" + contactCell(c) + "</td><td class=\"stack\">" + c.merchants.map(function (m) { return esc(m.id); }).join("<br>") + "</td><td>" + esc(c.main) + "</td><td>" + statusTag(c.status) + "</td><td>" + (hasDaifa ? esc(c.grade || "—") : "—") + "</td><td>" + totalInMain(c, customerCurrencyRows(c), "current") + '</td><td class="amt-avail">' + usableInMain(c) + "</td><td>" + money(creditMain.limit, c.main) + "</td><td>" + money(creditMain.used, c.main) + "</td><td>" + money(creditMain.remain, c.main) + '</td><td class="freeze"><button class="link" type="button" data-open="' + esc(c.id) + '">查看统一钱包</button></td></tr>';
   }).join("") : '<tr><td colspan="12">没有符合筛选条件的客户</td></tr>';
+  const gradeHead = head.map(function (h, i) {
+    if (h === "客户等级") return '<th>客户等级<button type="button" class="help-tip" data-tip="目前只有履约业务线维护的客户等级" aria-label="目前只有履约业务线维护的客户等级">?</button></th>';
+    return "<th" + (i === head.length - 1 ? ' class="freeze"' : "") + ">" + h + "</th>";
+  }).join("");
   return '<div class="panel"><div class="qform list-form">'
     + '<div class="field"><label>客户名称</label><input data-query="name" placeholder="模糊搜索" value="' + esc(state.filters.name) + '" /></div>'
     + '<div class="field"><label>商户id</label><input data-query="merchantId" placeholder="请输入" value="' + esc(state.filters.merchantId) + '" /></div>'
     + '<div class="field"><label>主币种</label><select data-query="main"><option value="">请选择</option>' + mains.map(function (ccy) { return '<option value="' + ccy + '"' + (state.filters.main === ccy ? " selected" : "") + ">" + ccy + "</option>"; }).join("") + "</select></div>"
     + '<div class="field"><label>业务线</label><select data-query="biz"><option value="">请选择</option>' + BIZ.map(function (b) { return '<option value="' + b + '"' + (state.filters.biz === b ? " selected" : "") + ">" + b + "</option>"; }).join("") + "</select></div>"
-    + '<div class="field"><label>代发客户等级</label><select data-query="grade"><option value="">请选择</option>'
+    + '<div class="field"><label>客户等级</label><select data-query="grade"><option value="">请选择</option>'
     + grades.map(function (g) { return '<option value="' + g + '"' + (state.filters.grade === g ? " selected" : "") + ">" + g + "</option>"; }).join("")
     + "</select></div>"
-    + '<div class="actions"><button class="btn primary" id="search-list" type="button">查询</button><button class="btn" id="reset-list" type="button">重置</button></div></div>'
-    + '<div class="tablewrap"><table class="cust-table"><thead><tr>' + head.map(function (h, i) { return "<th" + (i === head.length - 1 ? ' class="freeze"' : "") + ">" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody></table></div></div>";
+    + '<div class="actions"><button class="btn primary" id="search-list" type="button">查询</button><button class="btn" id="reset-list" type="button">重置</button><button class="btn" id="export-list" type="button">导出</button></div></div>'
+    + '<div class="tablewrap"><table class="cust-table"><thead><tr>' + gradeHead + "</tr></thead><tbody>" + body + "</tbody></table></div></div>";
 }
 function creditAmount(c, merchant, biz) {
   const own = merchant.lineCredit && merchant.lineCredit[biz];
@@ -1825,6 +1840,25 @@ function viewLines() {
   return viewHome();
 }
 
+function exportCustomerList() {
+  const header = ["客户名称", "客户联系方式", "商户id", "主币种", "客户状态", "客户等级", "当前金额", "可用余额", "信用额度", "已用额度", "剩余额度"];
+  const body = customers.filter(matchCustomer).map(function (c) {
+    const creditMain = mainCredit(c);
+    const hasDaifa = (c.lines || []).some(function (l) { return l.biz === "代发"; });
+    const plain = function (text) { return String(text).replace(/<[^>]+>/g, ""); };
+    return [c.name, (c.profile && c.profile.email) || "—", c.merchants.map(function (m) { return m.id; }).join("、"), c.main, c.status, hasDaifa ? (c.grade || "—") : "—", plain(totalInMain(c, customerCurrencyRows(c), "current")), plain(usableInMain(c)), plain(money(creditMain.limit, c.main)), plain(money(creditMain.used, c.main)), plain(money(creditMain.remain, c.main))];
+  });
+  const csv = "\uFEFF" + [header].concat(body).map(function (row) {
+    return row.map(function (cell) { return '"' + String(cell == null ? "" : cell).replace(/"/g, '""') + '"'; }).join(",");
+  }).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "客户统一账户.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
 function exportAccountLines() {
   const rows = detailLines();
   const header = ["商户ID", "业务线", "商户名称", "商户邮箱", "商户唯一标识", "ERP代码", "币种", "币种属性", "账户状态", "预充总额限制", "预充已用额度", "手续费承担方式", "是否开启汇损补足", "当前金额", "可用余额", "真实金额", "冻结金额", "信用额度", "已用额度", "剩余额度", "额度状态", "期初负债", "期初设置", "期初时点", "资金账户ID", "创建时间"];
@@ -2482,6 +2516,7 @@ document.body.addEventListener("click", function (e) {
   }
   if (e.target.id === "dismiss") { state.banner = ""; render(); return; }
   if (e.target.id === "export-lines") { exportAccountLines(); return; }
+  if (e.target.id === "export-list") { exportCustomerList(); return; }
   const disableBtn = e.target.closest("#tf-disable");
   if (disableBtn && state.modal && state.modal.type === "transfer") {
     readTransferForm();
@@ -2738,6 +2773,27 @@ document.body.addEventListener("input", function (e) {
   }
 });
 
+document.body.addEventListener("mouseover", function (e) {
+  const tip = e.target.closest && e.target.closest("[data-tip]");
+  if (!tip) return;
+  let pop = document.getElementById("help-pop");
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "help-pop";
+    pop.className = "help-pop";
+    document.body.appendChild(pop);
+  }
+  pop.textContent = tip.dataset.tip;
+  const box = tip.getBoundingClientRect();
+  pop.style.left = Math.max(8, box.left - 20) + "px";
+  pop.style.top = (box.bottom + 8) + "px";
+});
+document.body.addEventListener("mouseout", function (e) {
+  const tip = e.target.closest && e.target.closest("[data-tip]");
+  if (!tip) return;
+  const pop = document.getElementById("help-pop");
+  if (pop) pop.remove();
+});
 document.body.addEventListener("dragover", function (e) {
   if (e.target.closest && e.target.closest("#cr-upload")) e.preventDefault();
 });

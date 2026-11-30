@@ -802,7 +802,7 @@ const customers = [
   }
 ];
 
-customers.forEach(function (c) { c.main = firstWalletCurrency(c); });
+customers.forEach(initCustomerCurrencies);
 
 let lines, merchants, credit, ledger, vouchers, receivables;
 function cur() { return customers.find(function (c) { return c.id === state.customerId; }); }
@@ -1097,18 +1097,85 @@ function viewList() {
     + '<div class="actions"><button class="btn primary" id="search-list" type="button">查询</button><button class="btn" id="reset-list" type="button">重置</button><button class="btn" id="export-list" type="button">导出</button></div></div>'
     + '<div class="tablewrap"><table class="cust-table"><thead><tr>' + gradeHead + "</tr></thead><tbody>" + body + "</tbody></table></div></div>";
 }
-function lineMainCurrency(c, merchantId, biz) {
-  const rows = (c.lines || []).filter(function (l) { return l.merchantId === merchantId && l.biz === biz; }).slice().sort(function (a, b) {
-    const ac = a.created || "9999-99-99";
-    const bc = b.created || "9999-99-99";
-    if (ac < bc) return -1;
-    if (ac > bc) return 1;
-    return String(a.id) < String(b.id) ? -1 : 1;
+function walletTime(a, b) {
+  const ac = a.created || "9999-99-99";
+  const bc = b.created || "9999-99-99";
+  if (ac < bc) return -1;
+  if (ac > bc) return 1;
+  return String(a.id) < String(b.id) ? -1 : 1;
+}
+function initCustomerCurrencies(c) {
+  const wallets = (c.lines || []).slice().sort(walletTime);
+  c.bizMain = {};
+  wallets.forEach(function (l) {
+    if (!c.bizMain[l.biz]) c.bizMain[l.biz] = l.ccy;
   });
-  return rows.length ? rows[0].ccy : c.main;
+  c.main = wallets.length ? c.bizMain[wallets[0].biz] : c.main;
+}
+function bizMainCurrency(c, biz) {
+  return (c.bizMain && c.bizMain[biz]) || c.main;
+}
+function lineMainCurrency(c, merchantId, biz) {
+  return bizMainCurrency(c, biz);
+}
+function fx(amount, from, to) {
+  const n = Number(amount) || 0;
+  if (!from || !to || from === to || !RATE[from] || !RATE[to]) return n;
+  return Math.round(n * RATE[from] / RATE[to] * 100) / 100;
+}
+function convertCredit(item, from, to) {
+  const next = Object.assign({}, item);
+  next.limit = fx(item.limit, from, to);
+  next.used = fx(item.used, from, to);
+  if (item.daily != null && item.daily !== "") next.daily = fx(item.daily, from, to);
+  if (item.single != null && item.single !== "") next.single = fx(item.single, from, to);
+  return next;
+}
+function customerCurrencies(c) {
+  const list = [];
+  (c.lines || []).forEach(function (l) { if (list.indexOf(l.ccy) < 0) list.push(l.ccy); });
+  return list;
+}
+function setCustomerMain(ccy) {
+  const c = cur();
+  if (!c || c.main === ccy || customerCurrencies(c).indexOf(ccy) < 0) return;
+  const from = c.main;
+  const bag = c.customerCredit && c.customerCredit[from];
+  if (bag && (bag.limit || bag.used)) {
+    if (!c.customerCredit[ccy]) c.customerCredit[ccy] = convertCredit(bag, from, ccy);
+    else c.customerCredit[ccy] = convertCredit(bag, from, ccy);
+    delete c.customerCredit[from];
+  }
+  (c.merchants || []).forEach(function (m) {
+    if (m.credit && (m.credit.limit || m.credit.used)) m.credit = convertCredit(m.credit, from, ccy);
+  });
+  c.main = ccy;
+  render();
+}
+function setBizMain(biz, ccy) {
+  const c = cur();
+  const from = bizMainCurrency(c, biz);
+  if (!c || from === ccy) return;
+  const has = (c.lines || []).some(function (l) { return l.biz === biz && l.ccy === ccy; });
+  if (!has) return;
+  const item = c.credit && c.credit[from] && c.credit[from][biz];
+  if (item && (item.limit || item.used)) {
+    if (!c.credit[ccy]) c.credit[ccy] = {};
+    c.credit[ccy][biz] = convertCredit(item, from, ccy);
+    c.credit[from][biz] = { limit: 0, used: 0 };
+  }
+  (c.merchants || []).forEach(function (m) {
+    const line = m.lineCredit && m.lineCredit[biz];
+    if (line && (line.limit || line.used)) {
+      m.lineCredit[biz] = convertCredit(line, from, ccy);
+      m.lineCredit[biz].ccy = ccy;
+    }
+  });
+  c.bizMain[biz] = ccy;
+  render();
 }
 function applyCurrency(m) {
-  if (m && m.dim === "line") return lineMainCurrency(cur(), m.merchantId, m.biz);
+  if (m && m.dim === "line") return bizMainCurrency(cur(), m.biz);
   return cur().main;
 }
 function applyDimLabel(dim) {
@@ -1123,7 +1190,7 @@ function creditAmount(c, merchant, biz) {
   if (pool && (pool.limit || pool.used)) return { limit: pool.limit, used: pool.used, tag: "跨业务共享", applyDim: "merchant", ccy: c.main, source: pool };
   const shared = c.customerCredit && c.customerCredit[c.main];
   if (shared && (shared.limit || shared.used)) return { limit: shared.limit, used: shared.used, tag: "跨业务共享", applyDim: "customer", ccy: c.main, source: shared };
-  const ccy = lineMainCurrency(c, merchant.id, biz);
+  const ccy = bizMainCurrency(c, biz);
   const bagItem = c.credit && c.credit[ccy] && c.credit[ccy][biz];
   if (bagItem && (bagItem.limit || bagItem.used)) return { limit: bagItem.limit, used: bagItem.used, tag: "", applyDim: "line", ccy: ccy, source: bagItem };
   return null;
@@ -1205,23 +1272,18 @@ function contactCell(c) {
 function mainCredit(c) {
   let limit = 0;
   let used = 0;
-  CREDIT_BIZ.forEach(function (b) {
-    const item = (c.credit[c.main] && c.credit[c.main][b]) || { limit: 0, used: 0 };
-    limit += item.limit;
-    used += item.used;
-  });
   const extra = (c.customerCredit && c.customerCredit[c.main]) || { limit: 0, used: 0 };
-  limit += extra.limit || 0;
-  used += extra.used || 0;
+  limit += Number(extra.limit) || 0;
+  used += Number(extra.used) || 0;
   (c.merchants || []).forEach(function (m) {
-    const item = m.credit || { limit: 0, used: 0 };
-    limit += Number(item.limit) || 0;
-    used += Number(item.used) || 0;
-    CREDIT_BIZ.forEach(function (b) {
-      const line = (m.lineCredit && m.lineCredit[b]) || { limit: 0, used: 0 };
-      limit += Number(line.limit) || 0;
-      used += Number(line.used) || 0;
-    });
+    limit += Number(m.credit && m.credit.limit) || 0;
+    used += Number(m.credit && m.credit.used) || 0;
+  });
+  CREDIT_BIZ.forEach(function (b) {
+    const ccy = bizMainCurrency(c, b);
+    const item = (c.credit && c.credit[ccy] && c.credit[ccy][b]) || { limit: 0, used: 0 };
+    limit += fx(item.limit, ccy, c.main);
+    used += fx(item.used, ccy, c.main);
   });
   return { limit: limit, used: used, remain: limit - used };
 }
@@ -1302,40 +1364,33 @@ function stackMoney(rows, key) {
   if (!rows.length) return "—";
   return rows.map(function (r) { return "<div>" + money(r[key], r.ccy) + "</div>"; }).join("");
 }
+function sumAsMain(list, key, main) {
+  return list.reduce(function (s, l) { return s + fx(Number(l[key] || 0), l.ccy, main); }, 0);
+}
 function totalInMain(c, rows, key) {
-  const row = (rows || []).find(function (r) { return r.ccy === c.main; });
-  return money(row ? Number(row[key] || 0) : 0, c.main);
+  const amount = (rows || []).reduce(function (s, r) { return s + fx(Number(r[key] || 0), r.ccy, c.main); }, 0);
+  return money(amount, c.main);
 }
 function usableInMain(c) {
-  const mine = activeOf(c).filter(function (l) { return l.ccy === c.main; });
-  const real = mine.reduce(function (s, l) { return s + (Number(l.real) || 0); }, 0);
-  const debt = mine.reduce(function (s, l) { return s + (Number(l.openingDebt) || 0); }, 0);
-  const pre = (c.precharge && c.precharge[c.main] && c.precharge[c.main].used) || 0;
+  const mine = activeOf(c);
+  const real = mine.reduce(function (s, l) { return s + fx(Number(l.real) || 0, l.ccy, c.main); }, 0);
+  const debt = mine.reduce(function (s, l) { return s + fx(Number(l.openingDebt) || 0, l.ccy, c.main); }, 0);
+  let pre = 0;
+  Object.keys(c.precharge || {}).forEach(function (ccy) { pre += fx(c.precharge[ccy].used || 0, ccy, c.main); });
   return money(atLeastZero(real - debt + mainCredit(c).remain + pre), c.main);
 }
 function mainStatNote(main) {
-  return "按主币种 " + main + " 统计";
-}
-function firstWalletCurrency(c) {
-  const rows = (c.lines || []).slice().sort(function (a, b) {
-    const ac = a.created || "9999-99-99";
-    const bc = b.created || "9999-99-99";
-    if (ac < bc) return -1;
-    if (ac > bc) return 1;
-    return String(a.id) < String(b.id) ? -1 : 1;
-  });
-  return rows.length ? rows[0].ccy : c.main;
+  return "按主币种 " + main + " 换算统计，不发生实际换汇";
 }
 
 function viewHome() {
   const list = active();
   const main = cur().main;
   const note = mainStatNote(main);
-  const preUsed = (cur().precharge && cur().precharge[main] && cur().precharge[main].used) || 0;
   const credit = mainCredit(cur());
   return '<div class="wallet-board"><div class="hero-row">'
-    + '<div class="hero-amt"><div class="k">当前金额</div><div class="v">' + money(sumCcy(list, main, "current"), main) + '</div><div class="s">' + note + "</div></div>"
-    + '<div class="hero-amt avail"><div class="k">可用余额</div><div class="v">' + money(usableInCcy(list, main, preUsed), main) + '</div><div class="s">' + note + "</div></div>"
+    + '<div class="hero-amt"><div class="k">当前金额</div><div class="v">' + money(sumAsMain(list, "current", main), main) + '</div><div class="s">' + note + "</div></div>"
+    + '<div class="hero-amt avail"><div class="k">可用余额</div><div class="v">' + usableInMain(cur()) + '</div><div class="s">' + note + "</div></div>"
     + '<div class="hero-amt"><div class="k">信用额度</div><div class="v">' + money(credit.limit, main) + "</div></div>"
     + "</div>"
     + '<div class="glance"><div class="glance-head"><div class="seg">'
@@ -1611,9 +1666,8 @@ function switchBox(key, title, on, text) {
   return '<div class="sw"><div class="hd"><span>' + esc(title) + '</span><button class="toggle' + (on ? " on" : "") + '" data-toggle="' + key + '" aria-label="' + esc(title) + '"><i></i></button></div><p>' + esc(text) + '</p></div>';
 }
 function inMainMoney(list, key, main) {
-  const mine = list.filter(function (l) { return l.ccy === main; });
-  if (!mine.length) return money(0, main);
-  return money(mine.reduce(function (s, l) { return s + Number(l[key] || 0); }, 0), main);
+  if (!list.length) return money(0, main);
+  return money(sumAsMain(list, key, main), main);
 }
 function earliest(list, key) {
   const vals = list.map(function (l) { return l[key]; }).filter(function (v) { return v && v !== "—"; });
@@ -1668,9 +1722,14 @@ function merchantAvail(list, main, merchant) {
       return s + (Number(l.real) || 0) - (Number(l.openingDebt) || 0);
     }, 0);
   }
+  let total = 0;
+  ccyOrder(list, main).forEach(function (ccy) {
+    const preC = merchant && merchant.precharge && merchant.precharge[ccy] ? Number(merchant.precharge[ccy].used) || 0 : 0;
+    total += fx(atLeastZero(raw(ccy) + preC), ccy, main);
+  });
   const pre = merchant && merchant.precharge && merchant.precharge[main] ? Number(merchant.precharge[main].used) || 0 : 0;
   return {
-    total: list.length ? money(atLeastZero(raw(main) + pre), main) : "—",
+    total: list.length ? money(total, main) : "—",
     main: hasMain ? money(atLeastZero(raw(main) + pre), main) : "—",
     other: others.length ? others.map(function (ccy) { return "<div>" + money(atLeastZero(raw(ccy)), ccy) + "</div>"; }).join("") : "—"
   };
@@ -1751,7 +1810,8 @@ function currencyCards(list) {
       const preUsed = (cur().precharge && cur().precharge[ccy] && cur().precharge[ccy].used) || 0;
       const extra = (ccy === main && cur().customerCredit && cur().customerCredit[ccy]) || { limit: 0, used: 0 };
       const limit = ccy === main ? creditSum(ccy).limit + (Number(extra.limit) || 0) : null;
-      const setMain = ccy === main ? "" : '<button type="button" class="btn primary set-main-btn" data-set-main="' + esc(ccy) + '">设为主币种</button><button type="button" class="help-tip" data-tip="设为主币种不会换汇，而是支持按不同币种进行总金额维度的统计" aria-label="设为主币种不会换汇，而是支持按不同币种进行总金额维度的统计">?</button>';
+      const tip = "切换客户主币种后，只按默认汇率重新统计金额，不发生实际换汇。各业务线主币种不变。客户维度和商户id维度已有信用额度会按同一汇率换成新主币种。";
+      const setMain = ccy === main ? "" : '<button type="button" class="btn primary set-main-btn" data-set-main="' + esc(ccy) + '">设为主币种</button><button type="button" class="help-tip" data-tip="' + tip + '" aria-label="' + tip + '">?</button>';
       return '<article class="glance-card"><div class="hd">' + flagIcon(ccy) + '<div class="hd-title inline"><span class="ccy-code">' + esc(ccy) + "</span>" + tag(ccy === main ? "main" : "sub", ccy === main ? "主币种" : "非主币种") + setMain + '</div><button class="link detail-link" type="button" data-ccy-open="' + esc(ccy) + '">账户明细</button></div><div class="big">' + money(sumCcy(list, ccy, "current"), ccy) + "</div>"
         + subline("可用金额", money(usableInCcy(list, ccy, preUsed), ccy), "avail")
         + subline("真实金额", money(sumCcy(list, ccy, "real"), ccy))
@@ -1766,18 +1826,25 @@ function bizCards(list) {
   if (!bizs.length) return "";
   return '<div class="glance-grid">'
     + bizs.map(function (b) {
-      const mine = list.filter(function (l) { return l.biz === b && l.ccy === main; });
-      const current = mine.reduce(function (s, l) { return s + (Number(l.current) || 0); }, 0);
-      const real = mine.reduce(function (s, l) { return s + (Number(l.real) || 0); }, 0);
-      const debt = mine.reduce(function (s, l) { return s + (Number(l.openingDebt) || 0); }, 0);
-      const item = bag(main, b);
+      const mine = list.filter(function (l) { return l.biz === b; });
+      const current = sumAsMain(mine, "current", main);
+      const real = sumAsMain(mine, "real", main);
+      const debt = mine.reduce(function (s, l) { return s + fx(Number(l.openingDebt) || 0, l.ccy, main); }, 0);
+      const lineCcy = bizMainCurrency(cur(), b);
+      const item = (cur().credit[lineCcy] && cur().credit[lineCcy][b]) || { limit: 0, used: 0 };
       const creditLimit = hasCredit(b) ? item.limit : null;
-      const creditRemain = hasCredit(b) ? item.limit - item.used : 0;
+      const creditRemain = hasCredit(b) ? fx(item.limit - item.used, lineCcy, main) : 0;
       const usable = atLeastZero(real - debt + creditRemain);
-      return '<article class="glance-card"><div class="hd"><span class="mark">' + esc(b.slice(0, 1)) + '</span><div class="hd-title"><span class="ccy-code">' + b + '</span></div><button class="link detail-link" type="button" data-biz-open="' + b + '">账户明细</button></div><div class="big">' + money(current, main) + "</div>"
+      const others = [];
+      mine.forEach(function (l) { if (l.ccy !== lineCcy && others.indexOf(l.ccy) < 0) others.push(l.ccy); });
+      const lineTip = "切换业务线主币种后，该业务线已申请的信用额度按默认汇率换成新主币种。客户主币种不变。";
+      const switches = hasCredit(b) ? others.map(function (ccy) {
+        return '<button type="button" class="btn primary set-main-btn" data-set-biz-main="' + esc(b) + '" data-set-main="' + esc(ccy) + '">设为' + esc(ccy) + '</button>';
+      }).join("") : "";
+      return '<article class="glance-card"><div class="hd"><span class="mark">' + esc(b.slice(0, 1)) + '</span><div class="hd-title inline"><span class="ccy-code">' + b + "</span>" + tag("main", lineCcy) + switches + (switches ? '<button type="button" class="help-tip" data-tip="' + lineTip + '" aria-label="' + lineTip + '">?</button>' : "") + '</div><button class="link detail-link" type="button" data-biz-open="' + b + '">账户明细</button></div><div class="big">' + money(current, main) + "</div>"
         + subline("可用金额", money(usable, main), "avail")
         + subline("真实金额", money(real, main))
-        + subline("信用额度", creditLimit == null ? "—" : money(creditLimit, main))
+        + subline("信用额度", creditLimit == null ? "—" : money(creditLimit, lineCcy))
         + "</article>";
     }).join("")
     + "</div>";
@@ -1833,13 +1900,13 @@ function viewBizWallet() {
   const biz = state.detailBiz;
   const main = cur().main;
   const mine = active().filter(function (l) { return l.biz === biz; });
-  const mineMain = mine.filter(function (l) { return l.ccy === main; });
-  const current = mineMain.reduce(function (s, l) { return s + (Number(l.current) || 0); }, 0);
-  const real = mineMain.reduce(function (s, l) { return s + (Number(l.real) || 0); }, 0);
-  const debt = mineMain.reduce(function (s, l) { return s + (Number(l.openingDebt) || 0); }, 0);
-  const item = bag(main, biz);
+  const current = sumAsMain(mine, "current", main);
+  const real = sumAsMain(mine, "real", main);
+  const debt = mine.reduce(function (s, l) { return s + fx(Number(l.openingDebt) || 0, l.ccy, main); }, 0);
+  const lineCcy = bizMainCurrency(cur(), biz);
+  const item = (cur().credit[lineCcy] && cur().credit[lineCcy][biz]) || { limit: 0, used: 0 };
   const creditLimit = hasCredit(biz) ? item.limit : null;
-  const creditRemain = hasCredit(biz) ? item.limit - item.used : 0;
+  const creditRemain = hasCredit(biz) ? fx(item.limit - item.used, lineCcy, main) : 0;
   const usable = atLeastZero(real - debt + creditRemain);
   const note = mainStatNote(main);
   const rows = detailLines();
@@ -1847,7 +1914,7 @@ function viewBizWallet() {
     + '<div class="hero-row">'
     + '<div class="hero-amt"><div class="k">当前金额</div><div class="v">' + money(current, main) + '</div><div class="s">' + note + "</div></div>"
     + '<div class="hero-amt avail"><div class="k">可用金额</div><div class="v">' + money(usable, main) + '</div><div class="s">' + note + "</div></div>"
-    + '<div class="hero-amt"><div class="k">信用额度</div><div class="v">' + (creditLimit == null ? "—" : money(creditLimit, main)) + "</div></div>"
+    + '<div class="hero-amt"><div class="k">信用额度</div><div class="v">' + (creditLimit == null ? "—" : money(creditLimit, lineCcy)) + "</div></div>"
     + "</div></div>"
     + '<div class="panel" id="account-lines"><div class="filters" style="margin-bottom:8px"><h3 style="margin:0">账户明细</h3><span class="spacer"></span><button class="btn primary" id="export-lines" type="button">导出</button></div><div class="tablewrap"><table><thead><tr><th>商户ID</th><th>业务线</th><th>商户名称</th><th>商户邮箱</th><th>币种</th><th>币种属性</th><th>账户状态</th><th>预充总额限制</th><th>预充已用额度</th><th>手续费承担方式</th><th>是否开启汇损补足</th><th>当前金额</th><th>可用余额</th><th>真实金额</th><th>冻结金额</th><th>信用额度</th><th>已用额度</th><th>剩余额度</th><th>额度状态</th><th>期初负债</th><th>期初设置</th><th>期初时点</th><th>资金账户ID</th><th>创建时间</th></tr></thead><tbody>'
     + (linesTableBody(rows) || '<tr><td colspan="24">这个业务线还没有账户</td></tr>')
@@ -2546,8 +2613,8 @@ document.body.addEventListener("click", function (e) {
   }
   const setMainBtn = e.target.closest("[data-set-main]");
   if (setMainBtn) {
-    cur().main = setMainBtn.dataset.setMain;
-    render();
+    if (setMainBtn.dataset.setBizMain) setBizMain(setMainBtn.dataset.setBizMain, setMainBtn.dataset.setMain);
+    else setCustomerMain(setMainBtn.dataset.setMain);
     return;
   }
   const ccyOpen = e.target.closest("[data-ccy-open]");

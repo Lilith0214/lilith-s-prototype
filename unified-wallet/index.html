@@ -360,6 +360,26 @@ th { background: #fafafa; color: var(--sub); font-weight: 550; position: sticky;
 .cycle-dates { grid-template-columns: 1fr 1fr; }
 .cycle-dates b { display: block; color: #1f1f1f; font-weight: 550; margin-top: 2px; }
 .cycle-dates b.blue { color: var(--blue); }
+.dialog.detail { width: 880px; max-width: calc(100vw - 48px); }
+.dialog.detail .body { max-height: calc(100vh - 160px); overflow: auto; }
+.sheet { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 13px; }
+.sheet td { border: 1px solid #f0f0f0; padding: 10px 12px; vertical-align: middle; }
+.sheet td.k { width: 128px; background: #fafafa; color: #595959; }
+.sheet .amt-set { color: #fa8c16; font-weight: 650; }
+.rule-box { background: #fafafa; border-radius: 6px; padding: 12px 16px; margin: 0 0 12px; }
+.rule-title { font-weight: 600; margin-bottom: 10px; }
+.rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.rule-grid span { display: block; color: #8c8c8c; font-size: 12px; }
+.rule-grid b { display: block; margin-top: 2px; font-weight: 650; }
+.rule-grid b.blue { color: var(--blue); }
+.rule-note { margin-top: 12px; background: #fff; border-radius: 4px; padding: 8px 10px; color: #595959; }
+.cycle-legend { display: flex; gap: 16px; margin: 8px 0 16px; color: #595959; font-size: 12px; }
+.cycle-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #69b1ff; margin-right: 6px; }
+.cycle-legend i.term { background: #95de64; }
+.cycle-legend i.grace { background: #ff7875; }
+.more-box { background: #f6ffed; border: 1px solid #d9f7be; border-radius: 6px; padding: 12px 16px; line-height: 1.9; margin-bottom: 16px; }
+.more-box a { color: var(--blue); }
+.attach-box { min-height: 72px; border: 1px solid #f0f0f0; border-radius: 6px; padding: 12px; color: #595959; }
 .req::before { content: "*"; color: #ff4d4f; margin-right: 4px; font-family: SimSun, sans-serif; }
 .segs { display: flex; }
 .segs button { height: 32px; padding: 0 14px; border: 1px solid #d9d9d9; background: #fff; margin-left: -1px; }
@@ -2120,6 +2140,130 @@ function viewPay() {
 function infoRow(k, v) {
   return '<div class="k">' + esc(k) + "</div><div>" + v + "</div>";
 }
+function parseYmd(s) {
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+function slashDate(d) {
+  const z = function (n) { return (n < 10 ? "0" : "") + n; };
+  return d.getFullYear() + "/" + z(d.getMonth() + 1) + "/" + z(d.getDate());
+}
+function plainNum(n) {
+  if (n === "" || n == null || isNaN(Number(n))) return "-";
+  const num = Number(n);
+  if (Math.abs(num - Math.round(num)) < 1e-6) return String(Math.round(num));
+  return num.toFixed(2);
+}
+function dash(v) {
+  if (v === "" || v == null || v === "—") return "-";
+  return esc(v);
+}
+function creditTerms(r) {
+  const src = r.source || {};
+  if (src.cycle) {
+    return {
+      cycle: src.cycle, days: src.days, grace: src.grace, billDay: src.billDay || "", start: src.start || "",
+      daily: src.daily, single: src.single,
+      group: src.group || "", referrer: src.referrer || "", website: src.website || "",
+      revenue: src.revenue, profit: src.profit, note: src.note || "", files: src.files || []
+    };
+  }
+  const tail = Number(String(r.merchantId || "").replace(/\D/g, "").slice(-1)) || 0;
+  const base = { group: "履约一组", referrer: "无", website: "https://example.com", revenue: 2700000, profit: 326526.57, note: "", files: ["营业执照.pdf"] };
+  if (r.biz === "广告" && tail % 3 === 0) return Object.assign({ cycle: "一个月", days: 7, grace: 3, billDay: "5号", start: "" }, base);
+  if (r.biz === "广告") return Object.assign({ cycle: "一周", days: 5, grace: 2, billDay: "周一", start: "" }, base);
+  if (tail % 2 === 0) return Object.assign({ cycle: "两周", days: 7, grace: 3, billDay: "周五", start: "" }, base);
+  return Object.assign({ cycle: "固定天数", days: 5, grace: 5, billDay: "", start: "2026-11-27" }, base);
+}
+function creditSchedule(terms) {
+  const days = Number(terms.days) || 0;
+  const grace = terms.grace === "" || terms.grace == null ? 0 : Number(terms.grace);
+  if (!terms.cycle || !days) return null;
+  let start;
+  let end;
+  let periodDays;
+  let bill;
+  let config;
+  let note;
+  if (terms.cycle === "固定天数") {
+    start = parseYmd(terms.start) || new Date(2026, 10, 27);
+    end = addDays(start, days - 1);
+    periodDays = days;
+    bill = addDays(end, 1);
+    config = "开始结算日期：" + ymd(start) + "；周期：" + days + "天";
+    note = "每" + days + "天归集为一张账单，账单生成后" + days + "天到期。";
+  } else if (terms.cycle === "一个月") {
+    const anchor = new Date(2026, 10, 1);
+    start = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+    end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
+    periodDays = end.getDate();
+    const n = Math.min(Number(String(terms.billDay).replace("号", "")) || 1, 28);
+    bill = new Date(end.getFullYear(), end.getMonth() + 1, n);
+    config = "账单生成日：" + n + "号";
+    note = "每月归集为一张账单，账单生成日为" + n + "号，账单生成后" + days + "天到期。";
+  } else {
+    const weeks = terms.cycle === "三周" ? 3 : terms.cycle === "两周" ? 2 : 1;
+    const monday = new Date(2026, 10, 23);
+    start = addDays(monday, -7 * (weeks - 1));
+    end = addDays(monday, 6);
+    periodDays = weeks * 7;
+    const map = { 周一: 1, 周二: 2, 周三: 3, 周四: 4, 周五: 5, 周六: 6, 周日: 7 };
+    const target = map[terms.billDay] || 1;
+    bill = addDays(start, periodDays + target - 1);
+    config = "账单生成日：" + (terms.billDay || "周一");
+    const unit = terms.cycle === "一周" ? "每周" : terms.cycle === "两周" ? "每两周" : "每三周";
+    note = unit + "归集为一张账单，账单生成日为" + (terms.billDay || "周一") + "，账单生成后" + days + "天到期。";
+  }
+  return {
+    start: start, end: end, periodDays: periodDays, bill: bill, pay: addDays(bill, days), graceEnd: addDays(bill, days + (grace || 0)),
+    days: days, grace: grace, config: config, note: note, label: terms.cycle
+  };
+}
+function creditDetailDialog(r) {
+  const terms = creditTerms(r);
+  const plan = creditSchedule(terms);
+  const status = r.status === "审核通过"
+    ? '<span class="tag ok">审核通过</span>'
+    : (r.status === "待审核" ? '<span class="tag warn">待审核</span>' : dash(r.status));
+  const biz = esc(r.biz || "-") + (r.tag ? " " + tag("main", r.tag) : "");
+  const site = terms.website && /^https?:\/\//.test(terms.website)
+    ? '<a href="' + esc(terms.website) + '" target="_blank" rel="noopener">' + esc(terms.website) + "</a>"
+    : dash(terms.website);
+  const files = (terms.files || []).length
+    ? terms.files.map(function (name) { return "<div>" + esc(name) + "</div>"; }).join("")
+    : "-";
+  const rule = plan
+    ? '<div class="rule-box"><div class="rule-title">规则预览<button type="button" class="help-tip" data-tip="按结算周期、账期和宽限期推算账单生成、付款截止和宽限截止">?</button></div><div class="rule-grid"><div><span>本期结算周期</span><b>' + slashDate(plan.start) + " ~ " + slashDate(plan.end) + '</b></div><div><span>账单生成</span><b>' + slashDate(plan.bill) + '</b></div><div><span>付款截止</span><b class="blue">' + slashDate(plan.pay) + '</b></div><div><span>宽限截止</span><b>' + slashDate(plan.graceEnd) + '</b></div></div><div class="rule-note">' + esc(plan.note) + "</div></div>"
+      + '<div class="cycle-bar"><i style="flex:' + plan.periodDays + '"></i><i class="term" style="flex:' + plan.days + '"></i>' + (plan.grace ? '<i class="grace" style="flex:' + plan.grace + '"></i>' : "") + "</div>"
+      + '<div class="cycle-legend"><span><i></i>' + esc(plan.label) + " " + plan.periodDays + '天</span><span><i class="term"></i>账期 ' + plan.days + "天</span>" + (plan.grace ? '<span><i class="grace"></i>宽限期 ' + plan.grace + "天</span>" : "") + "</div>"
+    : "";
+  return '<div class="dialog detail"><header><h2>信用额度调整申请详情</h2><button class="x" id="close">×</button></header><div class="body">'
+    + '<div class="sec">申请信息</div><table class="sheet"><tbody>'
+    + "<tr><td class=\"k\">商户ID</td><td>" + dash(r.merchantId) + "</td><td class=\"k\">商户名称</td><td>" + dash(r.merchantName) + "</td></tr>"
+    + "<tr><td class=\"k\">商户邮箱</td><td>" + dash(r.email) + "</td><td class=\"k\">子业务名称</td><td>" + biz + "</td></tr>"
+    + "<tr><td class=\"k\">销售部业务组</td><td>" + dash(terms.group) + "</td><td class=\"k\">审核状态</td><td>" + status + "</td></tr>"
+    + "<tr><td class=\"k\">申请人</td><td>" + dash(r.applicant) + "</td><td class=\"k\">申请时间</td><td>" + dash(r.applyTime) + "</td></tr>"
+    + "<tr><td class=\"k\">申请备注</td><td colspan=\"3\">" + dash(terms.note) + "</td></tr>"
+    + "</tbody></table>"
+    + '<div class="sec">额度设置</div><table class="sheet"><tbody>'
+    + '<tr><td class="k">信用额度</td><td class="amt-set">' + plainNum(r.limit) + '</td><td class="k">单日额度</td><td>' + plainNum(terms.daily) + "</td></tr>"
+    + '<tr><td class="k">单笔额度</td><td colspan="3">' + plainNum(terms.single) + "</td></tr>"
+    + "</tbody></table>"
+    + '<div class="sec">周期与日期设置</div><table class="sheet"><tbody>'
+    + "<tr><td class=\"k\">结算周期类型</td><td>" + dash(terms.cycle) + "</td><td class=\"k\">周期配置</td><td>" + (plan ? esc(plan.config) : "-") + "</td></tr>"
+    + "<tr><td class=\"k\">账期（天）</td><td>" + (plan ? plan.days : "-") + "</td><td class=\"k\">宽限期（天）</td><td>" + (plan ? plan.grace : "-") + "</td></tr>"
+    + "</tbody></table>"
+    + rule
+    + '<div class="sec">更多信息</div><div class="more-box">'
+    + "<div>是否有推荐人：" + dash(terms.referrer) + "</div>"
+    + "<div>客户网站：" + site + "</div>"
+    + "<div>客户每月营收：" + plainNum(terms.revenue) + "</div>"
+    + "<div>客户历史总利润：" + plainNum(terms.profit) + "</div>"
+    + "</div>"
+    + '<div class="sec">附件</div><div class="attach-box">' + files + "</div>"
+    + '</div><footer><button class="btn" id="close2">关闭</button></footer></div>';
+}
 function prechargeOwner(scope, id) {
   if (scope === "merchant") return (cur().merchants || []).find(function (m) { return m.id === id; });
   return customers.find(function (c) { return c.id === id; });
@@ -2213,33 +2357,8 @@ function renderModal() {
   }
   if (state.modal.type === "creditDetail") {
     const r = (state.creditRows || [])[state.modal.id] || {};
-    const src = r.source || {};
     mask.hidden = false;
-    mask.innerHTML = '<div class="dialog wide"><header><h2>信用额度调整申请详情</h2><button class="x" id="close">×</button></header><div class="body"><div class="sec">申请信息</div><div class="info">'
-      + infoRow("客户名称", esc(r.customer || "—"))
-      + infoRow("总信用额度", money(r.total || 0, r.ccy))
-      + infoRow("商户ID", esc(r.merchantId || "—"))
-      + infoRow("商户名称", esc(r.merchantName || "—"))
-      + infoRow("商户邮箱", esc(r.email || "—"))
-      + infoRow("子业务线", esc(r.biz || "—") + (r.tag ? " " + tag("main", r.tag) : ""))
-      + infoRow("币种", esc(r.ccy || "—"))
-      + infoRow("审核状态", esc(r.status || "—"))
-      + infoRow("申请人", esc(r.applicant || "—"))
-      + infoRow("申请时间", esc(r.applyTime || "—"))
-      + infoRow("审核时间", esc(r.auditTime || "—"))
-      + infoRow("审核时长", esc(r.duration || "—"))
-      + infoRow("审核备注", esc(r.remark || "—"))
-      + '</div><div class="sec">额度设置</div><div class="info">'
-      + infoRow("信用额度", money(r.limit || 0, r.ccy))
-      + infoRow("已用额度", r.used == null ? "—" : money(r.used, r.ccy))
-      + infoRow("剩余额度", r.used == null ? "—" : money((r.limit || 0) - r.used, r.ccy))
-      + infoRow("单日额度", src.daily === "" || src.daily == null ? "—" : money(src.daily, r.ccy))
-      + infoRow("单笔额度", src.single === "" || src.single == null ? "—" : money(src.single, r.ccy))
-      + infoRow("结算周期", esc(src.cycle || "—"))
-      + infoRow("账期（天）", src.days ? esc(src.days) : "—")
-      + infoRow("账单生成日", esc(src.billDay || "—"))
-      + infoRow("宽限期（天）", src.grace === "" || src.grace == null ? "—" : esc(src.grace))
-      + "</div></div><footer><button class=\"btn\" id=\"close2\">关闭</button></footer></div>";
+    mask.innerHTML = creditDetailDialog(r);
     return;
   }
   if (state.modal.type === "customer") {

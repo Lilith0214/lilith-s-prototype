@@ -1097,15 +1097,35 @@ function viewList() {
     + '<div class="actions"><button class="btn primary" id="search-list" type="button">查询</button><button class="btn" id="reset-list" type="button">重置</button><button class="btn" id="export-list" type="button">导出</button></div></div>'
     + '<div class="tablewrap"><table class="cust-table"><thead><tr>' + gradeHead + "</tr></thead><tbody>" + body + "</tbody></table></div></div>";
 }
+function lineMainCurrency(c, merchantId, biz) {
+  const rows = (c.lines || []).filter(function (l) { return l.merchantId === merchantId && l.biz === biz; }).slice().sort(function (a, b) {
+    const ac = a.created || "9999-99-99";
+    const bc = b.created || "9999-99-99";
+    if (ac < bc) return -1;
+    if (ac > bc) return 1;
+    return String(a.id) < String(b.id) ? -1 : 1;
+  });
+  return rows.length ? rows[0].ccy : c.main;
+}
+function applyCurrency(m) {
+  if (m && m.dim === "line") return lineMainCurrency(cur(), m.merchantId, m.biz);
+  return cur().main;
+}
+function applyDimLabel(dim) {
+  if (dim === "merchant") return "商户id维度";
+  if (dim === "line") return "本业务线维度";
+  return "客户维度";
+}
 function creditAmount(c, merchant, biz) {
   const own = merchant.lineCredit && merchant.lineCredit[biz];
-  if (own && (own.limit || own.used)) return { limit: own.limit, used: own.used, tag: "", source: own };
+  if (own && (own.limit || own.used)) return { limit: own.limit, used: own.used, tag: "", applyDim: "line", ccy: own.ccy || lineMainCurrency(c, merchant.id, biz), source: own };
   const pool = merchant.credit;
-  if (pool && (pool.limit || pool.used)) return { limit: pool.limit, used: pool.used, tag: "跨业务共享", source: pool };
+  if (pool && (pool.limit || pool.used)) return { limit: pool.limit, used: pool.used, tag: "跨业务共享", applyDim: "merchant", ccy: c.main, source: pool };
   const shared = c.customerCredit && c.customerCredit[c.main];
-  if (shared && (shared.limit || shared.used)) return { limit: shared.limit, used: shared.used, tag: "跨业务共享", source: shared };
-  const bagItem = c.credit && c.credit[c.main] && c.credit[c.main][biz];
-  if (bagItem && (bagItem.limit || bagItem.used)) return { limit: bagItem.limit, used: bagItem.used, tag: "", source: bagItem };
+  if (shared && (shared.limit || shared.used)) return { limit: shared.limit, used: shared.used, tag: "跨业务共享", applyDim: "customer", ccy: c.main, source: shared };
+  const ccy = lineMainCurrency(c, merchant.id, biz);
+  const bagItem = c.credit && c.credit[ccy] && c.credit[ccy][biz];
+  if (bagItem && (bagItem.limit || bagItem.used)) return { limit: bagItem.limit, used: bagItem.used, tag: "", applyDim: "line", ccy: ccy, source: bagItem };
   return null;
 }
 function pushCreditRow(rows, row) {
@@ -1122,8 +1142,8 @@ function creditRecords() {
         const amount = creditAmount(c, m, biz);
         if (!hasLine || !amount) return;
         pushCreditRow(rows, {
-          customer: c.name, customerId: c.id, total: total.limit, merchantId: m.id, merchantName: m.name, email: m.email || "—",
-          biz: biz, ccy: c.main, limit: amount.limit, used: amount.used, tag: amount.tag, status: "审核通过",
+          customer: c.name, customerId: c.id, total: total.limit, customerMain: c.main, merchantId: m.id, merchantName: m.name, email: m.email || "—",
+          biz: biz, ccy: amount.ccy, applyDim: amount.applyDim, limit: amount.limit, used: amount.used, tag: amount.tag, status: "审核通过",
           applicant: (c.profile && c.profile.contact) || "—", applyTime: "2026-10-01 10:00", auditTime: "2026-10-01 15:00",
           duration: "5小时", remark: "—", source: amount.source
         });
@@ -1138,8 +1158,8 @@ function creditRecords() {
       targets.forEach(function (t) {
         const merchant = c.merchants.find(function (x) { return x.id === t.merchantId; }) || {};
         pushCreditRow(rows, {
-          customer: c.name, customerId: c.id, total: total.limit, merchantId: t.merchantId, merchantName: merchant.name || "—", email: merchant.email || "—",
-          biz: t.biz, ccy: c.main, limit: p.amount, used: null, tag: t.tag, status: "待审核",
+          customer: c.name, customerId: c.id, total: total.limit, customerMain: c.main, merchantId: t.merchantId, merchantName: merchant.name || "—", email: merchant.email || "—",
+          biz: t.biz, ccy: p.ccy || c.main, applyDim: p.dim || "customer", limit: p.amount, used: null, tag: t.tag, status: "待审核",
           applicant: (c.profile && c.profile.contact) || "—", applyTime: "2026-11-27 16:00", auditTime: "—",
           duration: "—", remark: "待飞书审批，通过后覆盖上一次额度", source: p
         });
@@ -1163,7 +1183,7 @@ function viewCredit() {
     const amount = '<div>' + money(r.limit, r.ccy) + ' <span class="tag ' + (r.tag ? "main" : "sub") + '">' + esc(kind) + "</span></div>";
     const used = r.used == null ? "—" : money(r.used, r.ccy);
     const remain = r.used == null ? "—" : money(r.limit - r.used, r.ccy);
-    return "<tr><td>" + esc(r.merchantId) + "</td><td>" + esc(r.merchantName) + "</td><td>" + esc(r.customer) + "</td><td>" + esc(r.biz) + "</td><td>" + esc(r.ccy) + "</td><td>" + amount + "</td><td>" + money(r.total, r.ccy) + "</td><td>" + used + "</td><td>" + remain + "</td><td>" + statusTag(r.status === "审核通过" ? "已核销" : r.status === "待审核" ? "待核销" : r.status).replace("已核销", "审核通过").replace("待核销", "待审核") + "</td><td>" + esc(r.applicant) + "</td><td>" + esc(r.applyTime) + '</td><td class="freeze"><button class="link" type="button" data-credit="' + r.id + '">详情</button></td></tr>';
+    return "<tr><td>" + esc(r.merchantId) + "</td><td>" + esc(r.merchantName) + "</td><td>" + esc(r.customer) + "</td><td>" + esc(r.biz) + "</td><td>" + esc(r.ccy) + "</td><td>" + amount + "</td><td>" + money(r.total, r.customerMain || r.ccy) + "</td><td>" + used + "</td><td>" + remain + "</td><td>" + statusTag(r.status === "审核通过" ? "已核销" : r.status === "待审核" ? "待核销" : r.status).replace("已核销", "审核通过").replace("待核销", "待审核") + "</td><td>" + esc(r.applicant) + "</td><td>" + esc(r.applyTime) + '</td><td class="freeze"><button class="link" type="button" data-credit="' + r.id + '">详情</button></td></tr>';
   }).join("") : '<tr><td colspan="13">没有符合条件的信用额度记录</td></tr>';
   return '<div class="panel"><div class="qform list-form">'
     + '<div class="field"><label>商户ID</label><input data-credit-q="merchantId" placeholder="请输入" value="' + esc(f.merchantId) + '" /></div>'
@@ -1377,7 +1397,7 @@ function cycleNote(m) {
   return m.cycle + "结算，账期 " + m.days + " 天" + (m.grace ? "，宽限 " + m.grace + " 天" : "") + "。";
 }
 function creditRecord(m) {
-  const ccy = cur().main;
+  const ccy = applyCurrency(m);
   if (m.dim === "merchant") {
     const merchant = (cur().merchants || []).find(function (x) { return x.id === m.merchantId; });
     return (merchant && merchant.credit) || { limit: 0, used: 0 };
@@ -1392,8 +1412,8 @@ function creditRecord(m) {
 }
 function creditPreviewHtml(m) {
   const item = creditRecord(m);
+  const ccy = applyCurrency(m);
   if (!item.limit && !item.used) return "<p>当前账号暂无已生效的信用配置。</p>";
-  const ccy = cur().main;
   return "<p>信用额度 <b>" + money(item.limit, ccy) + "</b></p><p>已用额度 <b>" + money(item.used, ccy) + "</b></p><p>剩余额度 <b>" + money(item.limit - item.used, ccy) + "</b></p>";
 }
 function scopeKey(m) {
@@ -1475,9 +1495,9 @@ function readCreditForm() {
   if (!state.modal || state.modal.type !== "creditApply") return;
   function val(id) { const el = document.getElementById(id); return el ? el.value : ""; }
   const m = state.modal;
-  m.ccy = cur().main;
   if (document.getElementById("cr-merchant")) m.merchantId = val("cr-merchant");
   if (document.getElementById("cr-biz")) m.biz = val("cr-biz");
+  m.ccy = applyCurrency(m);
   if (document.getElementById("cr-bill")) m.billDay = val("cr-bill");
   ["amount", "daily", "single", "group", "website", "revenue", "sales", "profit", "note", "days", "grace"].forEach(function (key) {
     const el = document.getElementById("cr-" + (key === "amount" ? "amt" : key));
@@ -1485,7 +1505,8 @@ function readCreditForm() {
   });
 }
 function moneyInput(id, value, placeholder) {
-  return '<div class="money-input"><span>' + esc(cur().main) + '</span><input id="' + id + '" placeholder="' + esc(placeholder) + '" value="' + esc(value) + '" /></div>';
+  const ccy = state.modal && state.modal.type === "creditApply" ? applyCurrency(state.modal) : cur().main;
+  return '<div class="money-input"><span>' + esc(ccy) + '</span><input id="' + id + '" placeholder="' + esc(placeholder) + '" value="' + esc(value) + '" /></div>';
 }
 function creditApplyDialog() {
   const m = state.modal;
@@ -1529,19 +1550,22 @@ function creditApplyDialog() {
   const billChoices = m.cycle === "一周" ? ["周一", "周二", "周三", "周四", "周五", "周六", "周日"] : (m.cycle === "固定天数" ? [] : Array.from({ length: 28 }, function (_, i) { return (i + 1) + "号"; }));
   const billField = adjust && billChoices.length ? '<div class="field"><label class="req">账单生成日</label><select id="cr-bill"><option value="">请选择</option>' + billChoices.map(function (d) { return '<option' + (d === m.billDay ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select></div>" : "";
   const locked = function (id) { return m.lockTerms ? " disabled" : ""; };
-  const pendingNote = pending ? '<p class="hint">已有待审批额度 ' + money(pending.amount, c.main) + "，再次提交会覆盖它。通过后覆盖当前额度，不会在原额度上增加。</p>" : "";
+  const ccy = applyCurrency(m);
+  const ccyNote = m.dim === "line" ? "默认按该业务线的主币种申请" : "默认按客户主币种申请";
+  const currencyField = '<div class="apply-dim"><label>币种</label><div class="ccy-lock"><b>' + esc(ccy) + "</b>" + tag("main", "主币种") + '<span class="mini">' + ccyNote + "</span></div></div>";
+  const pendingNote = pending ? '<p class="hint">已有待审批额度 ' + money(pending.amount, ccy) + "，再次提交会覆盖它。通过后覆盖当前额度，不会在原额度上增加。</p>" : "";
   const files = (m.files || []).map(function (f) { return "<div>" + esc(f.name) + "</div>"; }).join("");
   let amounts = "";
   if (adjust) {
     amounts = '<div class="sec">信用额度</div>'
-      + field("当前信用额度", '<div class="money-input"><span>' + esc(c.main) + '</span><input disabled value="' + esc(creditNum(current.limit || 0)) + '" /></div>')
-      + field("当前已用额度", '<div class="money-input"><span>' + esc(c.main) + '</span><input disabled value="' + esc(creditNum(current.used || 0)) + '" /></div>')
+      + field("当前信用额度", '<div class="money-input"><span>' + esc(ccy) + '</span><input disabled value="' + esc(creditNum(current.limit || 0)) + '" /></div>')
+      + field("当前已用额度", '<div class="money-input"><span>' + esc(ccy) + '</span><input disabled value="' + esc(creditNum(current.used || 0)) + '" /></div>')
       + '<div class="field"><label class="warn"><span class="star">*</span>新的信用额度（重新设定上限，不是增加值！不是增加值！不是增加值！）</label>' + moneyInput("cr-amt", m.amount, "请输入新的信用额度") + "</div>"
       + '<div class="sec">单日额度</div>'
-      + field("当前单日额度", current.daily == null || current.daily === "" ? '<input disabled value="—" />' : '<div class="money-input"><span>' + esc(c.main) + '</span><input disabled value="' + esc(creditNum(current.daily)) + '" /></div>')
+      + field("当前单日额度", current.daily == null || current.daily === "" ? '<input disabled value="—" />' : '<div class="money-input"><span>' + esc(ccy) + '</span><input disabled value="' + esc(creditNum(current.daily)) + '" /></div>')
       + field("新的单日额度", moneyInput("cr-daily", m.daily, "请输入新的单日额度"))
       + '<div class="sec">单笔额度</div>'
-      + field("当前单笔额度", current.single == null || current.single === "" ? '<input disabled value="—" />' : '<div class="money-input"><span>' + esc(c.main) + '</span><input disabled value="' + esc(creditNum(current.single)) + '" /></div>')
+      + field("当前单笔额度", current.single == null || current.single === "" ? '<input disabled value="—" />' : '<div class="money-input"><span>' + esc(ccy) + '</span><input disabled value="' + esc(creditNum(current.single)) + '" /></div>')
       + field("新的单笔额度", moneyInput("cr-single", m.single, "请输入新的单笔额度"))
       + '<div class="field"><label>备注</label><textarea id="cr-note" maxlength="500" placeholder="请填写备注">' + esc(m.note) + '</textarea><div class="note-count" id="cr-note-count">' + (m.note || "").length + " / 500</div></div>"
       + '<div class="field"><label>附件（支持图片/pdf格式文件，最多10个，单个文件20M内）</label><label class="upload" id="cr-upload">点击或拖拽或粘贴文件到此区域上传<div class="mini">支持图片/pdf格式文件</div><input id="cr-files" type="file" accept="image/*,.pdf,application/pdf" multiple /></label><div class="file-list">' + (files || "") + "</div></div>";
@@ -1563,10 +1587,10 @@ function creditApplyDialog() {
   }
   const cycleBody = adjust ? cycleVisual(m) : esc(cycleNote(m));
   return '<div class="dialog apply"><header><h2>发起信用额度调整申请</h2><button class="x" id="close">×</button></header><div class="body">'
-    + '<div class="apply-dim"><label class="req">申请维度</label><div class="segs">' + dimBtn("customer", "客户维度") + dimBtn("merchant", "商户id维度") + dimBtn("line", "商户id+业务线") + "</div></div>"
-    + '<div class="apply-dim"><label>币种</label><div class="ccy-lock"><b>' + esc(c.main) + "</b>" + tag("main", "主币种") + '<span class="mini">只支持该客户的主币种</span></div></div>'
+    + '<div class="apply-dim"><label class="req">申请维度</label><div class="segs">' + dimBtn("customer", "客户维度") + dimBtn("merchant", "商户id维度") + dimBtn("line", "本业务线维度") + "</div></div>"
     + '<div class="apply-grid"><div class="apply-col">'
     + scope
+    + currencyField
     + '<div class="box"><div class="name">' + (m.dim === "customer" ? "客户信息" : "商户信息") + "</div>" + info + "</div>"
     + '<div class="field"><label class="req">销售部业务组<span class="search-tag">可搜索</span></label><input id="cr-group" list="cr-groups" placeholder="输入小组/部门名称搜索" value="' + esc(m.group) + '" /><datalist id="cr-groups">' + CREDIT_GROUPS.map(function (g) { return "<option value=\"" + esc(g) + "\"></option>"; }).join("") + "</datalist></div>"
     + amounts
@@ -2253,6 +2277,7 @@ function creditDetailDialog(r) {
     : "";
   return '<div class="dialog detail"><header><h2>信用额度调整申请详情</h2><button class="x" id="close">×</button></header><div class="body">'
     + '<div class="sec">申请信息</div><table class="sheet"><tbody>'
+    + "<tr><td class=\"k\">申请维度</td><td>" + dash(applyDimLabel(r.applyDim)) + "</td><td class=\"k\">币种</td><td>" + dash(r.ccy) + "</td></tr>"
     + "<tr><td class=\"k\">商户ID</td><td>" + dash(r.merchantId) + "</td><td class=\"k\">商户名称</td><td>" + dash(r.merchantName) + "</td></tr>"
     + "<tr><td class=\"k\">商户邮箱</td><td>" + dash(r.email) + "</td><td class=\"k\">子业务名称</td><td>" + biz + "</td></tr>"
     + "<tr><td class=\"k\">销售部业务组</td><td>" + dash(terms.group) + "</td><td class=\"k\">审核状态</td><td>" + status + "</td></tr>"
@@ -2728,7 +2753,7 @@ document.body.addEventListener("click", function (e) {
     if (state.modal.type === "creditApply") {
       readCreditForm();
       const m = state.modal;
-      m.ccy = cur().main;
+      m.ccy = applyCurrency(m);
       const amount = Number(m.amount);
       const days = Number(m.days);
       const grace = m.grace === "" ? "" : Number(m.grace);
@@ -2749,7 +2774,7 @@ document.body.addEventListener("click", function (e) {
       if (!cur().pendingCredit) cur().pendingCredit = {};
       const key = scopeKey(m);
       const replaced = !!cur().pendingCredit[key];
-      cur().pendingCredit[key] = { amount: amount, daily: daily, single: single, cycle: m.cycle, days: days, grace: grace, billDay: m.billDay || "", group: m.group, referrer: m.referrer, website: (m.website || "").trim(), revenue: revenue, sales: sales, profit: profit, note: m.note, files: (m.files || []).map(function (f) { return f.name; }), dim: m.dim, merchantId: m.merchantId, biz: m.biz };
+      cur().pendingCredit[key] = { amount: amount, daily: daily, single: single, cycle: m.cycle, days: days, grace: grace, billDay: m.billDay || "", group: m.group, referrer: m.referrer, website: (m.website || "").trim(), revenue: revenue, sales: sales, profit: profit, note: m.note, files: (m.files || []).map(function (f) { return f.name; }), dim: m.dim, ccy: m.ccy, merchantId: m.merchantId, biz: m.biz };
       const where = m.dim === "merchant" ? "商户 " + m.merchantId : (m.dim === "line" ? "商户 " + m.merchantId + " 的" + m.biz : "客户维度");
       state.banner = "已提交飞书审批（" + where + "，新额度 " + money(amount, m.ccy) + "）。通过后才会生效，并且覆盖上一次的信用额度，不会在原额度上增加。" + (replaced ? " 这次提交覆盖了上一条待审批申请。" : "");
       state.modal = null;

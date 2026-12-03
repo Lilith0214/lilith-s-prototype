@@ -361,6 +361,8 @@ th { background: #fafafa; color: var(--sub); font-weight: 550; position: sticky;
 .cycle-dates { grid-template-columns: 1fr 1fr; }
 .cycle-dates b { display: block; color: #1f1f1f; font-weight: 550; margin-top: 2px; }
 .cycle-dates b.blue { color: var(--blue); }
+.dialog.confirm-main { width: 620px; max-width: calc(100vw - 48px); }
+.dialog.confirm-main .sheet td, .dialog.confirm-main td { white-space: normal; line-height: 1.6; }
 .dialog.detail { width: 880px; max-width: calc(100vw - 48px); }
 .dialog.detail .body { max-height: calc(100vh - 160px); overflow: auto; }
 .sheet { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 13px; }
@@ -1135,6 +1137,55 @@ function customerCurrencies(c) {
   const list = [];
   (c.lines || []).forEach(function (l) { if (list.indexOf(l.ccy) < 0) list.push(l.ccy); });
   return list;
+}
+function mainCreditIn(c, target) {
+  let limit = 0;
+  let used = 0;
+  const extra = (c.customerCredit && c.customerCredit[c.main]) || { limit: 0, used: 0 };
+  limit += fx(extra.limit, c.main, target);
+  used += fx(extra.used, c.main, target);
+  (c.merchants || []).forEach(function (m) {
+    limit += fx(m.credit && m.credit.limit, c.main, target);
+    used += fx(m.credit && m.credit.used, c.main, target);
+  });
+  CREDIT_BIZ.forEach(function (b) {
+    const ccy = bizMainCurrency(c, b);
+    const item = (c.credit && c.credit[ccy] && c.credit[ccy][b]) || { limit: 0, used: 0 };
+    limit += fx(item.limit, ccy, target);
+    used += fx(item.used, ccy, target);
+  });
+  return { limit: limit, used: used, remain: limit - used };
+}
+function customerMainSwitchPreview(ccy) {
+  const c = cur();
+  const from = c.main;
+  const customerItem = (c.customerCredit && c.customerCredit[from]) || null;
+  const merchantItems = (c.merchants || []).filter(function (m) { return m.credit && (m.credit.limit || m.credit.used); });
+  const rate = RATE[from] / RATE[ccy];
+  return { from: from, to: ccy, rate: rate, before: mainCreditIn(c, from), after: mainCreditIn(c, ccy), customerItem: customerItem, merchantItems: merchantItems };
+}
+function customerMainDialog() {
+  const m = state.modal;
+  const p = customerMainSwitchPreview(m.to);
+  const rateText = "1 " + p.from + " = " + p.rate.toFixed(4) + " " + p.to;
+  let affected = "";
+  if (p.customerItem) {
+    affected += "<tr><td>客户维度</td><td>" + money(p.customerItem.limit, p.from) + "（已用 " + money(p.customerItem.used || 0, p.from) + "）</td><td>" + money(fx(p.customerItem.limit, p.from, p.to), p.to) + "（已用 " + money(fx(p.customerItem.used || 0, p.from, p.to), p.to) + "）</td></tr>";
+  }
+  p.merchantItems.forEach(function (merchant) {
+    affected += "<tr><td>商户id维度 · " + esc(merchant.id) + "</td><td>" + money(merchant.credit.limit, p.from) + "（已用 " + money(merchant.credit.used || 0, p.from) + "）</td><td>" + money(fx(merchant.credit.limit, p.from, p.to), p.to) + "（已用 " + money(fx(merchant.credit.used || 0, p.from, p.to), p.to) + "）</td></tr>";
+  });
+  if (!affected) affected = '<tr><td colspan="3">暂无客户维度或商户id维度的已生效信用额度，切换后不发生额度换算。</td></tr>';
+  return '<div class="dialog confirm-main"><header><h2>切换客户主币种</h2><button class="x" id="close">×</button></header><div class="body">'
+    + '<p class="hint">客户主币种将由 <b>' + esc(p.from) + "</b> 切换为 <b>" + esc(p.to) + "</b>。只按默认汇率重新统计，不发生实际换汇；各业务线主币种保持不变。</p>"
+    + '<table class="sheet"><tbody>'
+    + "<tr><td class=\"k\">默认汇率</td><td colspan=\"3\">" + esc(rateText) + "</td></tr>"
+    + "<tr><td class=\"k\">切换后信用额度</td><td colspan=\"3\"><span style=\"font-weight:650\">" + money(p.after.limit, p.to) + "</span>（已用 " + money(p.after.used, p.to) + "，剩余 " + money(p.after.remain, p.to) + "）<br><span style=\"color:#8c8c8c\">切换前：" + money(p.before.limit, p.from) + "（已用 " + money(p.before.used, p.from) + "，剩余 " + money(p.before.remain, p.from) + "）</span></td></tr>"
+    + "</tbody></table>"
+    + '<div class="sec">实际换成新币种的已生效额度</div>'
+    + '<div class="tablewrap"><table><thead><tr><th>申请维度</th><th>切换前</th><th>切换后</th></tr></thead><tbody>' + affected + "</tbody></table></div>"
+    + '<p class="hint" style="margin-top:12px">本业务线维度的信用额度保持原业务线主币种，只在总金额统计时换算。确认后，下一次客户维度或商户id维度申请默认按 ' + esc(p.to) + " 发起。</p>"
+    + '</div><footer><button class="btn" id="close2">取消</button><button class="btn primary" id="confirm-customer-main">确认切换</button></footer></div>';
 }
 function setCustomerMain(ccy) {
   const c = cur();
@@ -2460,6 +2511,11 @@ function renderModal() {
     mask.innerHTML = creditApplyDialog();
     return;
   }
+  if (state.modal.type === "confirmCustomerMain") {
+    mask.hidden = false;
+    mask.innerHTML = customerMainDialog();
+    return;
+  }
   if (state.modal.type === "creditDetail") {
     const r = (state.creditRows || [])[state.modal.id] || {};
     mask.hidden = false;
@@ -2614,7 +2670,16 @@ document.body.addEventListener("click", function (e) {
   const setMainBtn = e.target.closest("[data-set-main]");
   if (setMainBtn) {
     if (setMainBtn.dataset.setBizMain) setBizMain(setMainBtn.dataset.setBizMain, setMainBtn.dataset.setMain);
-    else setCustomerMain(setMainBtn.dataset.setMain);
+    else {
+      state.modal = { type: "confirmCustomerMain", to: setMainBtn.dataset.setMain };
+      render();
+    }
+    return;
+  }
+  if (e.target.id === "confirm-customer-main" && state.modal && state.modal.type === "confirmCustomerMain") {
+    const to = state.modal.to;
+    state.modal = null;
+    setCustomerMain(to);
     return;
   }
   const ccyOpen = e.target.closest("[data-ccy-open]");

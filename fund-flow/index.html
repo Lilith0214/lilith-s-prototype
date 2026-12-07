@@ -297,10 +297,9 @@ DATA.forEach(r=>{
 const COLS = [
  {k:"主体名称",w:170,al:"l"},{k:"账户号",w:170,al:"l"},{k:"支付平台",w:90},
  {k:"发生日期",w:150,sort:true},{k:"交易信息",w:260,al:"l",clip:true},{k:"状态",w:105,render:"status"},
- {k:"风险状态",w:130,render:"risk"},
  {k:"记账类型",w:80},{k:"一级科目",w:100},{k:"二级科目",w:80,render:"cat2"},{k:"三级科目",w:80},
  {k:"币种",w:60},{k:"金额",w:120,al:"r",sort:true,render:"amount"},{k:"当前账户余额",w:130,al:"r",render:"balance"},
- {k:"交易号",w:230,al:"l",clip:true,mono:true},{k:"账单号",w:120},{k:"备注",w:240,al:"l",clip:true},
+ {k:"交易号",w:230,al:"l",clip:true,mono:true},{k:"账单号",w:120},{k:"风险状态",w:130,render:"risk"},{k:"备注",w:240,al:"l",clip:true},
  {k:"飞书审批单号",w:130},{k:"飞书申请事由",w:150,clip:true},{k:"认领状态",w:90,render:"claim"},
  {k:"认领业务",w:90},{k:"认领商户ID",w:100},{k:"认领商户",w:130,al:"l"},
  {k:"匹配状态",w:90,render:"match"},{k:"匹配来源",w:100,render:"matchsrc"}
@@ -390,7 +389,7 @@ function render(){
   $("body").innerHTML=rows.map((r,i)=>{
     const idx=DATA.indexOf(r);
     return `<tr data-i="${idx}">`+COLS.map(c=>`<td class="${c.al||""}">${cellHtml(c,r)}</td>`).join("")+
-    `<td class="ops">${r._risk?`<span class="oplink" data-act="cancelrisk">取消风险状态</span>`:""}<span class="oplink" data-act="mark">标记</span><span class="oplink dis" data-act="receipt">下载回单</span></td></tr>`;
+    `<td class="ops"><span class="oplink" data-act="mark">标记</span>${r._risk?`<span class="oplink" data-act="cancelrisk">取消风险状态</span>`:""}<span class="oplink dis" data-act="receipt">下载回单</span></td></tr>`;
   }).join("")||`<tr><td colspan="${COLS.length+1}" style="padding:40px;color:var(--faint)">暂无匹配数据，请调整筛选条件</td></tr>`;
   $("totalTxt").textContent=`共 ${total} 条记录`;
   renderPages(pages);

@@ -89,17 +89,19 @@ select.ctl{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 .btn.export:hover{background:#3f8cff}
 .tblwrap{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 470px);position:relative}
 table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
-thead th{position:sticky;top:0;z-index:5;background:var(--head-bg);color:var(--sub);font-weight:600;text-align:center;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px}
+thead th{position:sticky;top:0;z-index:5;background:var(--head-bg);color:var(--sub);font-weight:600;text-align:center;padding:12px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px}
 thead th.sortable{cursor:pointer;user-select:none}
 thead th.sortable:hover{color:var(--primary)}
 thead th .arr{color:var(--faint);font-size:10px;margin-left:2px}
 thead th.on .arr{color:var(--primary)}
-tbody td{padding:13px 10px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap;text-align:center;background:var(--card)}
+tbody td{padding:12px 6px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap;text-align:center;background:var(--card)}
 tbody tr:hover td{background:var(--hover)}
 tbody tr{cursor:pointer}
 td.l,th.l{text-align:left}
 td.r,th.r{text-align:right}
-.mono{font-family:var(--mono);font-size:12px;color:var(--sub)}
+.mono{font-family:var(--mono);font-size:11.5px;color:var(--sub)}
+.clip{max-width:148px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+.clip.acct{max-width:118px}
 .num{font-variant-numeric:tabular-nums}
 .neg{color:var(--red)!important;font-weight:600}
 .dim{color:var(--faint)}
@@ -109,10 +111,10 @@ td.r,th.r{text-align:right}
 .tag.orange{background:var(--orange-bg);color:var(--orange)}
 .tag.gray{background:var(--bg);color:var(--sub)}
 .tag.red{background:var(--red-bg);color:var(--red)}
-.ops{position:sticky;right:0;background:var(--card);z-index:4;box-shadow:-6px 0 8px -6px rgba(0,0,0,.08);min-width:150px}
+.ops{position:sticky;right:0;background:var(--card);z-index:4;box-shadow:-6px 0 8px -6px rgba(0,0,0,.08);min-width:98px}
 thead .ops{background:var(--head-bg);z-index:6}
 tbody tr:hover .ops{background:var(--hover)}
-.oplink{color:var(--primary);cursor:pointer;font-size:13px;display:block;line-height:1.9}
+.oplink{color:var(--primary);cursor:pointer;font-size:12.5px;display:block;line-height:1.75}
 .oplink.dis{color:var(--faint)}
 .oplink:hover{text-decoration:underline}
 .pager{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
@@ -406,7 +408,7 @@ const fmt = (v, ccy)=> v===null||v===undefined||v==='-' ? '<span class="dim">-</
 const cell = (r,k)=>{
   switch(k){
     case 'merchantId': return `<span class="num">${r.id}</span>`;
-    case 'merchantName': return r.name;
+    case 'merchantName': return `<span class="clip" title="${r.name}">${r.name}</span>`;
     case 'merchantUid': return `<span class="mono">${r.uid}</span>`;
     case 'erpCode': return `<span class="mono">${r.erp}</span>`;
     case 'subBiz': return `<span class="tag ${r.biz==='履约'?'blue':r.biz==='广告'?'orange':r.biz==='垫资'?'green':'gray'}">${r.biz}</span>`;
@@ -428,7 +430,7 @@ const cell = (r,k)=>{
     case 'preUsed': return fmt(r.preUsed, r.ccy);
     case 'opening': return `<span class="tag ${r.opening==='已设置'?'green':'gray'}">${r.opening}</span>`;
     case 'openingTime': return r.openingTime==='-' ? '<span class="dim">-</span>' : `<span class="num">${r.openingTime}</span>`;
-    case 'accountId': return `<span class="mono">${r.acct}</span>`;
+    case 'accountId': return `<span class="mono clip acct" title="${r.acct}">${r.acct}</span>`;
     case 'createTime': return `<span class="num">${r.ct}</span>`;
   }
   return '';

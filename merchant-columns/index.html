@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商户管理 · 金额字段收敛与列配置 · Fund 原型</title>
+<style>
+:root{
+  --bg:#f2f4f7; --card:#ffffff; --line:#e7e9ee; --line2:#d9dce3;
+  --text:#1f2329; --sub:#6b7280; --faint:#9aa1ad;
+  --primary:#1677ff; --primary-soft:#eaf3ff; --primary-line:#bcd9ff;
+  --green:#16a34a; --green-bg:#e8f7ee; --orange:#d97706; --orange-bg:#fdf1e3;
+  --red:#dc2626; --red-bg:#fdecec; --blue-bg:#eaf3ff;
+  --head-bg:#f5f6f8; --hover:#f5f9ff; --shadow:0 1px 3px rgba(15,23,42,.06);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#14161a; --card:#1e2126; --line:#2b2f36; --line2:#3a3f48;
+  --text:#e6e9ef; --sub:#a3aab8; --faint:#7c8494;
+  --primary:#3f8cff; --primary-soft:#1b2a41; --primary-line:#2d4a75;
+  --green:#4ade80; --green-bg:#143022; --orange:#fbbf24; --orange-bg:#33270f;
+  --red:#f87171; --red-bg:#3a1a1a; --blue-bg:#1b2a41;
+  --head-bg:#23272e; --hover:#22304a; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text); font-size:14px; overflow:hidden;
+}
+.wm{position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='240'><text x='10' y='140' transform='rotate(-22 10 140)' font-size='26' fill='%23000' font-family='sans-serif'>梁雯钦</text></svg>");
+}
+html[data-theme="dark"] .wm{opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='240'><text x='10' y='140' transform='rotate(-22 10 140)' font-size='26' fill='%23fff' font-family='sans-serif'>梁雯钦</text></svg>")}
+.app{display:flex;height:100vh}
+.rail{width:64px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:18px;flex-shrink:0}
+.logo{width:34px;height:34px}
+.rail-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--sub);font-size:12px;cursor:pointer;width:52px;padding:8px 0;border-radius:10px}
+.rail-item:hover{background:var(--hover);color:var(--text)}
+.rail-app{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:2px;box-shadow:0 4px 10px rgba(22,119,255,.35);cursor:pointer}
+.rail-app b{font-size:16px;font-family:var(--mono)}
+.menu{width:208px;background:var(--card);border-right:1px solid var(--line);padding:18px 10px;overflow-y:auto;flex-shrink:0}
+.mi{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;color:var(--text);cursor:pointer;font-size:14px}
+.mi:hover{background:var(--hover)}
+.mi .ic{width:16px;height:16px;color:var(--sub);flex-shrink:0}
+.mi .chev{margin-left:auto;color:var(--faint);font-size:11px;transition:transform .2s}
+.mi.open .chev{transform:rotate(180deg)}
+.msub{padding:2px 0 2px 14px;margin:2px 0 6px;border-left:1px solid var(--line);margin-left:18px}
+.msub .mi{font-size:13px;color:var(--text);padding:8px 10px}
+.mi.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:56px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0}
+.crumb{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.crumb .c{color:var(--sub);font-weight:400;cursor:pointer}
+.crumb .c:hover{color:var(--primary)}
+.crumb .sep{color:var(--faint);font-weight:400;font-size:13px}
+.crumb .cur{color:var(--text)}
+.spacer{flex:1}
+.searchbox{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--faint);font-size:13px;min-width:180px}
+.kbd{border:1px solid var(--line2);border-radius:5px;padding:1px 6px;font-size:11px;background:var(--card);color:var(--sub)}
+.tbtn{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--sub);cursor:pointer;border:none;background:transparent;font-size:16px}
+.tbtn:hover{background:var(--hover);color:var(--text)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f6ad55,#ed64a6);position:relative}
+.avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid var(--card)}
+.content{flex:1;overflow:auto;padding:0 18px 18px}
+.tabs{display:flex;gap:8px;padding:14px 2px 0}
+.tab{display:flex;align-items:center;gap:6px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-line);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 16px;font-size:14px;font-weight:600}
+.tab .dot{width:6px;height:6px;border-radius:50%;background:var(--primary)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.filters{padding:18px 20px 10px;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 18px;align-items:end}
+.fitem label{display:block;font-size:13px;color:var(--text);margin-bottom:8px}
+.ctl{width:100%;height:36px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--text);padding:0 12px;font-size:13px;outline:none}
+.ctl:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+select.ctl{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%239aa1ad' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+.fbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.btn{height:36px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:#3f8cff;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:disabled:hover{border-color:var(--line2);color:var(--text)}
+.btn.mini{height:30px;padding:0 12px;font-size:13px}
+.linkbtn{background:none;border:none;color:var(--primary);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:0 4px;white-space:nowrap;flex-shrink:0}
+.tablecard{padding:16px 18px}
+.tbar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:12px;gap:10px}
+.tbar .hint{margin-right:auto;color:var(--faint);font-size:12px;line-height:1.6}
+.btn.export{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.export:hover{background:#3f8cff}
+.tblwrap{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 470px);position:relative}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
+thead th{position:sticky;top:0;z-index:5;background:var(--head-bg);color:var(--sub);font-weight:600;text-align:center;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px}
+thead th.sortable{cursor:pointer;user-select:none}
+thead th.sortable:hover{color:var(--primary)}
+thead th .arr{color:var(--faint);font-size:10px;margin-left:2px}
+thead th.on .arr{color:var(--primary)}
+tbody td{padding:13px 10px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap;text-align:center;background:var(--card)}
+tbody tr:hover td{background:var(--hover)}
+tbody tr{cursor:pointer}
+td.l,th.l{text-align:left}
+td.r,th.r{text-align:right}
+.mono{font-family:var(--mono);font-size:12px;color:var(--sub)}
+.num{font-variant-numeric:tabular-nums}
+.neg{color:var(--red)!important;font-weight:600}
+.dim{color:var(--faint)}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;line-height:1.4;white-space:nowrap}
+.tag.green{background:var(--green-bg);color:var(--green)}
+.tag.blue{background:var(--blue-bg);color:var(--primary)}
+.tag.orange{background:var(--orange-bg);color:var(--orange)}
+.tag.gray{background:var(--bg);color:var(--sub)}
+.tag.red{background:var(--red-bg);color:var(--red)}
+.ops{position:sticky;right:0;background:var(--card);z-index:4;box-shadow:-6px 0 8px -6px rgba(0,0,0,.08);min-width:150px}
+thead .ops{background:var(--head-bg);z-index:6}
+tbody tr:hover .ops{background:var(--hover)}
+.oplink{color:var(--primary);cursor:pointer;font-size:13px;display:block;line-height:1.9}
+.oplink.dis{color:var(--faint)}
+.oplink:hover{text-decoration:underline}
+.pager{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.pager .total{color:var(--sub);font-size:13px}
+.psize{height:32px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--text);padding:0 28px 0 10px;font-size:13px;appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%239aa1ad' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 10px center}
+.pages{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pg{min-width:32px;height:32px;border-radius:8px;border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.pg.on{background:var(--primary);color:#fff;font-weight:600}
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.mask.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:-520px;width:500px;max-width:94vw;height:100vh;background:var(--card);box-shadow:-12px 0 30px rgba(0,0,0,.12);transition:right .25s ease;z-index:61;display:flex;flex-direction:column}
+.drawer.show{right:0}
+.dhead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:10px}
+.dhead h3{font-size:16px}
+.dhead p{font-size:12px;color:var(--sub);margin-top:5px;line-height:1.6}
+.dclose{margin-left:auto;background:none;border:none;font-size:20px;color:var(--sub);cursor:pointer}
+.dbody{padding:14px 20px;overflow-y:auto;flex:1}
+.dfoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.dfoot .fixed{margin-right:auto;font-size:12px;color:var(--sub);line-height:1.5}
+.dtools{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dtools .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap;flex-shrink:0}
+.dsec{font-size:13px;font-weight:600;color:var(--primary);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.dsec::after{content:"";flex:1;height:1px;background:var(--line)}
+.drow{display:flex;padding:8px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+.drow .k{width:200px;color:var(--sub);flex-shrink:0}
+.drow .v{flex:1;color:var(--text);line-height:1.7}
+.crow{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:8px;cursor:pointer;font-size:13px}
+.crow:hover{background:var(--hover)}
+.crow input{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;flex-shrink:0}
+.crow .nm{flex-shrink:0;min-width:104px}
+.crow .badges{margin-left:auto;display:flex;gap:6px;align-items:center}
+.badge{font-size:11px;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.badge.def{background:var(--blue-bg);color:var(--primary)}
+.badge.hide{background:var(--bg);color:var(--faint)}
+.badge.new{background:var(--orange-bg);color:var(--orange);font-weight:600}
+.badge.ren{background:var(--green-bg);color:var(--green)}
+.sep{height:1px;background:var(--line);margin:6px 0}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.96);width:560px;max-width:94vw;background:var(--card);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.2);z-index:62;opacity:0;pointer-events:none;transition:.18s}
+.modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.mhead{padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;display:flex}
+.mhead .dclose{margin-left:auto}
+.mbody{padding:18px 20px;max-height:66vh;overflow:auto}
+.mfoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-8px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.proto{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--orange);background:var(--orange-bg);border-radius:999px;padding:3px 10px;font-weight:600;margin-left:8px}
+/* 需求说明条 */
+.note{padding:14px 18px;margin-bottom:14px;display:flex;gap:16px;align-items:flex-start}
+.note .t{font-size:13px;font-weight:600;color:var(--primary);white-space:nowrap;padding-top:1px}
+.note ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 24px;font-size:12.5px;color:var(--sub);line-height:1.65}
+.note b{color:var(--text);font-weight:600}
+.note .close{margin-left:auto;background:none;border:none;color:var(--faint);cursor:pointer;font-size:16px}
+/* 表头 ? 提示 */
+th .q{display:inline-flex;width:15px;height:15px;border-radius:50%;background:var(--line2);color:var(--card);font-size:10px;font-weight:700;align-items:center;justify-content:center;margin-left:5px;vertical-align:1px;cursor:help;position:relative}
+th .q:hover{background:var(--primary)}
+th .q .tip{display:none;position:absolute;top:22px;left:-10px;width:330px;background:#111827;color:#fff;font-size:12px;font-weight:400;line-height:1.7;padding:10px 12px;border-radius:8px;text-align:left;white-space:normal;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+th .q .tip b{color:#93c5fd}
+th .q:hover .tip{display:block}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid var(--card)}
+::-webkit-scrollbar-track{background:transparent}
+@media (max-width:1100px){.menu{display:none}.fgrid{grid-template-columns:repeat(2,1fr)}.note ul{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wm"></div>
+<div class="app">
+  <div class="rail">
+    <svg class="logo" viewBox="0 0 40 40"><path d="M6 26c0-8 6-16 14-16s14 8 14 16" fill="none" stroke="#7c6cf0" stroke-width="6" stroke-linecap="round"/><path d="M14 30c0-5 4-10 8-10s8 5 8 10" fill="none" stroke="#37c4f5" stroke-width="6" stroke-linecap="round"/></svg>
+    <div class="rail-item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>工作台</div>
+    <div class="rail-app"><b>S</b>Fund</div>
+  </div>
+
+  <div class="menu">
+    <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>商户管理<span class="chev">▴</span></div>
+    <div class="msub">
+      <div class="mi active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>商户管理</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>期初余额记录</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h12m0 0l-3-3m3 3l-3 3M20 16H8m0 0l3-3m-3 3l3 3"/></svg>账户调拨列表</div>
+    </div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>交易管理<span class="chev">▾</span></div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>业务入账<span class="chev">▾</span></div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>额度管理<span class="chev">▾</span></div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>汇率管理<span class="chev">▾</span></div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb"><span class="c">Fund</span><span class="sep">&gt;</span><span class="c">商户管理</span><span class="sep">&gt;</span><span class="cur">商户管理</span><span class="proto">◉ 原型演示 · V0.6</span></div>
+      <div class="spacer"></div>
+      <div class="searchbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>搜索<span class="kbd">⌘K</span></div>
+      <button class="tbtn" title="设置">⚙</button>
+      <button class="tbtn" id="themeBtn" title="切换深色模式">☾</button>
+      <button class="tbtn" title="全屏">⛶</button>
+      <button class="tbtn" title="通知">🔔</button>
+      <div class="avatar"></div>
+    </div>
+
+    <div class="content">
+      <div class="tabs"><div class="tab"><span class="dot"></span>商户管理</div></div>
+
+      <div class="card note" id="note">
+        <span class="t">本次需求（V0.6）</span>
+        <ul>
+          <li>金额列收敛为 3 个：<b>账面金额</b>（新增 = 真实金额 + 预充金额）、<b>可用金额</b>（原可用余额，仅改名）、<b>剩余信用额度</b>（原剩余额度，仅改名）。</li>
+          <li><b>8 个金额字段默认隐藏</b>：预充总额限制、预充已用额度、当前金额、真实金额、冻结金额、信用额度、已用额度、额度状态。<b>后端字段与接口返回全部保留</b>。</li>
+          <li>右上角新增<b>列配置</b>按钮 → 抽屉勾选 25 个字段；<b>操作列固定展示，不支持隐藏</b>。</li>
+          <li>列配置<b>按用户持久化到后端</b>（原型用 localStorage 模拟），换浏览器 / 换电脑一致；点行可查看金额口径拆解。</li>
+        </ul>
+        <button class="close" id="noteClose" title="收起">✕</button>
+      </div>
+
+      <div class="card filters open" id="filters">
+        <div class="fgrid">
+          <div class="fitem"><label>商户ID</label><input class="ctl" id="f_id" placeholder="请输入商户ID"></div>
+          <div class="fitem"><label>子业务</label><select class="ctl" id="f_biz"><option value="">请选择子业务</option><option>履约</option><option>广告</option><option>拒付</option><option>垫资</option></select></div>
+          <div class="fitem"><label>商户名称</label><input class="ctl" id="f_name" placeholder="请输入商户名称"></div>
+          <div class="fitem"><label>商户唯一标识</label><input class="ctl" id="f_uid" placeholder="请输入商户唯一标识"></div>
+          <div class="fitem"><label>ERP代码</label><input class="ctl" id="f_erp" placeholder="请输入ERP代码"></div>
+        </div>
+        <div class="fgrid" style="margin-top:16px">
+          <div class="fitem"><label>资金账户ID</label><input class="ctl" id="f_acct" placeholder="请输入子账户ID"></div>
+          <div class="fitem"><label>当前金额</label><input class="ctl" id="f_cur" placeholder="请输入当前金额"></div>
+          <div class="fitem"><label>币种</label><select class="ctl" id="f_ccy"><option value="">请选择币种</option><option>EUR</option><option>USD</option><option>GBP</option><option>CNY</option></select></div>
+          <div class="fitem"><label>币种属性</label><select class="ctl" id="f_ccytype"><option value="">请选择币种属性</option><option>主币种</option><option>非主币种</option></select></div>
+          <div class="fitem"><label>账户状态</label><select class="ctl" id="f_status"><option value="">请选择账户状态</option><option>正常</option><option>禁用</option></select></div>
+        </div>
+        <div class="fgrid" style="margin-top:16px">
+          <div class="fitem"><label>手续费承担方式</label><select class="ctl" id="f_fee"><option value="">请选择手续费承担方式</option><option>客户承担</option><option>平台承担</option></select></div>
+          <div class="fitem"><label>是否开启汇损补足</label><select class="ctl" id="f_fx"><option value="">请选择是否开启汇损补足</option><option>是</option><option>否</option></select></div>
+          <div class="fitem"><label>期初设置</label><select class="ctl" id="f_open"><option value="">请选择期初设置</option><option>已设置</option><option>未设置</option></select></div>
+          <div class="fitem" style="grid-column:span 2"></div>
+        </div>
+        <div class="fbtns">
+          <button class="btn primary" id="btnSearch">搜 索</button>
+          <button class="btn" id="btnReset">重 置</button>
+        </div>
+      </div>
+
+      <div class="card tablecard">
+        <div class="tbar">
+          <span class="hint" id="viewHint"></span>
+          <button class="btn" id="btnCols">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="14" r="3"/><path d="M18 11v-2M18 20v-3"/></svg>列配置
+          </button>
+          <button class="btn export" id="btnExport"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002 2v-2"/></svg>导出数据</button>
+        </div>
+        <div class="tblwrap">
+          <table id="tbl"><thead><tr id="headRow"></tr></thead><tbody id="body"></tbody></table>
+        </div>
+        <div class="pager">
+          <span class="total" id="totalTxt">共 0 条记录</span>
+          <select class="psize" id="pageSize"><option value="20">20条/页</option><option value="50">50条/页</option></select>
+          <div class="pages" id="pages"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 遮罩 -->
+<div class="mask" id="mask"></div>
+
+<!-- 列配置抽屉 -->
+<div class="drawer" id="colDrawer">
+  <div class="dhead">
+    <div>
+      <h3>列配置</h3>
+      <p>勾选需要在列表中展示的字段。<b>操作列固定展示，不支持隐藏。</b><br>保存后按你的账号记忆，换浏览器、换电脑保持一致。</p>
+    </div>
+    <button class="dclose" id="colClose">✕</button>
+  </div>
+  <div class="dbody">
+    <div class="dtools">
+      <input class="ctl" id="colSearch" placeholder="搜索字段名称" style="height:32px">
+      <button class="linkbtn" id="colAll">全选</button>
+      <button class="linkbtn" id="colNone">清空</button>
+      <span class="cnt" id="colCnt"></span>
+    </div>
+    <div id="colList"></div>
+  </div>
+  <div class="dfoot">
+    <span class="fixed">已选 <b id="pickCnt">0</b> / 25 个字段<br>至少保留 1 列</span>
+    <button class="btn mini" id="colReset">恢复默认</button>
+    <button class="btn mini" id="colCancel">取 消</button>
+    <button class="btn primary mini" id="colOk">确 定</button>
+  </div>
+</div>
+
+<!-- 金额口径详情 -->
+<div class="modal" id="calcModal">
+  <div class="mhead">金额口径拆解<button class="dclose" id="calcClose">✕</button></div>
+  <div class="mbody" id="calcBody"></div>
+  <div class="mfoot"><button class="btn" id="calcOk">关 闭</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 全量字段定义（25 个可勾选 + 操作列固定） ============ */
+const COLS = [
+  {k:'merchantId',   t:'商户ID',        def:true,  align:'c'},
+  {k:'merchantName', t:'商户名称',      def:true,  align:'l'},
+  {k:'merchantUid',  t:'商户唯一标识',  def:true,  align:'l'},
+  {k:'erpCode',      t:'ERP代码',       def:true,  align:'l'},
+  {k:'subBiz',       t:'子业务',        def:true,  align:'c'},
+  {k:'currency',     t:'币种',          def:true,  align:'c'},
+  {k:'currencyType', t:'币种属性',      def:true,  align:'c'},
+  {k:'accountStatus',t:'账户状态',      def:true,  align:'c'},
+  {k:'preLimit',     t:'预充总额限制',  def:false, align:'r', money:'limit'},
+  {k:'preUsed',      t:'预充已用额度',  def:false, align:'r', money:'preUsed'},
+  {k:'feeMode',      t:'手续费承担方式',def:true,  align:'c'},
+  {k:'fxMakeup',     t:'是否开启汇损补足',def:true,align:'c'},
+  {k:'currentAmount',t:'当前金额',      def:false, align:'r', money:'current'},
+  {k:'bookAmount',   t:'账面金额',      def:true,  align:'r', money:'book', sort:true, tip:'tipBook',  badge:'new'},
+  {k:'availableAmount',t:'可用金额',    def:true,  align:'r', money:'available', sort:true, tip:'tipAvailable', badge:'ren', old:'可用余额'},
+  {k:'realAmount',   t:'真实金额',      def:false, align:'r', money:'real'},
+  {k:'frozenAmount', t:'冻结金额',      def:false, align:'r', money:'frozen'},
+  {k:'creditLimit',  t:'信用额度',      def:false, align:'r', money:'creditLimit'},
+  {k:'creditUsed',   t:'已用额度',      def:false, align:'r', money:'creditUsed'},
+  {k:'creditRemain', t:'剩余信用额度',  def:true,  align:'r', money:'creditRemain', sort:true, tip:'tipCredit', badge:'ren', old:'剩余额度'},
+  {k:'creditStatus', t:'额度状态',      def:false, align:'c'},
+  {k:'opening',      t:'期初设置',      def:true,  align:'c'},
+  {k:'openingTime',  t:'期初时点',      def:true,  align:'c'},
+  {k:'accountId',    t:'资金账户ID',    def:true,  align:'l'},
+  {k:'createTime',   t:'创建时间',      def:true,  align:'c', sort:true}
+];
+const TIPS = {
+  tipBook:'<b>账面金额 = 真实金额 + 预充金额</b>，即该账户在账的全部资金。不扣除财务负债、已用授信，也不扣除审批在途占用，因此通常大于或等于「当前金额」。',
+  tipAvailable:'<b>可用金额</b>（原「可用余额」，计算逻辑不变）= 真实金额 − 财务负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时），最小为 0。审批在途占用已在真实金额中扣除，不会重复扣减。',
+  tipCredit:'<b>剩余信用额度 = 信用额度 − 已用额度</b>（原「剩余额度」，取数逻辑不变），即授信还可以使用的部分。未配置授信时显示「-」。该值已包含在可用金额中。'
+};
+
+/* ============ 示例数据（后端字段口径） ============ */
+const RAW = [
+  {id:23073,name:'Meridian Outfitters BV',uid:'MRD-EU-001',erp:'ERP-MRD-EU',biz:'履约',ccy:'EUR',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:84210.55,pre:15000,debt:0,creditLimit:50000,creditUsed:12000,creditOn:true,preOn:true,reserve:8000,manual:0,preLimit:100000,preUsed:0,opening:'未设置',openingTime:'-',acct:'FB117DD2HQ0LKKN7',ct:'2026-12-04 11:03:50'},
+  {id:23072,name:'Northwind Beauty Inc',uid:'NWB-US-002',erp:'ERP-NWB-US',biz:'履约',ccy:'USD',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:156800.00,pre:20000,debt:5000,creditLimit:80000,creditUsed:0,creditOn:true,preOn:true,reserve:0,manual:3000,preLimit:100000,preUsed:20000,opening:'未设置',openingTime:'-',acct:'FB1TF6P200CX5G5P',ct:'2026-12-04 11:02:24'},
+  {id:23071,name:'Aster Home Goods',uid:'AST-US-003',erp:'ERP-AST-US',biz:'广告',ccy:'USD',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:42300.75,pre:0,debt:0,creditLimit:0,creditUsed:0,creditOn:false,preOn:false,reserve:0,manual:0,preLimit:0,preUsed:0,opening:'未设置',openingTime:'-',acct:'FB147TEUE5EYVBBA',ct:'2026-12-04 10:51:03'},
+  {id:23070,name:'Quill and Co Ltd',uid:'QUL-GB-004',erp:'ERP-QUL-GB',biz:'履约',ccy:'GBP',ccyType:'主币种',status:'正常',fee:'平台承担',fx:'是',real:-1200.00,pre:30000,debt:0,creditLimit:20000,creditUsed:18000,creditOn:true,preOn:true,reserve:0,manual:0,preLimit:100000,preUsed:30000,opening:'已设置',openingTime:'2026-01-01',acct:'FB1HDVC8BZ75NMSX',ct:'2026-12-04 10:51:03'},
+  {id:23069,name:'Lumen Sports GmbH',uid:'LUM-EU-005',erp:'ERP-LUM-EU',biz:'履约',ccy:'EUR',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:96540.10,pre:0,debt:12000,creditLimit:60000,creditUsed:90000,creditOn:true,preOn:false,reserve:15000,manual:0,preLimit:0,preUsed:0,opening:'已设置',openingTime:'2026-02-15',acct:'FB12BRX4J4K2T8C1',ct:'2026-12-04 10:34:16'},
+  {id:23068,name:'Copper Kettle Trading',uid:'CPK-CN-006',erp:'ERP-CPK-CN',biz:'履约',ccy:'CNY',ccyType:'非主币种',status:'正常',fee:'客户承担',fx:'是',real:268400.00,pre:50000,debt:0,creditLimit:0,creditUsed:0,creditOn:false,preOn:true,reserve:0,manual:20000,preLimit:200000,preUsed:50000,opening:'未设置',openingTime:'-',acct:'FBG11TMU3T32UCOQN',ct:'2026-12-04 10:33:40'},
+  {id:23067,name:'Solace Pets AB',uid:'SLC-EU-007',erp:'ERP-SLC-EU',biz:'拒付',ccy:'EUR',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:120.00,pre:0,debt:0,creditLimit:5000,creditUsed:5000,creditOn:true,preOn:false,reserve:0,manual:0,preLimit:0,preUsed:0,opening:'未设置',openingTime:'-',acct:'FBAA9IH4DU79ZJTB',ct:'2026-12-04 10:33:17'},
+  {id:23066,name:'Harbor Lane Apparel',uid:'HRL-US-008',erp:'ERP-HRL-US',biz:'履约',ccy:'USD',ccyType:'主币种',status:'禁用',fee:'客户承担',fx:'否',real:0.00,pre:0,debt:0,creditLimit:0,creditUsed:0,creditOn:false,preOn:false,reserve:0,manual:0,preLimit:0,preUsed:0,opening:'未设置',openingTime:'-',acct:'FBB07Y7GQR25DJQQ',ct:'2026-12-04 10:29:20'},
+  {id:23065,name:'Vireo Digital Ads',uid:'VRD-US-009',erp:'ERP-VRD-US',biz:'广告',ccy:'USD',ccyType:'主币种',status:'正常',fee:'平台承担',fx:'是',real:31055.40,pre:8000,debt:0,creditLimit:30000,creditUsed:6000,creditOn:true,preOn:true,reserve:5000,manual:0,preLimit:100000,preUsed:8000,opening:'未设置',openingTime:'-',acct:'FBAW9IYX09Z9V8OS',ct:'2026-12-04 10:22:00'},
+  {id:23064,name:'Cuisamix Trading SRL',uid:'CUIS-EU-010',erp:'ERP-CUIS-EU',biz:'垫资',ccy:'EUR',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:200.00,pre:1431.69,debt:0,creditLimit:100000,creditUsed:20000,creditOn:true,preOn:true,reserve:0,manual:0,preLimit:100000,preUsed:1431.69,opening:'已设置',openingTime:'2026-10-13',acct:'FBBC1819VCN1KM33',ct:'2026-12-04 10:20:04'},
+  {id:23063,name:'Bellora Beauty Milano',uid:'BEL-EU-011',erp:'ERP-BEL-EU',biz:'垫资',ccy:'EUR',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:5.55,pre:0,debt:0,creditLimit:20000,creditUsed:0,creditOn:true,preOn:false,reserve:0,manual:0,preLimit:0,preUsed:0,opening:'已设置',openingTime:'2026-06-24',acct:'FB9C2A7XJ1M4PWQK',ct:'2026-12-03 18:11:07'},
+  {id:23062,name:'Ironwood Supply LLC',uid:'IRW-US-012',erp:'ERP-IRW-US',biz:'履约',ccy:'USD',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'是',real:74210.00,pre:25000,debt:3000,creditLimit:50000,creditUsed:15000,creditOn:true,preOn:true,reserve:10000,manual:4000,preLimit:100000,preUsed:25000,opening:'未设置',openingTime:'-',acct:'FB7E1Z0QK9SD2LMN',ct:'2026-12-03 16:42:55'},
+  {id:23061,name:'Kite Run Optics KK',uid:'KRO-JP-013',erp:'ERP-KRO-JP',biz:'广告',ccy:'GBP',ccyType:'非主币种',status:'正常',fee:'平台承担',fx:'否',real:9800.00,pre:0,debt:0,creditLimit:10000,creditUsed:2000,creditOn:true,preOn:false,reserve:0,manual:0,preLimit:0,preUsed:0,opening:'未设置',openingTime:'-',acct:'FB5D8W2RH6TB0XCP',ct:'2026-12-03 09:20:31'},
+  {id:23060,name:'Maple Grove Home',uid:'MGH-CN-014',erp:'ERP-MGH-CN',biz:'拒付',ccy:'CNY',ccyType:'主币种',status:'正常',fee:'客户承担',fx:'否',real:1500.00,pre:0,debt:0,creditLimit:0,creditUsed:0,creditOn:false,preOn:false,reserve:0,manual:0,preLimit:0,preUsed:0,opening:'未设置',openingTime:'-',acct:'FB3A6V9NK2QJ7YTR',ct:'2026-12-02 20:05:12'}
+];
+
+/* 派生：与后端一致的计算口径 */
+const ROWS = RAW.map(r=>{
+  const book = r.real + r.pre;                                     // 账面金额 = 真实金额 + 预充金额
+  const current = r.real + r.pre - r.debt - r.creditUsed;          // 当前金额（本次默认隐藏，后端保留）
+  const creditRemain = r.creditOn ? r.creditLimit - r.creditUsed : null; // 剩余信用额度 = 信用额度 − 已用额度
+  const creditOk = r.creditOn && r.creditUsed <= r.creditLimit;
+  let available = r.real - r.debt;                                 // 可用金额 = available_amount 现公式
+  if (creditOk) available += r.creditLimit - r.creditUsed;
+  if (r.preOn) available += r.pre;
+  available = Math.max(0, available);
+  const frozen = r.reserve + r.manual;                             // 冻结金额 = 调拨在途 + 手动调额在途
+  const creditStatus = !r.creditOn ? '-' : (r.creditUsed > r.creditLimit ? '超额' : '正常');
+  return {...r, book, current, creditRemain, available, frozen, creditStatus};
+});
+
+/* ============ 状态 ============ */
+const LS_KEY = 'fund.merchant.co…s.v1';
+const DEFAULT_KEYS = COLS.filter(c=>c.def).map(c=>c.k);
+let visible = loadCols();
+let draft = [...visible];
+let sortKey = null, sortDir = 'desc';
+let filtered = [...ROWS];
+
+function loadCols(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return [...DEFAULT_KEYS];
+    const arr = JSON.parse(raw);
+    const valid = arr.filter(k=>COLS.some(c=>c.k===k));
+    return valid.length ? valid : [...DEFAULT_KEYS];
+  }catch(e){ return [...DEFAULT_KEYS]; }
+}
+function saveCols(keys){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(keys)); }catch(e){}
+}
+
+/* ============ 渲染 ============ */
+const fmt = (v, ccy)=> v===null||v===undefined||v==='-' ? '<span class="dim">-</span>'
+  : `<span class="num${v<0?' neg':''}">${ccy} ${v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`;
+const cell = (r,k)=>{
+  switch(k){
+    case 'merchantId': return `<span class="num">${r.id}</span>`;
+    case 'merchantName': return r.name;
+    case 'merchantUid': return `<span class="mono">${r.uid}</span>`;
+    case 'erpCode': return `<span class="mono">${r.erp}</span>`;
+    case 'subBiz': return `<span class="tag ${r.biz==='履约'?'blue':r.biz==='广告'?'orange':r.biz==='垫资'?'green':'gray'}">${r.biz}</span>`;
+    case 'currency': return `<span class="num">${r.ccy}</span>`;
+    case 'currencyType': return `<span class="tag ${r.ccyType==='主币种'?'blue':'gray'}">${r.ccyType}</span>`;
+    case 'accountStatus': return `<span class="tag ${r.status==='正常'?'green':'red'}">${r.status}</span>`;
+    case 'feeMode': return r.fee;
+    case 'fxMakeup': return `<span class="tag ${r.fx==='是'?'green':'gray'}">${r.fx}</span>`;
+    case 'currentAmount': return fmt(r.current, r.ccy);
+    case 'bookAmount': return fmt(r.book, r.ccy);
+    case 'availableAmount': return fmt(r.available, r.ccy);
+    case 'realAmount': return fmt(r.real, r.ccy);
+    case 'frozenAmount': return fmt(r.frozen, r.ccy);
+    case 'creditLimit': return r.creditOn ? fmt(r.creditLimit, r.ccy) : '<span class="dim">-</span>';
+    case 'creditUsed': return r.creditOn ? fmt(r.creditUsed, r.ccy) : fmt(0, r.ccy);
+    case 'creditRemain': return r.creditOn ? fmt(r.creditRemain, r.ccy) : '<span class="dim">-</span>';
+    case 'creditStatus': return r.creditStatus==='-' ? '<span class="dim">-</span>' : `<span class="tag ${r.creditStatus==='正常'?'green':'red'}">${r.creditStatus}</span>`;
+    case 'preLimit': return r.preLimit ? fmt(r.preLimit, r.ccy)+' <span class="oplink" data-op="设置预充总额" style="display:inline">设置</span>' : fmt(0, r.ccy);
+    case 'preUsed': return fmt(r.preUsed, r.ccy);
+    case 'opening': return `<span class="tag ${r.opening==='已设置'?'green':'gray'}">${r.opening}</span>`;
+    case 'openingTime': return r.openingTime==='-' ? '<span class="dim">-</span>' : `<span class="num">${r.openingTime}</span>`;
+    case 'accountId': return `<span class="mono">${r.acct}</span>`;
+    case 'createTime': return `<span class="num">${r.ct}</span>`;
+  }
+  return '';
+};
+
+function renderHead(){
+  const cols = COLS.filter(c=>visible.includes(c.k));
+  document.getElementById('headRow').innerHTML = cols.map(c=>{
+    const q = c.tip ? `<span class="q">?<span class="tip">${TIPS[c.tip]}</span></span>` : '';
+    const arr = c.sort ? `<span class="arr">${sortKey===c.k?(sortDir==='asc'?'▲':'▼'):'↕'}</span>` : '';
+    return `<th class="${c.align==='l'?'l':c.align==='r'?'r':''} ${c.sort?'sortable':''} ${sortKey===c.k?'on':''}" ${c.sort?`data-sort="${c.k}"`:''}>${c.t}${q}${arr}</th>`;
+  }).join('') + `<th class="ops l">操作</th>`;
+  document.querySelectorAll('th[data-sort]').forEach(th=>th.onclick=()=>{
+    const k = th.dataset.sort;
+    if(sortKey===k) sortDir = sortDir==='asc'?'desc':'asc'; else { sortKey=k; sortDir='desc'; }
+    render();
+  });
+}
+
+const VAL = {book:'book',available:'available',creditRemain:'creditRemain',current:'current',createTime:'ct'};
+function renderBody(){
+  const cols = COLS.filter(c=>visible.includes(c.k));
+  let rows = [...filtered];
+  if(sortKey){
+    const key = VAL[cols.find(c=>c.k===sortKey)?.money] || sortKey;
+    rows.sort((a,b)=>{
+      const x=a[key==='createTime'?'ct':key], y=b[key==='createTime'?'ct':key];
+      if(typeof x==='string') return sortDir==='asc'? String(x).localeCompare(String(y)) : String(y).localeCompare(String(x));
+      const xv = x===null?-Infinity:x, yv = y===null?-Infinity:y;
+      return sortDir==='asc'? xv-yv : yv-xv;
+    });
+  }
+  document.getElementById('body').innerHTML = rows.map((r,i)=>
+    `<tr data-i="${ROWS.indexOf(r)}">` + cols.map(c=>`<td class="${c.align==='l'?'l':c.align==='r'?'r':''}">${cell(r,c.k)}</td>`).join('') +
+    `<td class="ops l"><span class="oplink" data-op="调整金额">调整金额</span><span class="oplink" data-op="期初设置">期初设置</span><span class="oplink" data-op="账户操作记录">账户操作记录</span><span class="oplink ${r.status==='正常'?'':'dis'}" data-op="${r.status==='正常'?'禁用':'启用'}">${r.status==='正常'?'禁用':'启用'}</span></td></tr>`
+  ).join('');
+  document.getElementById('totalTxt').textContent = `共 ${rows.length} 条记录`;
+  document.querySelectorAll('#body tr').forEach(tr=>{
+    tr.onclick = e=>{
+      if(e.target.dataset.op){ toast(`原型演示：${e.target.dataset.op}（${ROWS[tr.dataset.i].name}）`); return; }
+      openCalc(ROWS[tr.dataset.i]);
+    };
+  });
+}
+
+function renderHint(){
+  const hidden = COLS.filter(c=>!visible.includes(c.k));
+  const isDefault = JSON.stringify([...visible].sort())===JSON.stringify([...DEFAULT_KEYS].sort());
+  document.getElementById('viewHint').innerHTML =
+    `当前展示 <b style="color:var(--text)">${visible.length}</b> 个数据列 + 操作列` +
+    (hidden.length? ` · 已隐藏 ${hidden.length} 个字段（后端保留，可在列配置找回）`:' · 全部字段已展示') +
+    (isDefault? ' · <b style="color:var(--text)">默认视图</b>' : ' · <b style="color:var(--text)">个人配置已保存到后端</b>（原型用本地存储模拟）') +
+    ` · <button class="linkbtn" id="simFresh">清除本地配置，模拟新账号首次进入</button>`;
+  document.getElementById('simFresh').onclick = ()=>{
+    localStorage.removeItem(LS_KEY); visible=[...DEFAULT_KEYS]; draft=[...visible]; render(); toast('已清除个人列配置，下次进入按默认视图');
+  };
+}
+
+function render(){ renderHead(); renderBody(); renderHint(); }
+
+/* ============ 筛选 ============ */
+function applyFilter(){
+  const v = id=>document.getElementById(id).value.trim();
+  const id=v('f_id'), name=v('f_name').toLowerCase(), uid=v('f_uid').toLowerCase(), erp=v('f_erp').toLowerCase(),
+        acct=v('f_acct').toLowerCase(), cur=v('f_cur'), biz=v('f_biz'), ccy=v('f_ccy'), ccyType=v('f_ccytype'),
+        status=v('f_status'), fee=v('f_fee'), fx=v('f_fx'), opening=v('f_open');
+  filtered = ROWS.filter(r=>
+    (!id || String(r.id).includes(id)) &&
+    (!name || r.name.toLowerCase().includes(name)) &&
+    (!uid || r.uid.toLowerCase().includes(uid)) &&
+    (!erp || r.erp.toLowerCase().includes(erp)) &&
+    (!acct || r.acct.toLowerCase().includes(acct)) &&
+    (!cur || r.current >= Number(cur)) &&
+    (!biz || r.biz===biz) && (!ccy || r.ccy===ccy) && (!ccyType || r.ccyType===ccyType) &&
+    (!status || r.status===status) && (!fee || r.fee===fee) && (!fx || r.fx===fx) && (!opening || r.opening===opening)
+  );
+  render();
+  toast(`筛选完成，共 ${filtered.length} 条`);
+}
+document.getElementById('btnSearch').onclick = applyFilter;
+document.getElementById('btnReset').onclick = ()=>{
+  document.querySelectorAll('.filters .ctl').forEach(el=>el.value='');
+  filtered=[...ROWS]; render(); toast('已重置筛选条件');
+};
+
+/* ============ 列配置抽屉 ============ */
+const drawer = document.getElementById('colDrawer'), mask = document.getElementById('mask');
+function openDrawer(){
+  draft=[...visible];
+  document.getElementById('colSearch').value='';
+  renderColList();
+  drawer.classList.add('show'); mask.classList.add('show');
+}
+function closeDrawer(){ drawer.classList.remove('show'); mask.classList.remove('show'); }
+function renderColList(){
+  const kw = document.getElementById('colSearch').value.trim().toLowerCase();
+  document.getElementById('colList').innerHTML = COLS
+    .filter(c=>!kw || c.t.toLowerCase().includes(kw) || (c.old||'').includes(kw))
+    .map(c=>{
+      const on = draft.includes(c.k);
+      const badges = [
+        c.badge==='new' ? '<span class="badge new">新增字段</span>' : '',
+        c.badge==='ren' ? `<span class="badge ren">改名 · 原「${c.old}」</span>` : '',
+        c.def ? '<span class="badge def">默认展示</span>' : '<span class="badge hide">默认隐藏 · 后端保留</span>'
+      ].join('');
+      return `<label class="crow"><input type="checkbox" data-k="${c.k}" ${on?'checked':''}><span class="nm">${c.t}</span><span class="badges">${badges}</span></label>`;
+    }).join('') + `<div class="sep"></div><div class="crow" style="cursor:default;opacity:.75"><input type="checkbox" checked disabled><span class="nm">操作</span><span class="badges"><span class="badge hide">固定展示，不支持隐藏</span></span></div>`;
+  document.querySelectorAll('#colList input[data-k]').forEach(cb=>cb.onchange=()=>{
+    const k=cb.dataset.k;
+    draft = cb.checked ? [...draft.filter(x=>x!==k), k] : draft.filter(x=>x!==k);
+    syncFoot();
+  });
+  syncFoot();
+}
+function syncFoot(){
+  document.getElementById('pickCnt').textContent = draft.length;
+  document.getElementById('colCnt').textContent = `已选 ${draft.length} / ${COLS.length}`;
+  document.getElementById('colOk').disabled = draft.length===0;
+}
+document.getElementById('btnCols').onclick = openDrawer;
+document.getElementById('colClose').onclick = closeDrawer;
+document.getElementById('colCancel').onclick = closeDrawer;
+mask.onclick = ()=>{ closeDrawer(); closeCalc(); };
+document.getElementById('colSearch').oninput = renderColList;
+document.getElementById('colAll').onclick = ()=>{ draft = COLS.map(c=>c.k); renderColList(); };
+document.getElementById('colNone').onclick = ()=>{ draft = []; renderColList(); };
+document.getElementById('colReset').onclick = ()=>{ draft=[...DEFAULT_KEYS]; renderColList(); toast('已重置为默认字段集，点「确定」后保存'); };
+document.getElementById('colOk').onclick = ()=>{
+  if(!draft.length){ toast('至少保留 1 个数据列'); return; }
+  visible = COLS.filter(c=>draft.includes(c.k)).map(c=>c.k);   // 按固定字段顺序，不受勾选先后影响
+  saveCols(visible); closeDrawer(); render(); toast('列配置已保存（按你的账号记忆）');
+};
+document.getElementById('btnExport').onclick = ()=>toast('原型演示：导出模板保持全字段，不随列配置变化（见需求 8.2 待确认）');
+
+/* ============ 金额口径详情 ============ */
+function openCalc(r){
+  const f = v=>`${r.ccy} ${v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  const line = (k,v,cls='')=>`<div class="drow"><span class="k">${k}</span><span class="v ${cls}">${v}</span></div>`;
+  document.getElementById('calcBody').innerHTML =
+    `<div style="font-size:13px;margin-bottom:4px"><b>${r.name}</b> <span class="mono">商户ID ${r.id} · ${r.ccy} · ${r.biz}</span></div>` +
+    `<div class="dsec">后端字段</div>` +
+    line('真实金额 total_amount', f(r.real)) +
+    line('预充金额 pre_recharge_amount', f(r.pre)) +
+    line('财务负债 ledger_debt', f(r.debt)) +
+    line('信用额度 credit_limit', r.creditOn?f(r.creditLimit):'-') +
+    line('已用授信 credit_used', r.creditOn?f(r.creditUsed):'-') +
+    line('在途占用（调拨 + 手动调额）', f(r.frozen)) +
+    `<div class="dsec">三个默认金额列</div>` +
+    line('账面金额', `<b>${f(r.book)}</b> = 真实金额 ${f(r.real)} + 预充金额 ${f(r.pre)}`) +
+    line('可用金额', `<b>${f(r.available)}</b> = 真实金额 − 财务负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时），最小为 0`) +
+    line('剩余信用额度', r.creditOn ? `<b>${f(r.creditRemain)}</b> = 信用额度 ${f(r.creditLimit)} − 已用额度 ${f(r.creditUsed)}` : '<span class="dim">-（未配置授信）</span>') +
+    `<div class="dsec">默认隐藏的字段</div>` +
+    line('当前金额', `${f(r.current)} = 真实金额 + 预充金额 − 财务负债 − 已用授信（后端保留，可在列配置勾选回来）`) +
+    line('冻结金额', `${f(r.frozen)}（审批在途占用，已从真实金额扣除）`) +
+    line('额度状态', r.creditStatus);
+  document.getElementById('calcModal').classList.add('show'); mask.classList.add('show');
+}
+const closeCalc = ()=>{ document.getElementById('calcModal').classList.remove('show'); if(!drawer.classList.contains('show')) mask.classList.remove('show'); };
+document.getElementById('calcClose').onclick = closeCalc;
+document.getElementById('calcOk').onclick = closeCalc;
+
+/* ============ 其他 ============ */
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+document.getElementById('noteClose').onclick = ()=>document.getElementById('note').style.display='none';
+document.getElementById('themeBtn').onclick = e=>{
+  const dark = document.documentElement.getAttribute('data-theme')==='dark';
+  if(dark){ document.documentElement.removeAttribute('data-theme'); e.target.textContent='☾'; }
+  else { document.documentElement.setAttribute('data-theme','dark'); e.target.textContent='☀'; }
+};
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeDrawer(); closeCalc(); } });
+
+render();
+/* 评审直达：#drawer 直接打开列配置抽屉，#calc 直接打开金额口径拆解 */
+if(location.hash==='#drawer') openDrawer();
+if(location.hash==='#calc') openCalc(ROWS[0]);
+</script>
+</body>
+</html>

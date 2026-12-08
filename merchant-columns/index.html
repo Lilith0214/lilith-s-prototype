@@ -145,12 +145,8 @@ tbody tr:hover .ops{background:var(--hover)}
 .crow:hover{background:var(--hover)}
 .crow input{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;flex-shrink:0}
 .crow .nm{flex-shrink:0;min-width:104px}
-.crow .badges{margin-left:auto;display:flex;gap:6px;align-items:center}
-.badge{font-size:11px;padding:2px 7px;border-radius:5px;white-space:nowrap}
-.badge.def{background:var(--blue-bg);color:var(--primary)}
-.badge.hide{background:var(--bg);color:var(--faint)}
-.badge.new{background:var(--orange-bg);color:var(--orange);font-weight:600}
-.badge.ren{background:var(--green-bg);color:var(--green)}
+.crow.fixed{cursor:default;opacity:.7}
+.crow .fx{margin-left:auto;font-size:12px;color:var(--faint)}
 .sep{height:1px;background:var(--line);margin:6px 0}
 .modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.96);width:560px;max-width:94vw;background:var(--card);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.2);z-index:62;opacity:0;pointer-events:none;transition:.18s}
 .modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
@@ -283,7 +279,7 @@ th .q:hover .tip{display:block}
   <div class="dhead">
     <div>
       <h3>列配置</h3>
-      <p>勾选需要在列表中展示的字段。<b>操作列固定展示，不支持隐藏。</b><br>保存后按你的账号记忆，换浏览器、换电脑保持一致。</p>
+      <p>勾选需要在列表中展示的字段；未勾选的字段仅前端不展示，后端字段与接口返回保留。<br>操作列固定展示，不支持隐藏。保存后按你的账号记忆，换浏览器、换电脑保持一致。</p>
     </div>
     <button class="dclose" id="colClose">✕</button>
   </div>
@@ -329,13 +325,13 @@ const COLS = [
   {k:'feeMode',      t:'手续费承担方式',def:true,  align:'c'},
   {k:'fxMakeup',     t:'是否开启汇损补足',def:true,align:'c'},
   {k:'currentAmount',t:'当前金额',      def:false, align:'r', money:'current'},
-  {k:'bookAmount',   t:'账面金额',      def:true,  align:'r', money:'book', sort:true, tip:'tipBook',  badge:'new'},
-  {k:'availableAmount',t:'可用金额',    def:true,  align:'r', money:'available', sort:true, tip:'tipAvailable', badge:'ren', old:'可用余额'},
+  {k:'bookAmount',   t:'账面金额',      def:true,  align:'r', money:'book', sort:true, tip:'tipBook'},
+  {k:'availableAmount',t:'可用金额',    def:true,  align:'r', money:'available', sort:true, tip:'tipAvailable', old:'可用余额'},
   {k:'realAmount',   t:'真实金额',      def:false, align:'r', money:'real'},
   {k:'frozenAmount', t:'冻结金额',      def:false, align:'r', money:'frozen'},
   {k:'creditLimit',  t:'信用额度',      def:false, align:'r', money:'creditLimit'},
   {k:'creditUsed',   t:'已用额度',      def:false, align:'r', money:'creditUsed'},
-  {k:'creditRemain', t:'剩余信用额度',  def:true,  align:'r', money:'creditRemain', sort:true, tip:'tipCredit', badge:'ren', old:'剩余额度'},
+  {k:'creditRemain', t:'剩余信用额度',  def:true,  align:'r', money:'creditRemain', sort:true, tip:'tipCredit', old:'剩余额度'},
   {k:'creditStatus', t:'额度状态',      def:false, align:'c'},
   {k:'opening',      t:'期初设置',      def:true,  align:'c'},
   {k:'openingTime',  t:'期初时点',      def:true,  align:'c'},
@@ -531,13 +527,8 @@ function renderColList(){
     .filter(c=>!kw || c.t.toLowerCase().includes(kw) || (c.old||'').includes(kw))
     .map(c=>{
       const on = draft.includes(c.k);
-      const badges = [
-        c.badge==='new' ? '<span class="badge new">新增字段</span>' : '',
-        c.badge==='ren' ? `<span class="badge ren">改名 · 原「${c.old}」</span>` : '',
-        c.def ? '<span class="badge def">默认展示</span>' : '<span class="badge hide">默认隐藏 · 后端保留</span>'
-      ].join('');
-      return `<label class="crow"><input type="checkbox" data-k="${c.k}" ${on?'checked':''}><span class="nm">${c.t}</span><span class="badges">${badges}</span></label>`;
-    }).join('') + `<div class="sep"></div><div class="crow" style="cursor:default;opacity:.75"><input type="checkbox" checked disabled><span class="nm">操作</span><span class="badges"><span class="badge hide">固定展示，不支持隐藏</span></span></div>`;
+      return `<label class="crow"><input type="checkbox" data-k="${c.k}" ${on?'checked':''}><span class="nm">${c.t}</span></label>`;
+    }).join('') + `<div class="sep"></div><div class="crow fixed"><input type="checkbox" checked disabled><span class="nm">操作</span><span class="fx">固定展示</span></div>`;
   document.querySelectorAll('#colList input[data-k]').forEach(cb=>cb.onchange=()=>{
     const k=cb.dataset.k;
     draft = cb.checked ? [...draft.filter(x=>x!==k), k] : draft.filter(x=>x!==k);

@@ -340,8 +340,8 @@ const COLS = [
   {k:'createTime',   t:'创建时间',      def:true,  align:'c', sort:true}
 ];
 const TIPS = {
-  tipBook:'<b>账面金额 = 真实金额 + 预充金额</b>，即该账户在账的全部资金。不扣除财务负债、已用授信，也不扣除审批在途占用，因此通常大于或等于「当前金额」。',
-  tipAvailable:'<b>可用金额 = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时）-审批在途金额</b>，最小为 0，不展示负数。',
+  tipBook:'<b>账面金额 = 真实金额 + 预充金额</b>，即该账户在账的全部资金。不扣除期初负债、已用授信，也不扣除审批在途占用，因此通常大于或等于「当前金额」。',
+  tipAvailable:'<b>可用金额 = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时）</b>，最小为 0，不展示负数。',
   tipCredit:'<b>剩余信用额度 = 信用额度 − 已用额度</b>，即授信还可以使用的部分。该值已包含在可用金额中。'
 };
 
@@ -572,16 +572,16 @@ function openCalc(r){
     `<div class="dsec">后端字段</div>` +
     line('真实金额 total_amount', f(r.real)) +
     line('预充金额 pre_recharge_amount', f(r.pre)) +
-    line('财务负债 ledger_debt', f(r.debt)) +
+    line('期初负债 ledger_debt', f(r.debt)) +
     line('信用额度 credit_limit', r.creditOn?f(r.creditLimit):'-') +
     line('已用授信 credit_used', r.creditOn?f(r.creditUsed):'-') +
     line('在途占用（调拨 + 手动调额）', f(r.frozen)) +
     `<div class="dsec">三个默认金额列</div>` +
     line('账面金额', `<b>${f(r.book)}</b> = 真实金额 ${f(r.real)} + 预充金额 ${f(r.pre)}`) +
-    line('可用金额', `<b>${f(r.available)}</b> = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时）-审批在途金额，最小为 0，不展示负数`) +
+    line('可用金额', `<b>${f(r.available)}</b> = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时），最小为 0，不展示负数`) +
     line('剩余信用额度', r.creditOn ? `<b>${f(r.creditRemain)}</b> = 信用额度 ${f(r.creditLimit)} − 已用额度 ${f(r.creditUsed)}` : '<span class="dim">-（未配置授信）</span>') +
     `<div class="dsec">默认隐藏的字段</div>` +
-    line('当前金额', `${f(r.current)} = 真实金额 + 预充金额 − 财务负债 − 已用授信（后端保留，可在列配置勾选回来）`) +
+    line('当前金额', `${f(r.current)} = 真实金额 + 预充金额 − 期初负债 − 已用授信（后端保留，可在列配置勾选回来）`) +
     line('冻结金额', `${f(r.frozen)}（审批在途占用，已从真实金额扣除）`) +
     line('额度状态', r.creditStatus);
   document.getElementById('calcModal').classList.add('show'); mask.classList.add('show');

@@ -168,6 +168,7 @@ th .q{display:inline-flex;width:15px;height:15px;border-radius:50%;background:va
 th .q:hover{background:var(--primary)}
 th .q .tip{display:none;position:absolute;top:22px;left:-10px;width:330px;background:#111827;color:#fff;font-size:12px;font-weight:400;line-height:1.7;padding:10px 12px;border-radius:8px;text-align:left;white-space:normal;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 th .q .tip b{color:#93c5fd}
+th .q .tip.right{left:auto;right:-8px}
 th .q:hover .tip{display:block}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid var(--card)}
@@ -325,13 +326,13 @@ const COLS = [
   {k:'feeMode',      t:'手续费承担方式',def:true,  align:'c'},
   {k:'fxMakeup',     t:'是否开启汇损补足',def:true,align:'c'},
   {k:'currentAmount',t:'当前金额',      def:false, align:'r', money:'current'},
-  {k:'bookAmount',   t:'账面金额',      def:true,  align:'r', money:'book', sort:true, tip:'tipBook'},
-  {k:'availableAmount',t:'可用金额',    def:true,  align:'r', money:'available', sort:true, tip:'tipAvailable', old:'可用余额'},
+  {k:'bookAmount',   t:'账面金额',      def:true,  align:'r', money:'book', sort:true, tip:'tipBook', tipDir:'right'},
+  {k:'availableAmount',t:'可用金额',    def:true,  align:'r', money:'available', sort:true, tip:'tipAvailable', tipDir:'right', old:'可用余额'},
   {k:'realAmount',   t:'真实金额',      def:false, align:'r', money:'real'},
   {k:'frozenAmount', t:'冻结金额',      def:false, align:'r', money:'frozen'},
   {k:'creditLimit',  t:'信用额度',      def:false, align:'r', money:'creditLimit'},
   {k:'creditUsed',   t:'已用额度',      def:false, align:'r', money:'creditUsed'},
-  {k:'creditRemain', t:'剩余信用额度',  def:true,  align:'r', money:'creditRemain', sort:true, tip:'tipCredit', old:'剩余额度'},
+  {k:'creditRemain', t:'剩余信用额度',  def:true,  align:'r', money:'creditRemain', sort:true, tip:'tipCredit', tipDir:'right', old:'剩余额度'},
   {k:'creditStatus', t:'额度状态',      def:false, align:'c'},
   {k:'opening',      t:'期初设置',      def:true,  align:'c'},
   {k:'openingTime',  t:'期初时点',      def:true,  align:'c'},
@@ -340,8 +341,8 @@ const COLS = [
 ];
 const TIPS = {
   tipBook:'<b>账面金额 = 真实金额 + 预充金额</b>，即该账户在账的全部资金。不扣除财务负债、已用授信，也不扣除审批在途占用，因此通常大于或等于「当前金额」。',
-  tipAvailable:'<b>可用金额</b>（原「可用余额」，计算逻辑不变）= 真实金额 − 财务负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时），最小为 0。审批在途占用已在真实金额中扣除，不会重复扣减。',
-  tipCredit:'<b>剩余信用额度 = 信用额度 − 已用额度</b>（原「剩余额度」，取数逻辑不变），即授信还可以使用的部分。未配置授信时显示「-」。该值已包含在可用金额中。'
+  tipAvailable:'<b>可用金额 = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时）-审批在途金额</b>，最小为 0，不展示负数。',
+  tipCredit:'<b>剩余信用额度 = 信用额度 − 已用额度</b>，即授信还可以使用的部分。该值已包含在可用金额中。'
 };
 
 /* ============ 示例数据（后端字段口径） ============ */
@@ -439,7 +440,7 @@ const cell = (r,k)=>{
 function renderHead(){
   const cols = COLS.filter(c=>visible.includes(c.k));
   document.getElementById('headRow').innerHTML = cols.map(c=>{
-    const q = c.tip ? `<span class="q">?<span class="tip">${TIPS[c.tip]}</span></span>` : '';
+    const q = c.tip ? `<span class="q">?<span class="tip ${c.tipDir||''}">${TIPS[c.tip]}</span></span>` : '';
     const arr = c.sort ? `<span class="arr">${sortKey===c.k?(sortDir==='asc'?'▲':'▼'):'↕'}</span>` : '';
     return `<th class="${c.align==='l'?'l':c.align==='r'?'r':''} ${c.sort?'sortable':''} ${sortKey===c.k?'on':''}" ${c.sort?`data-sort="${c.k}"`:''}>${c.t}${q}${arr}</th>`;
   }).join('') + `<th class="ops l">操作</th>`;
@@ -577,7 +578,7 @@ function openCalc(r){
     line('在途占用（调拨 + 手动调额）', f(r.frozen)) +
     `<div class="dsec">三个默认金额列</div>` +
     line('账面金额', `<b>${f(r.book)}</b> = 真实金额 ${f(r.real)} + 预充金额 ${f(r.pre)}`) +
-    line('可用金额', `<b>${f(r.available)}</b> = 真实金额 − 财务负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时），最小为 0`) +
+    line('可用金额', `<b>${f(r.available)}</b> = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时）-审批在途金额，最小为 0，不展示负数`) +
     line('剩余信用额度', r.creditOn ? `<b>${f(r.creditRemain)}</b> = 信用额度 ${f(r.creditLimit)} − 已用额度 ${f(r.creditUsed)}` : '<span class="dim">-（未配置授信）</span>') +
     `<div class="dsec">默认隐藏的字段</div>` +
     line('当前金额', `${f(r.current)} = 真实金额 + 预充金额 − 财务负债 − 已用授信（后端保留，可在列配置勾选回来）`) +

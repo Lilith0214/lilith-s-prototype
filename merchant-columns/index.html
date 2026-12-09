@@ -217,7 +217,7 @@ th .q:hover .tip{display:block}
         <ul>
           <li>金额列收敛为 3 个：<b>账面金额</b>（新增 = 真实金额 + 预充金额）、<b>可用金额</b>（原可用余额，仅改名）、<b>剩余信用额度</b>（原剩余额度，仅改名）。</li>
           <li><b>8 个金额字段默认隐藏</b>：预充总额限制、预充已用额度、当前金额、真实金额、冻结金额、信用额度、已用额度、额度状态。<b>后端字段与接口返回全部保留</b>。</li>
-          <li>右上角新增<b>列配置</b>按钮 → 抽屉勾选 25 个字段；<b>操作列固定展示，不支持隐藏</b>。</li>
+          <li>右上角新增<b>列配置</b>按钮 → 抽屉勾选 24 个字段；<b>商户ID、操作列固定展示，不支持隐藏</b>。</li>
           <li>列配置<b>按用户持久化到后端</b>（原型用 localStorage 模拟），换浏览器 / 换电脑一致；点行可查看金额口径拆解。</li>
         </ul>
         <button class="close" id="noteClose" title="收起">✕</button>
@@ -279,7 +279,7 @@ th .q:hover .tip{display:block}
   <div class="dhead">
     <div>
       <h3>列配置</h3>
-      <p>勾选需要在列表中展示的字段；未勾选的字段仅前端不展示，后端字段与接口返回保留。<br>操作列固定展示，不支持隐藏。保存后按你的账号记忆，换浏览器、换电脑保持一致。</p>
+      <p>勾选需要在列表中展示的字段；未勾选的字段仅前端不展示，后端字段与接口返回保留。<br>商户ID、操作列固定展示，不支持隐藏。保存后按你的账号记忆，换浏览器、换电脑保持一致。</p>
     </div>
     <button class="dclose" id="colClose">✕</button>
   </div>
@@ -293,7 +293,7 @@ th .q:hover .tip{display:block}
     <div id="colList"></div>
   </div>
   <div class="dfoot">
-    <span class="fixed">已选 <b id="pickCnt">0</b> / 25 个字段<br>至少保留 1 列</span>
+    <span class="fixed">已选 <b id="pickCnt">0</b> / 24 个可配置字段<br>商户ID、操作列固定展示，不参与勾选</span>
     <button class="btn mini" id="colReset">恢复默认</button>
     <button class="btn mini" id="colCancel">取 消</button>
     <button class="btn primary mini" id="colOk">确 定</button>
@@ -310,9 +310,9 @@ th .q:hover .tip{display:block}
 <div class="toast" id="toast"></div>
 
 <script>
-/* ============ 全量字段定义（25 个可勾选 + 操作列固定） ============ */
+/* ============ 全量字段定义（24 个可勾选 + 商户ID / 操作列固定） ============ */
 const COLS = [
-  {k:'merchantId',   t:'商户ID',        def:true,  align:'c'},
+  {k:'merchantId',   t:'商户ID',        def:true,  align:'c', fixed:true},
   {k:'merchantName', t:'商户名称',      def:true,  align:'l'},
   {k:'merchantUid',  t:'商户唯一标识',  def:true,  align:'l'},
   {k:'erpCode',      t:'ERP代码',       def:true,  align:'l'},
@@ -379,9 +379,12 @@ const ROWS = RAW.map(r=>{
 
 /* ============ 状态 ============ */
 const LS_KEY = 'fund.merchant.co…s.v1';
+const FIXED_KEYS = COLS.filter(c=>c.fixed).map(c=>c.k);
+const PICKABLE = COLS.filter(c=>!c.fixed);
 const DEFAULT_KEYS = COLS.filter(c=>c.def).map(c=>c.k);
 let visible = loadCols();
-let draft = [...visible];
+const pickable = ks=>ks.filter(k=>!COLS.find(c=>c.k===k)?.fixed);
+let draft = pickable(visible);
 let sortKey = null, sortDir = 'desc';
 let filtered = [...ROWS];
 
@@ -391,9 +394,10 @@ function loadCols(){
     if(!raw) return [...DEFAULT_KEYS];
     const arr = JSON.parse(raw);
     const valid = arr.filter(k=>COLS.some(c=>c.k===k));
-    return valid.length ? valid : [...DEFAULT_KEYS];
-  }catch(e){ return [...DEFAULT_KEYS]; }
+    return mergeFixed(valid.length ? valid : [...DEFAULT_KEYS]);
+  }catch(e){ return mergeFixed([...DEFAULT_KEYS]); }
 }
+function mergeFixed(keys){ return COLS.filter(c=>c.fixed||keys.includes(c.k)).map(c=>c.k); }
 function saveCols(keys){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(keys)); }catch(e){}
 }
@@ -473,7 +477,7 @@ function renderBody(){
 }
 
 function renderHint(){
-  const hidden = COLS.filter(c=>!visible.includes(c.k));
+  const hidden = COLS.filter(c=>!c.fixed && !visible.includes(c.k));
   const isDefault = JSON.stringify([...visible].sort())===JSON.stringify([...DEFAULT_KEYS].sort());
   document.getElementById('viewHint').innerHTML =
     `当前展示 <b style="color:var(--text)">${visible.length}</b> 个数据列 + 操作列` +
@@ -481,7 +485,7 @@ function renderHint(){
     (isDefault? ' · <b style="color:var(--text)">默认视图</b>' : ' · <b style="color:var(--text)">个人配置已保存到后端</b>（原型用本地存储模拟）') +
     ` · <button class="linkbtn" id="simFresh">清除本地配置，模拟新账号首次进入</button>`;
   document.getElementById('simFresh').onclick = ()=>{
-    localStorage.removeItem(LS_KEY); visible=[...DEFAULT_KEYS]; draft=[...visible]; render(); toast('已清除个人列配置，下次进入按默认视图');
+    localStorage.removeItem(LS_KEY); visible=mergeFixed([...DEFAULT_KEYS]); draft=pickable(visible); render(); toast('已清除个人列配置，下次进入按默认视图');
   };
 }
 
@@ -515,7 +519,7 @@ document.getElementById('btnReset').onclick = ()=>{
 /* ============ 列配置抽屉 ============ */
 const drawer = document.getElementById('colDrawer'), mask = document.getElementById('mask');
 function openDrawer(){
-  draft=[...visible];
+  draft=pickable(visible);
   document.getElementById('colSearch').value='';
   renderColList();
   drawer.classList.add('show'); mask.classList.add('show');
@@ -523,12 +527,14 @@ function openDrawer(){
 function closeDrawer(){ drawer.classList.remove('show'); mask.classList.remove('show'); }
 function renderColList(){
   const kw = document.getElementById('colSearch').value.trim().toLowerCase();
-  document.getElementById('colList').innerHTML = COLS
+  document.getElementById('colList').innerHTML = PICKABLE
     .filter(c=>!kw || c.t.toLowerCase().includes(kw) || (c.old||'').includes(kw))
     .map(c=>{
       const on = draft.includes(c.k);
       return `<label class="crow"><input type="checkbox" data-k="${c.k}" ${on?'checked':''}><span class="nm">${c.t}</span></label>`;
-    }).join('') + `<div class="sep"></div><div class="crow fixed"><input type="checkbox" checked disabled><span class="nm">操作</span><span class="fx">固定展示</span></div>`;
+    }).join('') + `<div class="sep"></div>` + COLS.filter(c=>c.fixed).map(c=>
+      `<div class="crow fixed"><input type="checkbox" checked disabled><span class="nm">${c.t}</span><span class="fx">固定展示</span></div>`).join('') +
+      `<div class="crow fixed"><input type="checkbox" checked disabled><span class="nm">操作</span><span class="fx">固定展示</span></div>`;
   document.querySelectorAll('#colList input[data-k]').forEach(cb=>cb.onchange=()=>{
     const k=cb.dataset.k;
     draft = cb.checked ? [...draft.filter(x=>x!==k), k] : draft.filter(x=>x!==k);
@@ -538,7 +544,7 @@ function renderColList(){
 }
 function syncFoot(){
   document.getElementById('pickCnt').textContent = draft.length;
-  document.getElementById('colCnt').textContent = `已选 ${draft.length} / ${COLS.length}`;
+  document.getElementById('colCnt').textContent = `可配置 ${draft.length} / ${PICKABLE.length}`;
   document.getElementById('colOk').disabled = draft.length===0;
 }
 document.getElementById('btnCols').onclick = openDrawer;
@@ -546,12 +552,12 @@ document.getElementById('colClose').onclick = closeDrawer;
 document.getElementById('colCancel').onclick = closeDrawer;
 mask.onclick = ()=>{ closeDrawer(); closeCalc(); };
 document.getElementById('colSearch').oninput = renderColList;
-document.getElementById('colAll').onclick = ()=>{ draft = COLS.map(c=>c.k); renderColList(); };
+document.getElementById('colAll').onclick = ()=>{ draft = PICKABLE.map(c=>c.k); renderColList(); };
 document.getElementById('colNone').onclick = ()=>{ draft = []; renderColList(); };
-document.getElementById('colReset').onclick = ()=>{ draft=[...DEFAULT_KEYS]; renderColList(); toast('已重置为默认字段集，点「确定」后保存'); };
+document.getElementById('colReset').onclick = ()=>{ draft=DEFAULT_KEYS.filter(k=>!COLS.find(c=>c.k===k)?.fixed); renderColList(); toast('已重置为默认字段集，点「确定」后保存'); };
 document.getElementById('colOk').onclick = ()=>{
-  if(!draft.length){ toast('至少保留 1 个数据列'); return; }
-  visible = COLS.filter(c=>draft.includes(c.k)).map(c=>c.k);   // 按固定字段顺序，不受勾选先后影响
+  if(!draft.length){ toast('除商户ID外，至少再保留 1 个可配置字段'); return; }
+  visible = mergeFixed(draft);   // 按固定字段顺序，不受勾选先后影响
   saveCols(visible); closeDrawer(); render(); toast('列配置已保存（按你的账号记忆）');
 };
 document.getElementById('btnExport').onclick = ()=>toast('原型演示：导出模板保持全字段，不随列配置变化（见需求 8.2 待确认）');

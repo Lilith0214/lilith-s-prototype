@@ -84,10 +84,9 @@ select.ctl{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xm
 .linkbtn{background:none;border:none;color:var(--primary);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:0 4px;white-space:nowrap;flex-shrink:0}
 .tablecard{padding:16px 18px}
 .tbar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:12px;gap:10px}
-.tbar .hint{margin-right:auto;color:var(--faint);font-size:12px;line-height:1.6}
 .btn.export{background:var(--primary);border-color:var(--primary);color:#fff}
 .btn.export:hover{background:#3f8cff}
-.tblwrap{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 470px);position:relative}
+.tblwrap{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 400px);position:relative}
 table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
 thead th{position:sticky;top:0;z-index:5;background:var(--head-bg);color:var(--sub);font-weight:600;text-align:center;padding:12px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px}
 thead th.sortable{cursor:pointer;user-select:none}
@@ -96,7 +95,7 @@ thead th .arr{color:var(--faint);font-size:10px;margin-left:2px}
 thead th.on .arr{color:var(--primary)}
 tbody td{padding:12px 6px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap;text-align:center;background:var(--card)}
 tbody tr:hover td{background:var(--hover)}
-tbody tr{cursor:pointer}
+tbody tr{cursor:default}
 td.l,th.l{text-align:left}
 td.r,th.r{text-align:right}
 .mono{font-family:var(--mono);font-size:11.5px;color:var(--sub)}
@@ -136,33 +135,16 @@ tbody tr:hover .ops{background:var(--hover)}
 .dfoot .fixed{margin-right:auto;font-size:12px;color:var(--sub);line-height:1.5}
 .dtools{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .dtools .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap;flex-shrink:0}
-.dsec{font-size:13px;font-weight:600;color:var(--primary);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
-.dsec::after{content:"";flex:1;height:1px;background:var(--line)}
-.drow{display:flex;padding:8px 0;font-size:13px;border-bottom:1px dashed var(--line)}
-.drow .k{width:200px;color:var(--sub);flex-shrink:0}
-.drow .v{flex:1;color:var(--text);line-height:1.7}
 .crow{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:8px;cursor:pointer;font-size:13px}
 .crow:hover{background:var(--hover)}
 .crow input{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;flex-shrink:0}
 .crow .nm{flex-shrink:0;min-width:104px}
-.crow.fixed{cursor:default;opacity:.7}
-.crow .fx{margin-left:auto;font-size:12px;color:var(--faint)}
+.fixnote{padding:10px 8px;font-size:12px;color:var(--sub)}
 .sep{height:1px;background:var(--line);margin:6px 0}
-.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.96);width:560px;max-width:94vw;background:var(--card);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.2);z-index:62;opacity:0;pointer-events:none;transition:.18s}
-.modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
-.mhead{padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;display:flex}
-.mhead .dclose{margin-left:auto}
-.mbody{padding:18px 20px;max-height:66vh;overflow:auto}
-.mfoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-8px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .proto{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--orange);background:var(--orange-bg);border-radius:999px;padding:3px 10px;font-weight:600;margin-left:8px}
 /* 需求说明条 */
-.note{padding:14px 18px;margin-bottom:14px;display:flex;gap:16px;align-items:flex-start}
-.note .t{font-size:13px;font-weight:600;color:var(--primary);white-space:nowrap;padding-top:1px}
-.note ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 24px;font-size:12.5px;color:var(--sub);line-height:1.65}
-.note b{color:var(--text);font-weight:600}
-.note .close{margin-left:auto;background:none;border:none;color:var(--faint);cursor:pointer;font-size:16px}
 /* 表头 ? 提示 */
 th .q{display:inline-flex;width:15px;height:15px;border-radius:50%;background:var(--line2);color:var(--card);font-size:10px;font-weight:700;align-items:center;justify-content:center;margin-left:5px;vertical-align:1px;cursor:help;position:relative}
 th .q:hover{background:var(--primary)}
@@ -173,7 +155,7 @@ th .q:hover .tip{display:block}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid var(--card)}
 ::-webkit-scrollbar-track{background:transparent}
-@media (max-width:1100px){.menu{display:none}.fgrid{grid-template-columns:repeat(2,1fr)}.note ul{grid-template-columns:1fr}}
+@media (max-width:1100px){.menu{display:none}.fgrid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -200,7 +182,7 @@ th .q:hover .tip{display:block}
 
   <div class="main">
     <div class="topbar">
-      <div class="crumb"><span class="c">Fund</span><span class="sep">&gt;</span><span class="c">商户管理</span><span class="sep">&gt;</span><span class="cur">商户管理</span><span class="proto">◉ 原型演示 · V0.6</span></div>
+      <div class="crumb"><span class="c">Fund</span><span class="sep">&gt;</span><span class="c">商户管理</span><span class="sep">&gt;</span><span class="cur">商户管理</span><span class="proto">◉ 原型演示</span></div>
       <div class="spacer"></div>
       <div class="searchbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>搜索<span class="kbd">⌘K</span></div>
       <button class="tbtn" title="设置">⚙</button>
@@ -213,16 +195,6 @@ th .q:hover .tip{display:block}
     <div class="content">
       <div class="tabs"><div class="tab"><span class="dot"></span>商户管理</div></div>
 
-      <div class="card note" id="note">
-        <span class="t">本次需求（V0.6）</span>
-        <ul>
-          <li>金额列收敛为 3 个：<b>账面金额</b>（新增 = 真实金额 + 预充金额 − 期初负债）、<b>可用金额</b>（原可用余额，仅改名）、<b>剩余信用额度</b>（原剩余额度，仅改名）。</li>
-          <li><b>8 个金额字段默认隐藏</b>：预充总额限制、预充已用额度、当前金额、真实金额、冻结金额、信用额度、已用额度、额度状态。<b>后端字段与接口返回全部保留</b>。</li>
-          <li>右上角新增<b>列配置</b>按钮 → 抽屉勾选 24 个字段；<b>商户ID、操作列固定展示，不支持隐藏</b>。</li>
-          <li>列配置<b>按用户持久化到后端</b>（原型用 localStorage 模拟），换浏览器 / 换电脑一致；点行可查看金额口径拆解。</li>
-        </ul>
-        <button class="close" id="noteClose" title="收起">✕</button>
-      </div>
 
       <div class="card filters open" id="filters">
         <div class="fgrid">
@@ -253,7 +225,6 @@ th .q:hover .tip{display:block}
 
       <div class="card tablecard">
         <div class="tbar">
-          <span class="hint" id="viewHint"></span>
           <button class="btn" id="btnCols">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="14" r="3"/><path d="M18 11v-2M18 20v-3"/></svg>列配置
           </button>
@@ -280,7 +251,7 @@ th .q:hover .tip{display:block}
   <div class="dhead">
     <div>
       <h3>列配置</h3>
-      <p>勾选需要在列表中展示的字段；未勾选的字段仅前端不展示，后端字段与接口返回保留。<br>商户ID、操作列固定展示，不支持隐藏。保存后按你的账号记忆，换浏览器、换电脑保持一致。</p>
+      <p>勾选需要在列表中展示的字段</p>
     </div>
     <button class="dclose" id="colClose">✕</button>
   </div>
@@ -294,18 +265,13 @@ th .q:hover .tip{display:block}
     <div id="colList"></div>
   </div>
   <div class="dfoot">
-    <span class="fixed">已选 <b id="pickCnt">0</b> / 24 个可配置字段<br>商户ID、操作列固定展示，不参与勾选</span>
+    <span class="fixed">已选 <b id="pickCnt">0</b> / 24 个字段</span>
     <button class="btn mini" id="colReset">恢复默认</button>
     <button class="btn mini" id="colCancel">取 消</button>
     <button class="btn primary mini" id="colOk">确 定</button>
   </div>
 </div>
 
-<!-- 金额口径详情 -->
-<div class="modal" id="calcModal">
-  <div class="mhead">金额口径拆解<button class="dclose" id="calcClose">✕</button></div>
-  <div class="mbody" id="calcBody"></div>
-  <div class="mfoot"><button class="btn" id="calcOk">关 闭</button></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -471,26 +437,12 @@ function renderBody(){
   document.getElementById('totalTxt').textContent = `共 ${rows.length} 条记录`;
   document.querySelectorAll('#body tr').forEach(tr=>{
     tr.onclick = e=>{
-      if(e.target.dataset.op){ toast(`原型演示：${e.target.dataset.op}（${ROWS[tr.dataset.i].name}）`); return; }
-      openCalc(ROWS[tr.dataset.i]);
+      if(e.target.dataset.op){ toast(`原型演示：${e.target.dataset.op}`); return; }
     };
   });
 }
 
-function renderHint(){
-  const hidden = COLS.filter(c=>!c.fixed && !visible.includes(c.k));
-  const isDefault = JSON.stringify([...visible].sort())===JSON.stringify([...DEFAULT_KEYS].sort());
-  document.getElementById('viewHint').innerHTML =
-    `当前展示 <b style="color:var(--text)">${visible.length}</b> 个数据列 + 操作列` +
-    (hidden.length? ` · 已隐藏 ${hidden.length} 个字段（后端保留，可在列配置找回）`:' · 全部字段已展示') +
-    (isDefault? ' · <b style="color:var(--text)">默认视图</b>' : ' · <b style="color:var(--text)">个人配置已保存到后端</b>（原型用本地存储模拟）') +
-    ` · <button class="linkbtn" id="simFresh">清除本地配置，模拟新账号首次进入</button>`;
-  document.getElementById('simFresh').onclick = ()=>{
-    localStorage.removeItem(LS_KEY); visible=mergeFixed([...DEFAULT_KEYS]); draft=pickable(visible); render(); toast('已清除个人列配置，下次进入按默认视图');
-  };
-}
-
-function render(){ renderHead(); renderBody(); renderHint(); }
+function render(){ renderHead(); renderBody(); }
 
 /* ============ 筛选 ============ */
 function applyFilter(){
@@ -533,9 +485,7 @@ function renderColList(){
     .map(c=>{
       const on = draft.includes(c.k);
       return `<label class="crow"><input type="checkbox" data-k="${c.k}" ${on?'checked':''}><span class="nm">${c.t}</span></label>`;
-    }).join('') + `<div class="sep"></div>` + COLS.filter(c=>c.fixed).map(c=>
-      `<div class="crow fixed"><input type="checkbox" checked disabled><span class="nm">${c.t}</span><span class="fx">固定展示</span></div>`).join('') +
-      `<div class="crow fixed"><input type="checkbox" checked disabled><span class="nm">操作</span><span class="fx">固定展示</span></div>`;
+    }).join('') + `<div class="sep"></div><div class="fixnote">商户ID、操作列固定展示，不支持隐藏。</div>`;
   document.querySelectorAll('#colList input[data-k]').forEach(cb=>cb.onchange=()=>{
     const k=cb.dataset.k;
     draft = cb.checked ? [...draft.filter(x=>x!==k), k] : draft.filter(x=>x!==k);
@@ -551,7 +501,7 @@ function syncFoot(){
 document.getElementById('btnCols').onclick = openDrawer;
 document.getElementById('colClose').onclick = closeDrawer;
 document.getElementById('colCancel').onclick = closeDrawer;
-mask.onclick = ()=>{ closeDrawer(); closeCalc(); };
+mask.onclick = closeDrawer;
 document.getElementById('colSearch').oninput = renderColList;
 document.getElementById('colAll').onclick = ()=>{ draft = PICKABLE.map(c=>c.k); renderColList(); };
 document.getElementById('colNone').onclick = ()=>{ draft = []; renderColList(); };
@@ -561,34 +511,7 @@ document.getElementById('colOk').onclick = ()=>{
   visible = mergeFixed(draft);   // 按固定字段顺序，不受勾选先后影响
   saveCols(visible); closeDrawer(); render(); toast('列配置已保存（按你的账号记忆）');
 };
-document.getElementById('btnExport').onclick = ()=>toast('原型演示：导出模板保持全字段，不随列配置变化（见需求 8.2 待确认）');
-
-/* ============ 金额口径详情 ============ */
-function openCalc(r){
-  const f = v=>`${r.ccy} ${v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
-  const line = (k,v,cls='')=>`<div class="drow"><span class="k">${k}</span><span class="v ${cls}">${v}</span></div>`;
-  document.getElementById('calcBody').innerHTML =
-    `<div style="font-size:13px;margin-bottom:4px"><b>${r.name}</b> <span class="mono">商户ID ${r.id} · ${r.ccy} · ${r.biz}</span></div>` +
-    `<div class="dsec">后端字段</div>` +
-    line('真实金额 total_amount', f(r.real)) +
-    line('预充金额 pre_recharge_amount', f(r.pre)) +
-    line('期初负债 ledger_debt', f(r.debt)) +
-    line('信用额度 credit_limit', r.creditOn?f(r.creditLimit):'-') +
-    line('已用授信 credit_used', r.creditOn?f(r.creditUsed):'-') +
-    line('在途占用（调拨 + 手动调额）', f(r.frozen)) +
-    `<div class="dsec">三个默认金额列</div>` +
-    line('账面金额', `<b>${f(r.book)}</b> = 真实金额 ${f(r.real)} + 预充金额 ${f(r.pre)} − 期初负债 ${f(r.debt)}`) +
-    line('可用金额', `<b>${f(r.available)}</b> = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时），最小为 0，不展示负数`) +
-    line('剩余信用额度', r.creditOn ? `<b>${f(r.creditRemain)}</b> = 信用额度 ${f(r.creditLimit)} − 已用额度 ${f(r.creditUsed)}` : '<span class="dim">-（未配置授信）</span>') +
-    `<div class="dsec">默认隐藏的字段</div>` +
-    line('当前金额', `${f(r.current)} = 真实金额 + 预充金额 − 期初负债 − 已用授信（后端保留，可在列配置勾选回来）`) +
-    line('冻结金额', `${f(r.frozen)}（审批在途占用，已从真实金额扣除）`) +
-    line('额度状态', r.creditStatus);
-  document.getElementById('calcModal').classList.add('show'); mask.classList.add('show');
-}
-const closeCalc = ()=>{ document.getElementById('calcModal').classList.remove('show'); if(!drawer.classList.contains('show')) mask.classList.remove('show'); };
-document.getElementById('calcClose').onclick = closeCalc;
-document.getElementById('calcOk').onclick = closeCalc;
+document.getElementById('btnExport').onclick = ()=>toast('原型演示：导出数据');
 
 /* ============ 其他 ============ */
 let toastTimer;
@@ -596,18 +519,16 @@ function toast(msg){
   const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
 }
-document.getElementById('noteClose').onclick = ()=>document.getElementById('note').style.display='none';
 document.getElementById('themeBtn').onclick = e=>{
   const dark = document.documentElement.getAttribute('data-theme')==='dark';
   if(dark){ document.documentElement.removeAttribute('data-theme'); e.target.textContent='☾'; }
   else { document.documentElement.setAttribute('data-theme','dark'); e.target.textContent='☀'; }
 };
-document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeDrawer(); closeCalc(); } });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeDrawer(); } });
 
 render();
-/* 评审直达：#drawer 直接打开列配置抽屉，#calc 直接打开金额口径拆解 */
+/* 评审直达：#drawer 直接打开列配置抽屉 */
 if(location.hash==='#drawer') openDrawer();
-if(location.hash==='#calc') openCalc(ROWS[0]);
 </script>
 </body>
 </html>

@@ -216,7 +216,7 @@ th .q:hover .tip{display:block}
       <div class="card note" id="note">
         <span class="t">本次需求（V0.6）</span>
         <ul>
-          <li>金额列收敛为 3 个：<b>账面金额</b>（新增 = 真实金额 + 预充金额）、<b>可用金额</b>（原可用余额，仅改名）、<b>剩余信用额度</b>（原剩余额度，仅改名）。</li>
+          <li>金额列收敛为 3 个：<b>账面金额</b>（新增 = 真实金额 + 预充金额 − 期初负债）、<b>可用金额</b>（原可用余额，仅改名）、<b>剩余信用额度</b>（原剩余额度，仅改名）。</li>
           <li><b>8 个金额字段默认隐藏</b>：预充总额限制、预充已用额度、当前金额、真实金额、冻结金额、信用额度、已用额度、额度状态。<b>后端字段与接口返回全部保留</b>。</li>
           <li>右上角新增<b>列配置</b>按钮 → 抽屉勾选 24 个字段；<b>商户ID、操作列固定展示，不支持隐藏</b>。</li>
           <li>列配置<b>按用户持久化到后端</b>（原型用 localStorage 模拟），换浏览器 / 换电脑一致；点行可查看金额口径拆解。</li>
@@ -340,7 +340,7 @@ const COLS = [
   {k:'createTime',   t:'创建时间',      def:true,  align:'c', sort:true}
 ];
 const TIPS = {
-  tipBook:'<b>账面金额 = 真实金额 + 预充金额</b>，即该账户在账的全部资金。不扣除期初负债、已用授信，也不扣除审批在途占用，因此通常大于或等于「当前金额」。',
+  tipBook:'<b>账面金额 = 真实金额 + 预充金额 − 期初负债</b>，即该账户在账的全部资金。不扣除已用授信，也不扣除审批在途占用，因此通常大于或等于「当前金额」。',
   tipAvailable:'<b>可用金额 = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时）</b>，最小为 0，不展示负数。',
   tipCredit:'<b>剩余信用额度 = 信用额度 − 已用额度</b>，即授信还可以使用的部分。该值已包含在可用金额中。'
 };
@@ -365,7 +365,7 @@ const RAW = [
 
 /* 派生：与后端一致的计算口径 */
 const ROWS = RAW.map(r=>{
-  const book = r.real + r.pre;                                     // 账面金额 = 真实金额 + 预充金额
+  const book = r.real + r.pre - r.debt;                            // 账面金额 = 真实金额 + 预充金额 − 期初负债
   const current = r.real + r.pre - r.debt - r.creditUsed;          // 当前金额（本次默认隐藏，后端保留）
   const creditRemain = r.creditOn ? r.creditLimit - r.creditUsed : null; // 剩余信用额度 = 信用额度 − 已用额度
   const creditOk = r.creditOn && r.creditUsed <= r.creditLimit;
@@ -577,7 +577,7 @@ function openCalc(r){
     line('已用授信 credit_used', r.creditOn?f(r.creditUsed):'-') +
     line('在途占用（调拨 + 手动调额）', f(r.frozen)) +
     `<div class="dsec">三个默认金额列</div>` +
-    line('账面金额', `<b>${f(r.book)}</b> = 真实金额 ${f(r.real)} + 预充金额 ${f(r.pre)}`) +
+    line('账面金额', `<b>${f(r.book)}</b> = 真实金额 ${f(r.real)} + 预充金额 ${f(r.pre)} − 期初负债 ${f(r.debt)}`) +
     line('可用金额', `<b>${f(r.available)}</b> = 真实金额 − 期初负债 + 信用剩余额度（授信开启时）+ 预充金额（预充开启时），最小为 0，不展示负数`) +
     line('剩余信用额度', r.creditOn ? `<b>${f(r.creditRemain)}</b> = 信用额度 ${f(r.creditLimit)} − 已用额度 ${f(r.creditUsed)}` : '<span class="dim">-（未配置授信）</span>') +
     `<div class="dsec">默认隐藏的字段</div>` +

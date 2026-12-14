@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流水监控日报 · Fund 系统原型</title>
+<style>
+:root{
+  --bg:#f2f4f7; --card:#ffffff; --line:#e7e9ee; --line2:#d9dce3;
+  --text:#1f2329; --sub:#6b7280; --faint:#9aa1ad;
+  --primary:#1677ff; --primary-soft:#eaf3ff; --primary-line:#bcd9ff;
+  --green:#16a34a; --green-bg:#e8f7ee; --orange:#d97706; --orange-bg:#fdf1e3;
+  --red:#dc2626; --red-bg:#fdecec; --blue-bg:#eaf3ff;
+  --head-bg:#f5f6f8; --hover:#f5f9ff; --shadow:0 1px 3px rgba(15,23,42,.06);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#14161a; --card:#1e2126; --line:#2b2f36; --line2:#3a3f48;
+  --text:#e6e9ef; --sub:#a3aab8; --faint:#7c8494;
+  --primary:#3f8cff; --primary-soft:#1b2a41; --primary-line:#2d4a75;
+  --green:#4ade80; --green-bg:#143022; --orange:#fbbf24; --orange-bg:#33270f;
+  --red:#f87171; --red-bg:#3a1a1a; --blue-bg:#1b2a41;
+  --head-bg:#23272e; --hover:#22304a; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text); font-size:14px; overflow:hidden;
+}
+/* ===== watermark ===== */
+.wm{position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='240'><text x='10' y='140' transform='rotate(-22 10 140)' font-size='26' fill='%23000' font-family='sans-serif'>梁雯钦</text></svg>");
+}
+html[data-theme="dark"] .wm{opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='240'><text x='10' y='140' transform='rotate(-22 10 140)' font-size='26' fill='%23fff' font-family='sans-serif'>梁雯钦</text></svg>")}
+/* ===== app shell ===== */
+.app{display:flex;height:100vh}
+.rail{width:64px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:18px;flex-shrink:0}
+.logo{width:34px;height:34px}
+.rail-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--sub);font-size:12px;cursor:pointer;width:52px;padding:8px 0;border-radius:10px}
+.rail-item:hover{background:var(--hover);color:var(--text)}
+.rail-app{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:2px;box-shadow:0 4px 10px rgba(22,119,255,.35);cursor:pointer}
+.rail-app b{font-size:16px;font-family:var(--mono)}
+/* menu */
+.menu{width:208px;background:var(--card);border-right:1px solid var(--line);padding:18px 10px;overflow-y:auto;flex-shrink:0}
+.mi{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;color:var(--text);cursor:pointer;font-size:14px}
+.mi:hover{background:var(--hover)}
+.mi .ic{width:16px;height:16px;color:var(--sub);flex-shrink:0}
+.mi .chev{margin-left:auto;color:var(--faint);font-size:11px;transition:transform .2s}
+.mi.open .chev{transform:rotate(180deg)}
+.msub{padding:2px 0 2px 14px;margin:2px 0 6px;border-left:1px solid var(--line);margin-left:18px}
+.msub .mi{font-size:13px;color:var(--text);padding:8px 10px}
+.mi.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+/* main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:56px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0}
+.crumb{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.crumb .c{color:var(--sub);font-weight:400;cursor:pointer}
+.crumb .c:hover{color:var(--primary)}
+.crumb .sep{color:var(--faint);font-weight:400;font-size:13px}
+.crumb .cur{color:var(--text)}
+.spacer{flex:1}
+.searchbox{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--faint);font-size:13px;min-width:180px}
+.kbd{border:1px solid var(--line2);border-radius:5px;padding:1px 6px;font-size:11px;background:var(--card);color:var(--sub)}
+.tbtn{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--sub);cursor:pointer;border:none;background:transparent;font-size:16px}
+.tbtn:hover{background:var(--hover);color:var(--text)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f6ad55,#ed64a6);position:relative}
+.avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid var(--card)}
+/* content */
+.content{flex:1;overflow:auto;padding:0 18px 18px}
+.tabs{display:flex;gap:8px;padding:14px 2px 0}
+.tab{display:flex;align-items:center;gap:6px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-line);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 16px;font-size:14px;font-weight:600}
+.tab.off{background:var(--card);color:var(--sub);border-color:var(--line);font-weight:400}
+.tab .dot{width:6px;height:6px;border-radius:50%;background:var(--primary)}
+.tab .x{color:var(--faint);font-size:12px;font-weight:400}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+/* filters */
+.filters{padding:18px 20px 14px;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 18px;align-items:end}
+.fitem label{display:block;font-size:13px;color:var(--text);margin-bottom:8px}
+.ctl{width:100%;height:36px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--text);padding:0 12px;font-size:13px;outline:none}
+.ctl:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
+select.ctl{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%239aa1ad' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+.daterange{display:flex;align-items:center;gap:4px;height:36px;border:1px solid var(--line2);border-radius:8px;background:var(--card);padding:0 10px}
+.daterange input{border:none;outline:none;background:transparent;color:var(--text);font-size:13px;font-family:inherit;width:50%;min-width:0}
+.daterange .arrow{color:var(--faint)}
+.fbtns{display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.btn{height:36px;padding:0 18px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:#3f8cff;color:#fff}
+/* table card */
+.tablecard{padding:16px 18px}
+.tbar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:12px;gap:10px}
+.btn.export{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.export:hover{background:#3f8cff}
+.tblwrap{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 380px);position:relative}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
+thead th{position:sticky;top:0;z-index:5;background:var(--head-bg);color:var(--sub);font-weight:600;text-align:center;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px}
+thead th.sortable{cursor:pointer;user-select:none}
+thead th.sortable:hover{color:var(--primary)}
+thead th .arr{color:var(--faint);font-size:10px;margin-left:2px}
+thead th.on .arr{color:var(--primary)}
+tbody td{padding:12px 10px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap;text-align:center;background:var(--card)}
+tbody tr:hover td{background:var(--hover)}
+tbody tr{cursor:pointer}
+td.l,th.l{text-align:left}
+td.r,th.r{text-align:right}
+.clip{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle;color:var(--sub)}
+.num{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px}
+.neg{color:var(--red)!important;font-weight:600}
+.pos{color:var(--green);font-weight:600}
+.red{color:var(--red);font-weight:600}
+.dim{color:var(--faint)}
+.mono{font-family:var(--mono);font-size:12px;color:var(--sub)}
+.mch{display:flex;flex-direction:column;line-height:1.5;text-align:left}
+.mch .id{font-size:11px;color:var(--faint);font-family:var(--mono)}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;line-height:1.4;white-space:nowrap}
+.tag.green{background:var(--green-bg);color:var(--green)}
+.tag.blue{background:var(--blue-bg);color:var(--primary)}
+.tag.orange{background:var(--orange-bg);color:var(--orange)}
+.tag.gray{background:var(--bg);color:var(--sub)}
+.tag.red{background:var(--red-bg);color:var(--red)}
+.tagmini{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;font-size:11px;background:var(--bg);color:var(--faint);border:1px solid var(--line)}
+.st{display:inline-flex;align-items:center;gap:6px}
+.st i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.st.ok{color:var(--green)} .st.ok i{background:var(--green)}
+.st.warn{color:var(--orange)} .st.warn i{background:var(--orange)}
+.st.err{color:var(--red)} .st.err i{background:var(--red)}
+.st.idle{color:var(--sub)} .st.idle i{background:var(--faint)}
+.ops{position:sticky;right:0;background:var(--card);z-index:4;box-shadow:-6px 0 8px -6px rgba(0,0,0,.08)}
+thead .ops{background:var(--head-bg)}
+tbody tr:hover .ops{background:var(--hover)}
+.oplink{color:var(--primary);cursor:pointer;font-size:13px;display:block;line-height:1.9}
+.oplink:hover{text-decoration:underline}
+/* pagination */
+.pager{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.pager .total{color:var(--sub);font-size:13px}
+.psize{height:32px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--text);padding:0 28px 0 10px;font-size:13px;appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%239aa1ad' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 10px center}
+.pages{margin-left:auto;display:flex;gap:6px;align-items:center}
+.pg{min-width:32px;height:32px;border-radius:8px;border:none;background:transparent;color:var(--sub);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.pg:hover:not(:disabled):not(.on){background:var(--hover);color:var(--primary)}
+.pg.on{background:var(--primary);color:#fff;font-weight:600}
+.pg:disabled{color:var(--faint);cursor:not-allowed;opacity:.6}
+/* drawer */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.mask.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:-480px;width:460px;max-width:92vw;height:100vh;background:var(--card);box-shadow:-12px 0 30px rgba(0,0,0,.12);transition:right .25s ease;z-index:61;display:flex;flex-direction:column}
+.drawer.show{right:0}
+.dhead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.dhead h3{font-size:16px}
+.dclose{margin-left:auto;background:none;border:none;font-size:20px;color:var(--sub);cursor:pointer}
+.dbody{padding:16px 20px;overflow-y:auto;flex:1}
+.dsec{font-size:13px;font-weight:600;color:var(--primary);margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.dsec::after{content:"";flex:1;height:1px;background:var(--line)}
+.drow{display:flex;padding:7px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+.drow .k{width:130px;color:var(--sub);flex-shrink:0}
+.drow .v{flex:1;color:var(--text);word-break:break-all;line-height:1.6}
+/* toast */
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-8px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* prototype badge */
+.proto{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--orange);background:var(--orange-bg);border-radius:999px;padding:3px 10px;font-weight:600;margin-left:8px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid var(--card)}
+::-webkit-scrollbar-track{background:transparent}
+@media (max-width:1100px){.menu{display:none}.fgrid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wm"></div>
+<div class="app">
+  <!-- left rail -->
+  <div class="rail">
+    <svg class="logo" viewBox="0 0 40 40"><path d="M6 26c0-8 6-16 14-16s14 8 14 16" fill="none" stroke="#7c6cf0" stroke-width="6" stroke-linecap="round"/><path d="M14 30c0-5 4-10 8-10s8 5 8 10" fill="none" stroke="#37c4f5" stroke-width="6" stroke-linecap="round"/></svg>
+    <div class="rail-item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>工作台</div>
+    <div class="rail-app"><b>S</b>Fund</div>
+  </div>
+  <!-- menu -->
+  <div class="menu">
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>商户管理<span class="chev">▾</span></div>
+    <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>交易管理<span class="chev">▴</span></div>
+    <div class="msub">
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>交易详情</div>
+      <div class="mi active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>流水监控日报</div>
+    </div>
+    <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>业务入账<span class="chev">▴</span></div>
+    <div class="msub">
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>在线充值</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h12m0 0l-3-3m3 3l-3 3M20 16H8m0 0l3-3m-3 3l3 3"/></svg>转账审核</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>预充追踪</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h4"/></svg>预充管理</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6"/></svg>Paypal 账单管理</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>收款明细</div>
+    </div>
+    <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>额度管理<span class="chev">▴</span></div>
+    <div class="msub">
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>额度账单</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>信用额度</div>
+    </div>
+    <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>汇率管理<span class="chev">▴</span></div>
+    <div class="msub">
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>银联汇率</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>汇率浮动配置</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6"/></svg>澜舟仁业务汇率</div>
+    </div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M7 8h8a3 3 0 010 6H7h8a3 3 0 010 6H7"/></svg>履约汇率<span class="chev">▾</span></div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>信用卡管理<span class="chev">▾</span></div>
+  </div>
+  <!-- main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb"><span class="c">Fund</span><span class="sep">&gt;</span><span class="c">公司业务（资金流）</span><span class="sep">&gt;</span><span class="cur">流水监控日报</span><span class="proto">◉ 原型演示</span></div>
+      <div class="spacer"></div>
+      <div class="searchbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>搜索<span class="kbd">⌘K</span></div>
+      <button class="tbtn" title="设置">⚙</button>
+      <button class="tbtn" id="themeBtn" title="切换深色模式">☾</button>
+      <button class="tbtn" id="fsBtn" title="全屏">⛶</button>
+      <button class="tbtn" title="通知">🔔</button>
+      <div class="avatar"></div>
+    </div>
+    <div class="content">
+      <div class="tabs">
+        <div class="tab off" onclick="location.href='../fund-flow/'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>收付流水<span class="x">✕</span></div>
+        <div class="tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>流水监控日报<span class="x">✕</span></div>
+      </div>
+      <!-- filters -->
+      <div class="card filters" style="margin-top:14px">
+        <div class="fgrid">
+          <div class="fitem"><label>营业日</label><div class="daterange"><input type="date" id="f_dateFrom"><span class="arrow">→</span><input type="date" id="f_dateTo"></div></div>
+          <div class="fitem"><label>渠道</label><select class="ctl" id="f_channel"><option value="">选择渠道</option><option>Airwallex</option><option>Payoneer</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
+          <div class="fitem"><label>商户ID</label><input class="ctl" id="f_mid" placeholder="输入商户ID"></div>
+          <div class="fitem"><label>账户名称</label><input class="ctl" id="f_account" placeholder="输入账户名称"></div>
+          <div class="fitem"><label>校验结果</label><select class="ctl" id="f_check"><option value="">选择校验结果</option><option>一致</option><option>不平</option><option>无法校验</option></select></div>
+          <div class="fitem"><label>任务状态</label><select class="ctl" id="f_task"><option value="">选择任务状态</option><option>成功</option><option>部分成功</option><option>失败</option><option>未执行</option></select></div>
+          <div class="fbtns" style="grid-column:span 4">
+            <button class="btn primary" id="btnSearch">搜 索</button>
+            <button class="btn" id="btnReset">重 置</button>
+          </div>
+        </div>
+      </div>
+      <!-- table -->
+      <div class="card tablecard">
+        <div class="tbar">
+          <button class="btn export" id="btnExport"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>导出数据</button>
+        </div>
+        <div class="tblwrap">
+          <table id="tbl"><thead><tr id="headRow"></tr></thead><tbody id="body"></tbody></table>
+        </div>
+        <div class="pager">
+          <span class="total" id="totalTxt">共 0 条记录</span>
+          <select class="psize" id="pageSize"><option value="20">20条/页</option><option value="50">50条/页</option><option value="100">100条/页</option></select>
+          <div class="pages" id="pages"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- drawer -->
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><h3>监控日报详情</h3><button class="dclose" id="dClose">✕</button></div>
+  <div class="dbody" id="dBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const DATA=[
+{date:"2026-12-14",acct:"Worldfirst-Muxue B2C 1",acctId:"ACC-10086-01",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Worldfirst",ccy:"CNH",in:"12,480.00",out:"3,215.60",net:9264.40,cntCh:86,cntSys:86,open:"4,268,321.12",openEst:false,end:"4,277,585.52",calc:"4,277,585.52",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0031",remark:""},
+{date:"2026-12-14",acct:"Worldfirst-Besttech",acctId:"ACC-10086-02",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Worldfirst",ccy:"USD",in:"25,300.00",out:"18,940.25",net:6359.75,cntCh:142,cntSys:142,open:"1,112,754.99",openEst:false,end:"1,119,114.74",calc:"1,119,114.74",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0032",remark:""},
+{date:"2026-12-14",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"8,652.30",out:"1,200.00",net:7452.30,cntCh:45,cntSys:43,open:"230,115.40",openEst:false,end:"237,047.70",calc:"237,567.70",diff:520.00,check:"不平",miss:2,pull:"补拉成功 2 笔",task:"部分成功",exec:"2026-12-14 08:12",logId:"LOG-20261214-0033",remark:"对账发现 2 笔缺失流水，已自动补拉，待下次对账复核"},
+{date:"2026-12-14",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Airwallex",ccy:"EUR",in:"1,500.00",out:"640.50",net:859.50,cntCh:12,cntSys:12,open:"58,931.04",openEst:false,end:"59,790.54",calc:"59,790.54",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:03",logId:"LOG-20261214-0034",remark:""},
+{date:"2026-12-14",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",ch:"PayPal",ccy:"USD",in:"4,210.80",out:"980.00",net:3230.80,cntCh:38,cntSys:38,open:"52,301.20",openEst:true,end:"55,532.00",calc:"55,532.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:10",logId:"LOG-20261214-0035",remark:"期初余额由前一日期末回推"},
+{date:"2026-12-14",acct:"Payoneer-同名户",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:12",logId:"LOG-20261214-0036",remark:"当日无流水"},
+{date:"2026-12-14",acct:"Airwallex-垫资户",acctId:"ACC-10302-02",mch:"SNOW KING TECH CO.",mid:"10302",ch:"Airwallex",ccy:"USD",in:null,out:null,net:null,cntCh:null,cntSys:null,open:null,openEst:false,end:null,calc:null,diff:null,check:null,miss:null,pull:null,task:"未执行",exec:null,logId:"LOG-20261214-0037",remark:"拉流任务未执行，已触发飞书告警"},
+{date:"2026-12-14",acct:"Worldfirst-广告户",acctId:"ACC-10231-03",mch:"BESTADS LIMITED",mid:"10231",ch:"Worldfirst",ccy:"USD",in:"15,800.00",out:"22,310.45",net:-6510.45,cntCh:64,cntSys:64,open:"890,120.55",openEst:false,end:"883,610.10",calc:"883,610.10",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0038",remark:""},
+{date:"2026-12-13",acct:"Worldfirst-Muxue B2C 1",acctId:"ACC-10086-01",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Worldfirst",ccy:"CNH",in:"9,870.20",out:"4,105.00",net:5765.20,cntCh:77,cntSys:76,open:"4,262,555.92",openEst:false,end:"4,268,272.52",calc:"4,268,321.12",diff:48.60,check:"不平",miss:1,pull:"补拉失败",task:"失败",exec:"2026-12-13 08:06",logId:"LOG-20261213-0022",remark:"渠道接口超时，自动补拉失败，待人工处理"},
+{date:"2026-12-13",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"10,233.15",out:"3,105.00",net:7128.15,cntCh:51,cntSys:51,open:"220,987.25",openEst:false,end:"228,115.40",calc:"228,115.40",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:07",logId:"LOG-20261213-0023",remark:""},
+{date:"2026-12-13",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Airwallex",ccy:"EUR",in:"2,340.00",out:"1,200.00",net:1140.00,cntCh:15,cntSys:15,open:"57,791.04",openEst:false,end:"58,931.04",calc:"58,931.04",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:04",logId:"LOG-20261213-0024",remark:""},
+{date:"2026-12-13",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",ch:"PayPal",ccy:"USD",in:"3,980.50",out:"1,250.00",net:2730.50,cntCh:30,cntSys:30,open:"49,570.70",openEst:true,end:"52,301.20",calc:"52,301.20",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:09",logId:"LOG-20261213-0025",remark:"期初余额由前一日期末回推"},
+{date:"2026-12-13",acct:"Slash-拉美户",acctId:"ACC-10455-01",mch:"LUNA MEDIA LLC",mid:"10455",ch:"Slash",ccy:"USD",in:"6,420.00",out:"2,150.00",net:4270.00,cntCh:22,cntSys:22,open:null,openEst:false,end:null,calc:null,diff:null,check:"无法校验",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:15",logId:"LOG-20261213-0026",remark:"渠道未开放余额接口，余额对账不可用"},
+{date:"2026-12-13",acct:"Payoneer-同名户",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:11",logId:"LOG-20261213-0027",remark:"当日无流水"}
+];
+const COLS=[
+ {k:"date",t:"营业日",w:110,sort:true},
+ {k:"acct",t:"账户名称",w:190,al:"l"},
+ {k:"mch",t:"商户",w:180,al:"l",render:"mch"},
+ {k:"ch",t:"渠道",w:100},
+ {k:"ccy",t:"币种",w:64},
+ {k:"in",t:"入款金额",w:110,al:"r",render:"inAmt"},
+ {k:"out",t:"出款金额",w:110,al:"r",render:"outAmt"},
+ {k:"net",t:"发生额",w:120,al:"r",sort:true,render:"netAmt"},
+ {k:"cntCh",t:"渠道笔数",w:86,render:"cnt"},
+ {k:"cntSys",t:"系统笔数",w:86,render:"cnt"},
+ {k:"cntDiff",t:"笔数差额",w:86,render:"cntDiff"},
+ {k:"open",t:"期初余额",w:130,al:"r",render:"openBal"},
+ {k:"end",t:"期末余额",w:130,al:"r",render:"endBal"},
+ {k:"calc",t:"系统推算期末",w:130,al:"r",render:"calcBal"},
+ {k:"diff",t:"余额差额",w:110,al:"r",sort:true,render:"diffAmt"},
+ {k:"check",t:"校验结果",w:100,render:"check"},
+ {k:"miss",t:"缺失笔数",w:86,render:"miss"},
+ {k:"pull",t:"补拉结果",w:120,render:"pull"},
+ {k:"task",t:"任务状态",w:100,render:"task"},
+ {k:"exec",t:"执行时间",w:150,render:"exec"},
+ {k:"remark",t:"备注",w:250,al:"l",render:"remark"}
+];
+const state={page:1,size:20,sortKey:"date",sortDir:2,filtered:DATA.slice()};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n==null?"—":n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function badge(t,c){return `<span class="tag ${c}">${esc(t)}</span>`}
+function applyFilters(){
+  const dF=$("f_dateFrom").value,dT=$("f_dateTo").value,ch=$("f_channel").value,
+    mid=$("f_mid").value.trim(),acct=$("f_account").value.trim().toLowerCase(),
+    ck=$("f_check").value,tk=$("f_task").value;
+  state.filtered=DATA.filter(r=>{
+    if(dF&&r.date<dF)return false;
+    if(dT&&r.date>dT)return false;
+    if(ch&&r.ch!==ch)return false;
+    if(mid&&!r.mid.includes(mid))return false;
+    if(acct&&!r.acct.toLowerCase().includes(acct))return false;
+    if(ck&&r.check!==ck)return false;
+    if(tk&&r.task!==tk)return false;
+    return true;
+  });
+  if(state.sortKey)sortFiltered();
+  state.page=1;render();
+}
+function sortVal(r,k){
+  if(k==="cntDiff")return r.cntCh==null||r.cntSys==null?null:r.cntSys-r.cntCh;
+  return r[k];
+}
+function sortFiltered(){
+  const k=state.sortKey,dir=state.sortDir===1?1:-1;
+  state.filtered.sort((a,b)=>{const x=sortVal(a,k),y=sortVal(b,k);return (x>y?1:x<y?-1:0)*dir});
+}
+const RENDER={
+  mch:v=>null,
+  inAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
+  outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${esc(v)}</span>`,
+  netAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num ${v<0?"neg":v>0?"pos":""}">${v>0?"+":""}${fmt(v)}</span>`,
+  cnt:v=>v==null?'<span class="dim">—</span>':`<span class="num">${v}</span>`,
+  cntDiff:(v,r)=>{if(r.cntCh==null||r.cntSys==null)return '<span class="dim">—</span>';const d=r.cntSys-r.cntCh;return d===0?'<span class="dim num">0</span>':`<span class="num red">${d>0?"+":""}${d}</span>`},
+  openBal:(v,r)=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>${r.openEst?'<span class="tagmini">推算</span>':""}`,
+  endBal:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
+  calcBal:v=>v==null?'<span class="dim">—</span>':`<span class="num">${esc(v)}</span>`,
+  diffAmt:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0.00</span>':`<span class="num red">${v>0?"+":""}${fmt(v)}</span>`,
+  check:v=>!v?'<span class="dim">—</span>':v==="一致"?badge("一致","green"):v==="不平"?badge("不平","red"):badge(v,"gray"),
+  miss:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red">${v}</span>`,
+  pull:v=>!v?'<span class="dim">—</span>':v==="未触发"?'<span class="dim">未触发</span>':v.startsWith("补拉成功")?`<span style="color:var(--green);font-weight:600">${esc(v)}</span>`:`<span class="red">${esc(v)}</span>`,
+  task:v=>{const m={"成功":"ok","部分成功":"warn","失败":"err","未执行":"idle"};return `<span class="st ${m[v]||"idle"}"><i></i>${esc(v)}</span>`},
+  exec:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">—</span>',
+  remark:v=>v?`<span class="clip" title="${esc(v)}">${esc(v)}</span>`:'<span class="dim">—</span>'
+};
+function buildHead(){
+  $("headRow").innerHTML=COLS.map(c=>{
+    const arr=c.sort?`<span class="arr">${state.sortKey===c.k?(state.sortDir===1?"▲":"▼"):"⇅"}</span>`:"";
+    return `<th style="min-width:${c.w}px" class="${c.al||""} ${c.sort?"sortable":""} ${state.sortKey===c.k?"on":""}" data-k="${c.k}">${esc(c.t)}${arr}</th>`;
+  }).join("")+`<th class="ops" style="min-width:96px">操作</th>`;
+  document.querySelectorAll("th.sortable").forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;
+    if(state.sortKey===k){state.sortDir=state.sortDir===1?2:1}else{state.sortKey=k;state.sortDir=1}
+    sortFiltered();buildHead();render();
+  });
+}
+function cellHtml(c,r){
+  if(c.render==="mch")return `<div class="mch"><span>${esc(r.mch)}</span><span class="id">ID ${esc(r.mid)}</span></div>`;
+  if(c.render)return RENDER[c.render](r[c.k],r);
+  const v=r[c.k];
+  return v==null||v===""?'<span class="dim">—</span>':esc(v);
+}
+function render(){
+  const total=state.filtered.length,pages=Math.max(1,Math.ceil(total/state.size));
+  if(state.page>pages)state.page=pages;
+  const start=(state.page-1)*state.size,rows=state.filtered.slice(start,start+state.size);
+  $("body").innerHTML=rows.map(r=>{
+    const idx=DATA.indexOf(r);
+    return `<tr data-i="${idx}">`+COLS.map(c=>`<td class="${c.al||""}">${cellHtml(c,r)}</td>`).join("")+
+    `<td class="ops"><span class="oplink" data-act="detail">账户详情</span></td></tr>`;
+  }).join("")||`<tr><td colspan="${COLS.length+1}" style="padding:40px;color:var(--faint)">暂无匹配数据，请调整筛选条件</td></tr>`;
+  $("totalTxt").textContent=`共 ${total} 条记录`;
+  renderPages(pages);
+}
+function renderPages(pages){
+  const p=state.page;let html="";
+  const btn=(label,target,dis,on)=>`<button class="pg ${on?"on":""}" ${dis?"disabled":""} data-p="${target}">${label}</button>`;
+  html+=btn("⏮",1,p===1)+btn("«",Math.max(1,p-1),p===1)+btn("‹",Math.max(1,p-1),p===1);
+  let s=Math.max(1,p-2),e=Math.min(pages,s+4);s=Math.max(1,e-4);
+  for(let i=s;i<=e;i++)html+=btn(i,i,false,i===p);
+  html+=btn("›",Math.min(pages,p+1),p===pages)+btn("»",Math.min(pages,p+1),p===pages)+btn("⏭",pages,p===pages);
+  $("pages").innerHTML=html;
+  $("pages").querySelectorAll(".pg").forEach(b=>b.onclick=()=>{state.page=+b.dataset.p;render()});
+}
+/* events */
+["f_channel","f_check","f_task","f_dateFrom","f_dateTo"].forEach(id=>$(id).onchange=applyFilters);
+["f_mid","f_account"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter")applyFilters});
+$("btnSearch").onclick=applyFilters;
+$("btnReset").onclick=()=>{document.querySelectorAll(".ctl,.daterange input").forEach(c=>c.value="");state.sortKey="date";state.sortDir=2;applyFilters();toast("已重置筛选条件")};
+$("pageSize").onchange=e=>{state.size=+e.target.value;state.page=1;render()};
+$("body").onclick=e=>{
+  const tr=e.target.closest("tr[data-i]");if(!tr)return;
+  const i=+tr.dataset.i;
+  if(e.target.dataset.act==="detail"){gotoFlow(i);return}
+  openDrawer(i);
+};
+function gotoFlow(i){
+  const r=DATA[i];
+  location.href="../fund-flow/?account="+encodeURIComponent(r.acctId)+"&mid="+encodeURIComponent(r.mid)+"&date="+r.date+"&ccy="+encodeURIComponent(r.ccy);
+}
+/* drawer */
+function openDrawer(i){
+  const r=DATA[i];
+  const dv=v=>v==null||v===""?'<span class="dim">—</span>':esc(v);
+  const row=(k,v)=>`<div class="drow"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const sec=t=>`<div class="dsec">${t}</div>`;
+  const amt=v=>v==null?'<span class="dim">—</span>':`<span class="num">${fmt(v)}</span>`;
+  $("dBody").innerHTML=
+    sec("基础信息")+
+    row("营业日",dv(r.date))+row("账户名称",dv(r.acct))+row("账户 ID",`<span class="mono">${dv(r.acctId)}</span>`)+
+    row("商户",`${dv(r.mch)}（ID ${dv(r.mid)}）`)+row("渠道",dv(r.ch))+row("币种",dv(r.ccy))+
+    sec("当日发生额")+
+    row("入款金额",r.in?`<span class="num pos">${esc(r.in)}</span>`:'<span class="dim">—</span>')+
+    row("出款金额",r.out?`<span class="num neg">${esc(r.out)}</span>`:'<span class="dim">—</span>')+
+    row("发生额（净额）",r.net==null?'<span class="dim">—</span>':`<span class="num ${r.net<0?"neg":r.net>0?"pos":""}">${r.net>0?"+":""}${fmt(r.net)}</span>`)+
+    row("渠道流水笔数 / 系统流水笔数",r.cntCh==null?'<span class="dim">—</span>':`${r.cntCh} / ${r.cntSys}`)+
+    sec("余额对账")+
+    row("期初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
+    row("期末余额（渠道）",amt(r.end))+
+    row("系统推算期末余额",amt(r.calc))+
+    row("余额差额",r.diff==null?'<span class="dim">—</span>':r.diff===0?'<span class="dim num">0.00</span>':`<span class="num red">${r.diff>0?"+":""}${fmt(r.diff)}</span>`)+
+    row("校验结果",RENDER.check(r.check))+row("缺失流水笔数",RENDER.miss(r.miss))+row("补拉结果",RENDER.pull(r.pull))+
+    sec("任务信息")+
+    row("任务状态",RENDER.task(r.task))+row("执行时间",dv(r.exec))+
+    row("关联任务执行记录",`<span class="mono">${dv(r.logId)}</span>`)+
+    row("备注 / 失败原因",dv(r.remark))+
+    `<div style="margin-top:18px"><button class="btn primary" onclick="gotoFlow(${i})">跳转收付流水页</button></div>`;
+  $("drawer").classList.add("show");$("mask").classList.add("show");
+}
+function closeAll(){$("drawer").classList.remove("show");$("mask").classList.remove("show")}
+$("dClose").onclick=closeAll;$("mask").onclick=closeAll;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
+/* export */
+$("btnExport").onclick=()=>{
+  const HEAD=["营业日","账户名称","账户ID","商户名称","商户ID","渠道","币种","入款金额","出款金额","发生额","渠道流水笔数","系统流水笔数","笔数差额","期初余额","期末余额","系统推算期末余额","余额差额","校验结果","缺失流水笔数","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.acct,r.acctId,r.mch,r.mid,r.ch,r.ccy,r.in,r.out,r.net==null?"":r.net,r.cntCh,r.cntSys,(r.cntCh==null||r.cntSys==null)?"":r.cntSys-r.cntCh,r.open,r.end,r.calc,r.diff,r.check,r.miss,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download="flow_monitor_daily.csv";a.click();
+  toast(`已导出 ${state.filtered.length} 条记录`);
+};
+/* theme & fullscreen */
+$("themeBtn").onclick=()=>{const dark=document.documentElement.dataset.theme==="dark";document.documentElement.dataset.theme=dark?"":"dark";$("themeBtn").textContent=dark?"☾":"☀"};
+$("fsBtn").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+buildHead();render();
+/* demo deep-link: #drawer */
+if(location.hash.includes("drawer"))openDrawer(0);
+</script>
+</body>
+</html>

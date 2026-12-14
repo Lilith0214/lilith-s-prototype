@@ -9,8 +9,8 @@
   --bg:#f2f4f7; --card:#ffffff; --line:#e7e9ee; --line2:#d9dce3;
   --text:#1f2329; --sub:#6b7280; --faint:#9aa1ad;
   --primary:#1677ff; --primary-soft:#eaf3ff; --primary-line:#bcd9ff;
-  --green:#16a34a; --green-bg:#e8f7ee; --orange:#d97706; --orange-bg:#fdf1e3;
-  --red:#dc2626; --red-bg:#fdecec; --blue-bg:#eaf3ff;
+  --green:#00a870; --green-bg:#e6f7f1; --orange:#d97706; --orange-bg:#fdf1e3;
+  --red:#f54a45; --red-bg:#fdecec; --blue-bg:#eaf3ff;
   --head-bg:#f5f6f8; --hover:#f5f9ff; --shadow:0 1px 3px rgba(15,23,42,.06);
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
@@ -18,8 +18,8 @@ html[data-theme="dark"]{
   --bg:#14161a; --card:#1e2126; --line:#2b2f36; --line2:#3a3f48;
   --text:#e6e9ef; --sub:#a3aab8; --faint:#7c8494;
   --primary:#3f8cff; --primary-soft:#1b2a41; --primary-line:#2d4a75;
-  --green:#4ade80; --green-bg:#143022; --orange:#fbbf24; --orange-bg:#33270f;
-  --red:#f87171; --red-bg:#3a1a1a; --blue-bg:#1b2a41;
+  --green:#33c587; --green-bg:#143022; --orange:#fbbf24; --orange-bg:#33270f;
+  --red:#f76965; --red-bg:#3a1a1a; --blue-bg:#1b2a41;
   --head-bg:#23272e; --hover:#22304a; --shadow:0 1px 3px rgba(0,0,0,.4);
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -107,12 +107,12 @@ tbody tr{cursor:pointer}
 td.l,th.l{text-align:left}
 td.r,th.r{text-align:right}
 .clip{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle;color:var(--sub)}
-.num{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px}
-.neg{color:var(--red)!important;font-weight:600}
-.pos{color:var(--green);font-weight:600}
+.num{font-variant-numeric:tabular-nums;font-size:13px}
+.neg{color:var(--red)!important}
+.pos{color:var(--green)}
 .red{color:var(--red);font-weight:600}
 .dim{color:var(--faint)}
-.mono{font-family:var(--mono);font-size:12px;color:var(--sub)}
+.mono{font-family:inherit;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--sub)}
 .mch{display:flex;flex-direction:column;line-height:1.5;text-align:left}
 .mch .id{font-size:11px;color:var(--faint);font-family:var(--mono)}
 .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;line-height:1.4;white-space:nowrap}
@@ -158,13 +158,13 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
 /* drawer */
 .mask{position:fixed;inset:0;background:rgba(15,23,42,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
 .mask.show{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:-480px;width:460px;max-width:92vw;height:100vh;background:var(--card);box-shadow:-12px 0 30px rgba(0,0,0,.12);transition:right .25s ease;z-index:61;display:flex;flex-direction:column}
+.drawer{position:fixed;top:0;right:-800px;width:780px;max-width:94vw;height:100vh;background:var(--card);box-shadow:-12px 0 30px rgba(0,0,0,.12);transition:right .25s ease;z-index:61;display:flex;flex-direction:column}
 .drawer.show{right:0}
 .dhead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
 .dhead h3{font-size:16px}
 .dclose{margin-left:auto;background:none;border:none;font-size:20px;color:var(--sub);cursor:pointer}
-.dbody{padding:16px 20px;overflow-y:auto;flex:1}
-.dsec{font-size:13px;font-weight:600;color:var(--primary);margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.dbody{padding:16px 24px;overflow-y:auto;flex:1;display:grid;grid-template-columns:1fr 1fr;column-gap:36px;align-content:start}
+.dsec{font-size:13px;font-weight:600;color:var(--primary);margin:14px 0 8px;display:flex;align-items:center;gap:8px;grid-column:1/-1}
 .dsec::after{content:"";flex:1;height:1px;background:var(--line)}
 .drow{display:flex;padding:7px 0;font-size:13px;border-bottom:1px dashed var(--line)}
 .drow .k{width:130px;color:var(--sub);flex-shrink:0}
@@ -276,7 +276,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     <div class="fitem"><label>交易日期</label><div class="daterange"><input type="date" id="r_dateFrom"><span class="arrow">→</span><input type="date" id="r_dateTo"></div></div>
     <div class="fitem"><label>渠道</label><select class="ctl" id="r_channel"><option value="">选择渠道</option><option>Payoneer</option><option>Airwallex</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
     <div class="fitem"><label>账户名称</label><input class="ctl" id="r_acct" placeholder="输入账户名称"></div>
-    <div class="fitem"><label>复核状态</label><select class="ctl" id="r_status"><option value="">选择复核状态</option><option>待复核</option><option>误报</option><option>确认恶意扣款</option></select></div>
+    <div class="fitem"><label>复核状态</label><select class="ctl" id="r_status"><option value="">选择复核状态</option><option>待复核</option><option>确认故意退款</option><option>非故意退款</option></select></div>
     <div class="fbtns">
       <button class="btn primary" id="rBtnSearch">搜 索</button>
       <button class="btn" id="rBtnReset">重 置</button>
@@ -305,7 +305,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
   <div class="mbody">
     <div style="color:var(--sub);font-size:13px;margin-bottom:12px">交易信息：<span class="mono" id="rmTxn"></span></div>
     <div style="font-size:13px;margin-bottom:6px">复核结论</div>
-    <select class="ctl" id="rmType" style="margin-bottom:12px"><option value="误报">误报</option><option value="确认恶意扣款">确认恶意扣款</option></select>
+    <select class="ctl" id="rmType" style="margin-bottom:12px"><option value="确认故意退款">确认故意退款</option><option value="非故意退款">非故意退款</option></select>
     <div style="font-size:13px;margin-bottom:6px">说明</div>
     <textarea class="ctl" id="rmText" placeholder="选填；客户维度正式记录见 prd 2.29.8"></textarea>
   </div>
@@ -346,7 +346,7 @@ const COLS=[
  {k:"in",t:"入款金额",w:110,al:"r",render:"inAmt"},
  {k:"out",t:"出款金额",w:110,al:"r",render:"outAmt"},
  {k:"net",t:"发生额",w:120,al:"r",sort:true,render:"netAmt"},
- {k:"refund",t:"异常退款",w:100,render:"refund"},
+ {k:"refund",t:"异常退款条数",w:110,render:"refund"},
  {k:"cntCh",t:"流水笔数",w:86,render:"cnt"},
  {k:"cntSys",t:"系统笔数",w:86,render:"cnt"},
  {k:"cntDiff",t:"笔数差额",w:86,render:"cntDiff"},
@@ -392,7 +392,7 @@ function sortFiltered(){
   state.filtered.sort((a,b)=>{const x=sortVal(a,k),y=sortVal(b,k);return (x>y?1:x<y?-1:0)*dir});
 }
 const RENDER={
-  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常退款明细（页内 Tab）">${v} 笔</span>`,
+  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常退款明细（页内 Tab）">${v} 条</span>`,
   mid:v=>`<span class="mono">${esc(v)}</span>`,
   inAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
   outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${v==="0.00"?"0.00":"-"+v}</span>`,
@@ -465,7 +465,7 @@ $("body").onclick=e=>{
 const REFUNDS=[
 {date:"2026-12-14 09:22:31",ch:"Payoneer",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",cust:"C-10086231",relTxn:"2026120219028073400880089338726",relAmt:"120.00",relDate:"2026-12-02",status:"待复核",mark:""},
 {date:"2026-12-14 06:40:12",ch:"Payoneer",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",cust:"C-10231774",relTxn:"2026120519028073400880089401155",relAmt:"85.50",relDate:"2026-12-05",status:"待复核",mark:""},
-{date:"2026-12-13 11:05:47",ch:"Payoneer",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",cust:"C-10086231",relTxn:"2026112919028073400880089277310",relAmt:"64.20",relDate:"2026-11-29",status:"确认恶意扣款",mark:"客户多次发起 chargeback"}
+{date:"2026-12-13 11:05:47",ch:"Payoneer",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",cust:"C-10086231",relTxn:"2026112919028073400880089277310",relAmt:"64.20",relDate:"2026-11-29",status:"确认故意退款",mark:"客户多次发起 chargeback"}
 ];
 const RCOLS=[
  {k:"date",t:"交易日期",w:150},
@@ -488,7 +488,7 @@ const RRENDER={
   kw:v=>esc(v).replace(/(debit)/i,'<span class="kw">$1</span>'),
   ramt:v=>`<span class="num neg">${fmt(Math.abs(v)).replace(/^/,"-")}</span>`,
   relamt:v=>`<span class="num pos">${esc(v)}</span>`,
-  rstatus:v=>v==="待复核"?badge("待复核","orange"):v==="误报"?badge("误报","gray"):badge(v,"red"),
+  rstatus:v=>v==="待复核"?badge("待复核","orange"):v==="非故意退款"?badge("非故意退款","gray"):badge(v,"red"),
   rops:(v,r)=>`<span class="oplink" data-ract="mark">复核</span><span class="oplink" data-ract="view">查看收款流水</span>`
 };
 const rstate={page:1,size:20,filtered:REFUNDS.slice()};
@@ -582,10 +582,10 @@ function openDrawer(i){
     row("商户名称",dv(r.mch))+row("商户 ID",`<span class="mono">${dv(r.mid)}</span>`)+row("业务线",dv(r.biz))+row("渠道",dv(r.ch))+row("币种",dv(r.ccy))+
     sec("当日发生额")+
     row("入款金额",r.in?`<span class="num pos">${esc(r.in)}</span>`:'<span class="dim">—</span>')+
-    row("出款金额",r.out?`<span class="num neg">${esc(r.out)}</span>`:'<span class="dim">—</span>')+
+    row("出款金额",r.out?`<span class="num neg">${r.out==="0.00"?"0.00":"-"+r.out}</span>`:'<span class="dim">—</span>')+
     row("发生额（净额）",r.net==null?'<span class="dim">—</span>':`<span class="num ${r.net<0?"neg":r.net>0?"pos":""}">${r.net>0?"+":""}${fmt(r.net)}</span>`)+
     row("流水笔数 / 系统笔数",r.cntCh==null?'<span class="dim">—</span>':`${r.cntCh} / ${r.cntSys}`)+
-    row("异常退款笔数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund} 笔</span>`:RENDER.refund(r.refund))+
+    row("异常退款条数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund} 条</span>`:RENDER.refund(r.refund))+
     sec("余额对账")+
     row("日初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
     row("日终余额（渠道）",amt(r.end))+
@@ -596,7 +596,7 @@ function openDrawer(i){
     row("任务状态",RENDER.task(r.task))+row("执行时间",dv(r.exec))+
     row("关联任务执行记录",`<span class="mono">${dv(r.logId)}</span>`)+
     row("备注（任务执行结果）",dv(r.remark))+
-    `<div style="margin-top:18px"><button class="btn primary" onclick="gotoFlow(${i})">跳转收付流水页</button></div>`;
+    `<div style="margin-top:18px;grid-column:1/-1"><button class="btn primary" onclick="gotoFlow(${i})">跳转收付流水页</button></div>`;
   $("drawer").classList.add("show");$("mask").classList.add("show");
 }
 function closeAll(){$("drawer").classList.remove("show");$("refModal").classList.remove("show");$("mask").classList.remove("show")}

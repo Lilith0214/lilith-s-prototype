@@ -246,11 +246,12 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
         <div class="fgrid">
           <div class="fitem"><label>发生日期</label><div class="daterange"><input type="date" id="f_dateFrom"><span class="arrow">→</span><input type="date" id="f_dateTo"></div></div>
           <div class="fitem"><label>渠道</label><select class="ctl" id="f_channel"><option value="">选择渠道</option><option>Airwallex</option><option>Payoneer</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
+          <div class="fitem"><label>业务线</label><select class="ctl" id="f_biz"><option value="">选择业务线</option><option>履约</option><option>广告</option><option>垫资</option><option>拒付</option></select></div>
           <div class="fitem"><label>商户ID</label><input class="ctl" id="f_mid" placeholder="输入商户ID"></div>
           <div class="fitem"><label>账户名称</label><input class="ctl" id="f_account" placeholder="输入账户名称"></div>
           <div class="fitem"><label>校验结果</label><select class="ctl" id="f_check"><option value="">选择校验结果</option><option>一致</option><option>不平</option><option>无法校验</option></select></div>
           <div class="fitem"><label>任务状态</label><select class="ctl" id="f_task"><option value="">选择任务状态</option><option>成功</option><option>部分成功</option><option>失败</option><option>未执行</option></select></div>
-          <div class="fbtns" style="grid-column:span 4">
+          <div class="fbtns" style="grid-column:span 3">
             <button class="btn primary" id="btnSearch">搜 索</button>
             <button class="btn" id="btnReset">重 置</button>
           </div>
@@ -369,11 +370,12 @@ function badge(t,c){return `<span class="tag ${c}">${esc(t)}</span>`}
 function applyFilters(){
   const dF=$("f_dateFrom").value,dT=$("f_dateTo").value,ch=$("f_channel").value,
     mid=$("f_mid").value.trim(),acct=$("f_account").value.trim().toLowerCase(),
-    ck=$("f_check").value,tk=$("f_task").value;
+    ck=$("f_check").value,tk=$("f_task").value,bz=$("f_biz").value;
   state.filtered=DATA.filter(r=>{
     if(dF&&r.date<dF)return false;
     if(dT&&r.date>dT)return false;
     if(ch&&r.ch!==ch)return false;
+    if(bz&&r.biz!==bz)return false;
     if(mid&&!r.mid.includes(mid))return false;
     if(acct&&!r.acct.toLowerCase().includes(acct))return false;
     if(ck&&r.check!==ck)return false;
@@ -449,7 +451,7 @@ function renderPages(pages){
   $("pages").querySelectorAll(".pg").forEach(b=>b.onclick=()=>{state.page=+b.dataset.p;render()});
 }
 /* events */
-["f_channel","f_check","f_task","f_dateFrom","f_dateTo"].forEach(id=>$(id).onchange=applyFilters);
+["f_channel","f_biz","f_check","f_task","f_dateFrom","f_dateTo"].forEach(id=>$(id).onchange=applyFilters);
 ["f_mid","f_account"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter")applyFilters});
 $("btnSearch").onclick=applyFilters;
 $("btnReset").onclick=()=>{document.querySelectorAll(".ctl,.daterange input").forEach(c=>c.value="");state.sortKey="date";state.sortDir=2;applyFilters();toast("已重置筛选条件")};

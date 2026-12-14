@@ -461,6 +461,14 @@ $("fsBtn").onclick=()=>{document.fullscreenElement?document.exitFullscreen():doc
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 buildHead();render();
+/* deep-link params from 流水监控日报: platform / account / dateFrom / dateTo */
+(function(){const qp=new URLSearchParams(location.search);let hit=false;
+  const setSel=(id,val)=>{if(!val)return;const sel=$(id);if(![...sel.options].some(o=>o.value===val)){const o=document.createElement("option");o.value=val;o.textContent=val;sel.appendChild(o)}sel.value=val;hit=true};
+  setSel("f_platform",qp.get("platform"));setSel("f_account",qp.get("account"));
+  if(qp.get("dateFrom")){$("f_dateFrom").value=qp.get("dateFrom");hit=true}
+  if(qp.get("dateTo")){$("f_dateTo").value=qp.get("dateTo");hit=true}
+  if(hit){applyFilters();toast("已按监控日报参数筛选：平台 · 账户号 · 发生日期")}})();
+
 /* demo deep-links: #expand / #drawer / #mark / #risk */
 const _h=location.hash;
 if(_h.includes("drawer"))openDrawer(0);

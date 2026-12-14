@@ -227,7 +227,7 @@ tbody tr:hover .ops{background:var(--hover)}
       <!-- filters -->
       <div class="card filters" style="margin-top:14px">
         <div class="fgrid">
-          <div class="fitem"><label>营业日</label><div class="daterange"><input type="date" id="f_dateFrom"><span class="arrow">→</span><input type="date" id="f_dateTo"></div></div>
+          <div class="fitem"><label>发生日期</label><div class="daterange"><input type="date" id="f_dateFrom"><span class="arrow">→</span><input type="date" id="f_dateTo"></div></div>
           <div class="fitem"><label>渠道</label><select class="ctl" id="f_channel"><option value="">选择渠道</option><option>Airwallex</option><option>Payoneer</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
           <div class="fitem"><label>商户ID</label><input class="ctl" id="f_mid" placeholder="输入商户ID"></div>
           <div class="fitem"><label>账户名称</label><input class="ctl" id="f_account" placeholder="输入账户名称"></div>
@@ -265,43 +265,45 @@ tbody tr:hover .ops{background:var(--hover)}
 <div class="toast" id="toast"></div>
 <script>
 const DATA=[
-{date:"2026-12-14",acct:"Worldfirst-Muxue B2C 1",acctId:"ACC-10086-01",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Worldfirst",ccy:"CNH",in:"12,480.00",out:"3,215.60",net:9264.40,cntCh:86,cntSys:86,open:"4,268,321.12",openEst:false,end:"4,277,585.52",calc:"4,277,585.52",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0031",remark:""},
-{date:"2026-12-14",acct:"Worldfirst-Besttech",acctId:"ACC-10086-02",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Worldfirst",ccy:"USD",in:"25,300.00",out:"18,940.25",net:6359.75,cntCh:142,cntSys:142,open:"1,112,754.99",openEst:false,end:"1,119,114.74",calc:"1,119,114.74",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0032",remark:""},
-{date:"2026-12-14",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"8,652.30",out:"1,200.00",net:7452.30,cntCh:45,cntSys:43,open:"230,115.40",openEst:false,end:"237,047.70",calc:"237,567.70",diff:520.00,check:"不平",miss:2,pull:"补拉成功 2 笔",task:"部分成功",exec:"2026-12-14 08:12",logId:"LOG-20261214-0033",remark:"对账发现 2 笔缺失流水，已自动补拉，待下次对账复核"},
-{date:"2026-12-14",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Airwallex",ccy:"EUR",in:"1,500.00",out:"640.50",net:859.50,cntCh:12,cntSys:12,open:"58,931.04",openEst:false,end:"59,790.54",calc:"59,790.54",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:03",logId:"LOG-20261214-0034",remark:""},
-{date:"2026-12-14",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",ch:"PayPal",ccy:"USD",in:"4,210.80",out:"980.00",net:3230.80,cntCh:38,cntSys:38,open:"52,301.20",openEst:true,end:"55,532.00",calc:"55,532.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:10",logId:"LOG-20261214-0035",remark:"期初余额由前一日期末回推"},
-{date:"2026-12-14",acct:"Payoneer-同名户",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:12",logId:"LOG-20261214-0036",remark:"当日无流水"},
-{date:"2026-12-14",acct:"Airwallex-垫资户",acctId:"ACC-10302-02",mch:"SNOW KING TECH CO.",mid:"10302",ch:"Airwallex",ccy:"USD",in:null,out:null,net:null,cntCh:null,cntSys:null,open:null,openEst:false,end:null,calc:null,diff:null,check:null,miss:null,pull:null,task:"未执行",exec:null,logId:"LOG-20261214-0037",remark:"拉流任务未执行，已触发飞书告警"},
-{date:"2026-12-14",acct:"Worldfirst-广告户",acctId:"ACC-10231-03",mch:"BESTADS LIMITED",mid:"10231",ch:"Worldfirst",ccy:"USD",in:"15,800.00",out:"22,310.45",net:-6510.45,cntCh:64,cntSys:64,open:"890,120.55",openEst:false,end:"883,610.10",calc:"883,610.10",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0038",remark:""},
-{date:"2026-12-13",acct:"Worldfirst-Muxue B2C 1",acctId:"ACC-10086-01",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Worldfirst",ccy:"CNH",in:"9,870.20",out:"4,105.00",net:5765.20,cntCh:77,cntSys:76,open:"4,262,555.92",openEst:false,end:"4,268,272.52",calc:"4,268,321.12",diff:48.60,check:"不平",miss:1,pull:"补拉失败",task:"失败",exec:"2026-12-13 08:06",logId:"LOG-20261213-0022",remark:"渠道接口超时，自动补拉失败，待人工处理"},
-{date:"2026-12-13",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"10,233.15",out:"3,105.00",net:7128.15,cntCh:51,cntSys:51,open:"220,987.25",openEst:false,end:"228,115.40",calc:"228,115.40",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:07",logId:"LOG-20261213-0023",remark:""},
-{date:"2026-12-13",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",ch:"Airwallex",ccy:"EUR",in:"2,340.00",out:"1,200.00",net:1140.00,cntCh:15,cntSys:15,open:"57,791.04",openEst:false,end:"58,931.04",calc:"58,931.04",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:04",logId:"LOG-20261213-0024",remark:""},
-{date:"2026-12-13",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",ch:"PayPal",ccy:"USD",in:"3,980.50",out:"1,250.00",net:2730.50,cntCh:30,cntSys:30,open:"49,570.70",openEst:true,end:"52,301.20",calc:"52,301.20",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:09",logId:"LOG-20261213-0025",remark:"期初余额由前一日期末回推"},
-{date:"2026-12-13",acct:"Slash-拉美户",acctId:"ACC-10455-01",mch:"LUNA MEDIA LLC",mid:"10455",ch:"Slash",ccy:"USD",in:"6,420.00",out:"2,150.00",net:4270.00,cntCh:22,cntSys:22,open:null,openEst:false,end:null,calc:null,diff:null,check:"无法校验",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:15",logId:"LOG-20261213-0026",remark:"渠道未开放余额接口，余额对账不可用"},
-{date:"2026-12-13",acct:"Payoneer-同名户",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:11",logId:"LOG-20261213-0027",remark:"当日无流水"}
+{date:"2026-12-14",acct:"Worldfirst-Muxue B2C 1",acctId:"ACC-10086-01",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"公司业务",ch:"Worldfirst",ccy:"CNH",in:"12,480.00",out:"3,215.60",net:9264.40,cntCh:86,cntSys:86,open:"4,268,321.12",openEst:false,end:"4,277,585.52",calc:"4,277,585.52",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0031",remark:""},
+{date:"2026-12-14",acct:"Worldfirst-Besttech",acctId:"ACC-10086-02",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"公司业务",ch:"Worldfirst",ccy:"USD",in:"25,300.00",out:"18,940.25",net:6359.75,cntCh:142,cntSys:142,open:"1,112,754.99",openEst:false,end:"1,119,114.74",calc:"1,119,114.74",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0032",remark:""},
+{date:"2026-12-14",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",biz:"公司业务",ch:"Payoneer",ccy:"USD",in:"8,652.30",out:"1,200.00",net:7452.30,cntCh:45,cntSys:43,open:"230,115.40",openEst:false,end:"237,047.70",calc:"237,567.70",diff:520.00,check:"不平",miss:2,pull:"补拉成功 2 笔",task:"部分成功",exec:"2026-12-14 08:12",logId:"LOG-20261214-0033",remark:"对账不平"},
+{date:"2026-12-14",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"公司业务",ch:"Airwallex",ccy:"EUR",in:"1,500.00",out:"640.50",net:859.50,cntCh:12,cntSys:12,open:"58,931.04",openEst:false,end:"59,790.54",calc:"59,790.54",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:03",logId:"LOG-20261214-0034",remark:""},
+{date:"2026-12-14",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",biz:"公司业务",ch:"PayPal",ccy:"USD",in:"4,210.80",out:"980.00",net:3230.80,cntCh:38,cntSys:38,open:"52,301.20",openEst:true,end:"55,532.00",calc:"55,532.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:10",logId:"LOG-20261214-0035",remark:"日初由前日回推"},
+{date:"2026-12-14",acct:"Payoneer-同名户",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",biz:"公司业务",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:12",logId:"LOG-20261214-0036",remark:"当日无流水"},
+{date:"2026-12-14",acct:"Airwallex-垫资户",acctId:"ACC-10302-02",mch:"SNOW KING TECH CO.",mid:"10302",biz:"垫资业务",ch:"Airwallex",ccy:"USD",in:null,out:null,net:null,cntCh:null,cntSys:null,open:null,openEst:false,end:null,calc:null,diff:null,check:null,miss:null,pull:null,task:"未执行",exec:null,logId:"LOG-20261214-0037",remark:"拉流未执行"},
+{date:"2026-12-14",acct:"Worldfirst-广告户",acctId:"ACC-10231-03",mch:"BESTADS LIMITED",mid:"10231",biz:"公司业务",ch:"Worldfirst",ccy:"USD",in:"15,800.00",out:"22,310.45",net:-6510.45,cntCh:64,cntSys:64,open:"890,120.55",openEst:false,end:"883,610.10",calc:"883,610.10",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-14 08:05",logId:"LOG-20261214-0038",remark:""},
+{date:"2026-12-13",acct:"Worldfirst-Muxue B2C 1",acctId:"ACC-10086-01",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"公司业务",ch:"Worldfirst",ccy:"CNH",in:"9,870.20",out:"4,105.00",net:5765.20,cntCh:77,cntSys:76,open:"4,262,555.92",openEst:false,end:"4,268,272.52",calc:"4,268,321.12",diff:48.60,check:"不平",miss:1,pull:"补拉失败",task:"失败",exec:"2026-12-13 08:06",logId:"LOG-20261213-0022",remark:"补拉失败"},
+{date:"2026-12-13",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",biz:"公司业务",ch:"Payoneer",ccy:"USD",in:"10,233.15",out:"3,105.00",net:7128.15,cntCh:51,cntSys:51,open:"220,987.25",openEst:false,end:"228,115.40",calc:"228,115.40",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:07",logId:"LOG-20261213-0023",remark:""},
+{date:"2026-12-13",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"公司业务",ch:"Airwallex",ccy:"EUR",in:"2,340.00",out:"1,200.00",net:1140.00,cntCh:15,cntSys:15,open:"57,791.04",openEst:false,end:"58,931.04",calc:"58,931.04",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:04",logId:"LOG-20261213-0024",remark:""},
+{date:"2026-12-13",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",biz:"公司业务",ch:"PayPal",ccy:"USD",in:"3,980.50",out:"1,250.00",net:2730.50,cntCh:30,cntSys:30,open:"49,570.70",openEst:true,end:"52,301.20",calc:"52,301.20",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:09",logId:"LOG-20261213-0025",remark:"日初由前日回推"},
+{date:"2026-12-13",acct:"Slash-拉美户",acctId:"ACC-10455-01",mch:"LUNA MEDIA LLC",mid:"10455",biz:"公司业务",ch:"Slash",ccy:"USD",in:"6,420.00",out:"2,150.00",net:4270.00,cntCh:22,cntSys:22,open:null,openEst:false,end:null,calc:null,diff:null,check:"无法校验",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:15",logId:"LOG-20261213-0026",remark:"渠道无余额接口"},
+{date:"2026-12-13",acct:"Payoneer-同名户",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",biz:"公司业务",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",miss:0,pull:"未触发",task:"成功",exec:"2026-12-13 08:11",logId:"LOG-20261213-0027",remark:"当日无流水"}
 ];
 const COLS=[
- {k:"date",t:"营业日",w:110,sort:true},
+ {k:"date",t:"发生日期",w:110,sort:true},
  {k:"acct",t:"账户名称",w:190,al:"l"},
- {k:"mch",t:"商户",w:180,al:"l",render:"mch"},
+ {k:"mch",t:"商户名称",w:170,al:"l"},
+ {k:"mid",t:"商户ID",w:90,render:"mid"},
+ {k:"biz",t:"业务线",w:90},
  {k:"ch",t:"渠道",w:100},
  {k:"ccy",t:"币种",w:64},
  {k:"in",t:"入款金额",w:110,al:"r",render:"inAmt"},
  {k:"out",t:"出款金额",w:110,al:"r",render:"outAmt"},
  {k:"net",t:"发生额",w:120,al:"r",sort:true,render:"netAmt"},
- {k:"cntCh",t:"渠道笔数",w:86,render:"cnt"},
+ {k:"cntCh",t:"流水笔数",w:86,render:"cnt"},
  {k:"cntSys",t:"系统笔数",w:86,render:"cnt"},
  {k:"cntDiff",t:"笔数差额",w:86,render:"cntDiff"},
- {k:"open",t:"期初余额",w:130,al:"r",render:"openBal"},
- {k:"end",t:"期末余额",w:130,al:"r",render:"endBal"},
- {k:"calc",t:"系统推算期末",w:130,al:"r",render:"calcBal"},
+ {k:"open",t:"日初余额",w:130,al:"r",render:"openBal"},
+ {k:"end",t:"日终余额",w:130,al:"r",render:"endBal"},
+ {k:"calc",t:"系统推算日终余额",w:150,al:"r",render:"calcBal"},
  {k:"diff",t:"余额差额",w:110,al:"r",sort:true,render:"diffAmt"},
  {k:"check",t:"校验结果",w:100,render:"check"},
  {k:"miss",t:"缺失笔数",w:86,render:"miss"},
  {k:"pull",t:"补拉结果",w:120,render:"pull"},
  {k:"task",t:"任务状态",w:100,render:"task"},
  {k:"exec",t:"执行时间",w:150,render:"exec"},
- {k:"remark",t:"备注",w:250,al:"l",render:"remark"}
+ {k:"remark",t:"备注",w:160,al:"l",render:"remark"}
 ];
 const state={page:1,size:20,sortKey:"date",sortDir:2,filtered:DATA.slice()};
 const $=id=>document.getElementById(id);
@@ -334,9 +336,9 @@ function sortFiltered(){
   state.filtered.sort((a,b)=>{const x=sortVal(a,k),y=sortVal(b,k);return (x>y?1:x<y?-1:0)*dir});
 }
 const RENDER={
-  mch:v=>null,
+  mid:v=>`<span class="mono">${esc(v)}</span>`,
   inAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
-  outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${esc(v)}</span>`,
+  outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${v==="0.00"?"0.00":"-"+v}</span>`,
   netAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num ${v<0?"neg":v>0?"pos":""}">${v>0?"+":""}${fmt(v)}</span>`,
   cnt:v=>v==null?'<span class="dim">—</span>':`<span class="num">${v}</span>`,
   cntDiff:(v,r)=>{if(r.cntCh==null||r.cntSys==null)return '<span class="dim">—</span>';const d=r.cntSys-r.cntCh;return d===0?'<span class="dim num">0</span>':`<span class="num red">${d>0?"+":""}${d}</span>`},
@@ -363,7 +365,6 @@ function buildHead(){
   });
 }
 function cellHtml(c,r){
-  if(c.render==="mch")return `<div class="mch"><span>${esc(r.mch)}</span><span class="id">ID ${esc(r.mid)}</span></div>`;
   if(c.render)return RENDER[c.render](r[c.k],r);
   const v=r[c.k];
   return v==null||v===""?'<span class="dim">—</span>':esc(v);
@@ -415,23 +416,23 @@ function openDrawer(i){
   const amt=v=>v==null?'<span class="dim">—</span>':`<span class="num">${fmt(v)}</span>`;
   $("dBody").innerHTML=
     sec("基础信息")+
-    row("营业日",dv(r.date))+row("账户名称",dv(r.acct))+row("账户 ID",`<span class="mono">${dv(r.acctId)}</span>`)+
-    row("商户",`${dv(r.mch)}（ID ${dv(r.mid)}）`)+row("渠道",dv(r.ch))+row("币种",dv(r.ccy))+
+    row("发生日期",dv(r.date))+row("账户名称",dv(r.acct))+row("账户 ID",`<span class="mono">${dv(r.acctId)}</span>`)+
+    row("商户名称",dv(r.mch))+row("商户 ID",`<span class="mono">${dv(r.mid)}</span>`)+row("业务线",dv(r.biz))+row("渠道",dv(r.ch))+row("币种",dv(r.ccy))+
     sec("当日发生额")+
     row("入款金额",r.in?`<span class="num pos">${esc(r.in)}</span>`:'<span class="dim">—</span>')+
     row("出款金额",r.out?`<span class="num neg">${esc(r.out)}</span>`:'<span class="dim">—</span>')+
     row("发生额（净额）",r.net==null?'<span class="dim">—</span>':`<span class="num ${r.net<0?"neg":r.net>0?"pos":""}">${r.net>0?"+":""}${fmt(r.net)}</span>`)+
-    row("渠道流水笔数 / 系统流水笔数",r.cntCh==null?'<span class="dim">—</span>':`${r.cntCh} / ${r.cntSys}`)+
+    row("流水笔数 / 系统笔数",r.cntCh==null?'<span class="dim">—</span>':`${r.cntCh} / ${r.cntSys}`)+
     sec("余额对账")+
-    row("期初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
-    row("期末余额（渠道）",amt(r.end))+
-    row("系统推算期末余额",amt(r.calc))+
+    row("日初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
+    row("日终余额（渠道）",amt(r.end))+
+    row("系统推算日终余额",amt(r.calc))+
     row("余额差额",r.diff==null?'<span class="dim">—</span>':r.diff===0?'<span class="dim num">0.00</span>':`<span class="num red">${r.diff>0?"+":""}${fmt(r.diff)}</span>`)+
     row("校验结果",RENDER.check(r.check))+row("缺失流水笔数",RENDER.miss(r.miss))+row("补拉结果",RENDER.pull(r.pull))+
     sec("任务信息")+
     row("任务状态",RENDER.task(r.task))+row("执行时间",dv(r.exec))+
     row("关联任务执行记录",`<span class="mono">${dv(r.logId)}</span>`)+
-    row("备注 / 失败原因",dv(r.remark))+
+    row("备注（任务执行结果）",dv(r.remark))+
     `<div style="margin-top:18px"><button class="btn primary" onclick="gotoFlow(${i})">跳转收付流水页</button></div>`;
   $("drawer").classList.add("show");$("mask").classList.add("show");
 }
@@ -440,9 +441,9 @@ $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 /* export */
 $("btnExport").onclick=()=>{
-  const HEAD=["营业日","账户名称","账户ID","商户名称","商户ID","渠道","币种","入款金额","出款金额","发生额","渠道流水笔数","系统流水笔数","笔数差额","期初余额","期末余额","系统推算期末余额","余额差额","校验结果","缺失流水笔数","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
+  const HEAD=["发生日期","账户名称","账户ID","商户名称","商户ID","业务线","渠道","币种","入款金额","出款金额","发生额","流水笔数","系统笔数","笔数差额","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","缺失流水笔数","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.acct,r.acctId,r.mch,r.mid,r.ch,r.ccy,r.in,r.out,r.net==null?"":r.net,r.cntCh,r.cntSys,(r.cntCh==null||r.cntSys==null)?"":r.cntSys-r.cntCh,r.open,r.end,r.calc,r.diff,r.check,r.miss,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
+  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.acct,r.acctId,r.mch,r.mid,r.biz,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.cntCh,r.cntSys,(r.cntCh==null||r.cntSys==null)?"":r.cntSys-r.cntCh,r.open,r.end,r.calc,r.diff,r.check,r.miss,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="flow_monitor_daily.csv";a.click();
   toast(`已导出 ${state.filtered.length} 条记录`);

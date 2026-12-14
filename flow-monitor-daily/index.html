@@ -247,8 +247,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
           <div class="fitem"><label>发生日期</label><div class="daterange"><input type="date" id="f_dateFrom"><span class="arrow">→</span><input type="date" id="f_dateTo"></div></div>
           <div class="fitem"><label>渠道</label><select class="ctl" id="f_channel"><option value="">选择渠道</option><option>Airwallex</option><option>Payoneer</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
           <div class="fitem"><label>业务线</label><select class="ctl" id="f_biz"><option value="">选择业务线</option><option>履约</option><option>广告</option><option>垫资</option><option>拒付</option></select></div>
-          <div class="fitem"><label>商户ID</label><input class="ctl" id="f_mid" placeholder="输入商户ID"></div>
-          <div class="fitem"><label>账户号</label><input class="ctl" id="f_account" placeholder="输入账户号"></div>
+                    <div class="fitem"><label>账户号</label><input class="ctl" id="f_account" placeholder="输入账户号"></div>
           <div class="fitem"><label>校验结果</label><select class="ctl" id="f_check"><option value="">选择校验结果</option><option>一致</option><option>不平</option><option>无法校验</option></select></div>
           <div class="fitem"><label>任务状态</label><select class="ctl" id="f_task"><option value="">选择任务状态</option><option>成功</option><option>部分成功</option><option>失败</option><option>未执行</option></select></div>
           <div class="fbtns" style="grid-column:span 3">
@@ -339,8 +338,6 @@ const DATA=[
 const COLS=[
  {k:"date",t:"发生日期",w:110,sort:true},
  {k:"acct",t:"账户号",w:190,al:"l"},
- {k:"mch",t:"商户名称",w:170,al:"l"},
- {k:"mid",t:"商户ID",w:90,render:"mid"},
  {k:"biz",t:"业务线",w:90},
  {k:"ch",t:"渠道",w:100},
  {k:"ccy",t:"币种",w:64},
@@ -366,14 +363,13 @@ const fmt=n=>n==null?"—":n.toLocaleString("en-US",{minimumFractionDigits:2,max
 function badge(t,c){return `<span class="tag ${c}">${esc(t)}</span>`}
 function applyFilters(){
   const dF=$("f_dateFrom").value,dT=$("f_dateTo").value,ch=$("f_channel").value,
-    mid=$("f_mid").value.trim(),acct=$("f_account").value.trim().toLowerCase(),
+    acct=$("f_account").value.trim().toLowerCase(),
     ck=$("f_check").value,tk=$("f_task").value,bz=$("f_biz").value;
   state.filtered=DATA.filter(r=>{
     if(dF&&r.date<dF)return false;
     if(dT&&r.date>dT)return false;
     if(ch&&r.ch!==ch)return false;
     if(bz&&r.biz!==bz)return false;
-    if(mid&&!r.mid.includes(mid))return false;
     if(acct&&!r.acct.toLowerCase().includes(acct))return false;
     if(ck&&r.check!==ck)return false;
     if(tk&&r.task!==tk)return false;
@@ -447,7 +443,7 @@ function renderPages(pages){
 }
 /* events */
 ["f_channel","f_biz","f_check","f_task","f_dateFrom","f_dateTo"].forEach(id=>$(id).onchange=applyFilters);
-["f_mid","f_account"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter")applyFilters});
+["f_account"].forEach(id=>$(id).onkeydown=e=>{if(e.key==="Enter")applyFilters});
 $("btnSearch").onclick=applyFilters;
 $("btnReset").onclick=()=>{document.querySelectorAll(".ctl,.daterange input").forEach(c=>c.value="");state.sortKey="date";state.sortDir=2;applyFilters();toast("已重置筛选条件")};
 $("pageSize").onchange=e=>{state.size=+e.target.value;state.page=1;render()};
@@ -460,9 +456,9 @@ $("body").onclick=e=>{
 };
 /* ===== 异常退款明细 Tab ===== */
 const REFUNDS=[
-{date:"2026-12-07 09:22:31",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",cust:"C-10086231",relTxn:"2026120219028073400880089338726",relAmt:"120.00",relDate:"2026-12-02",status:"待复核",mark:""},
-{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",cust:"C-10231774",relTxn:"2026120519028073400880089401155",relAmt:"85.50",relDate:"2026-12-05",status:"待复核",mark:""},
-{date:"2026-12-06 11:05:47",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",cust:"C-10086231",relTxn:"2026112919028073400880089277310",relAmt:"64.20",relDate:"2026-11-29",status:"确认故意退款",mark:"客户多次发起 chargeback"}
+{date:"2026-12-07 09:22:31",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"Muwanga juma",mid:"23571",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",cust:"C-10086231",relTxn:"2026120219028073400880089338726",relAmt:"120.00",relDate:"2026-12-02",status:"待复核",mark:""},
+{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"Vlad",mid:"23565",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",cust:"C-10231774",relTxn:"2026120519028073400880089401155",relAmt:"85.50",relDate:"2026-12-05",status:"待复核",mark:""},
+{date:"2026-12-06 11:05:47",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"akriselic@bestfulfill.com",mid:"23572",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",cust:"C-10086231",relTxn:"2026112919028073400880089277310",relAmt:"64.20",relDate:"2026-11-29",status:"确认故意退款",mark:"客户多次发起 chargeback"}
 ];
 const RCOLS=[
  {k:"date",t:"交易日期",w:150},
@@ -576,7 +572,7 @@ function openDrawer(i){
   $("dBody").innerHTML=
     sec("基础信息")+
     row("发生日期",dv(r.date))+row("账户号",dv(r.acct))+row("账户 ID",`<span class="mono">${dv(r.acctId)}</span>`)+
-    row("商户名称",dv(r.mch))+row("商户 ID",`<span class="mono">${dv(r.mid)}</span>`)+row("业务线",dv(r.biz))+row("渠道",dv(r.ch))+row("币种",dv(r.ccy))+
+    row("业务线",dv(r.biz))+row("渠道",dv(r.ch))+row("币种",dv(r.ccy))+
     sec("当日发生额")+
     row("入款金额",r.in?`<span class="num pos">${esc(r.in)}</span>`:'<span class="dim">—</span>')+
     row("出款金额",r.out?`<span class="num neg">${r.out==="0.00"?"0.00":"-"+r.out}</span>`:'<span class="dim">—</span>')+
@@ -601,9 +597,9 @@ $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 /* export */
 $("btnExport").onclick=()=>{
-  const HEAD=["发生日期","账户号","账户ID","商户名称","商户ID","业务线","渠道","币种","入款金额","出款金额","发生额","异常退款条数","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","缺失流水笔数","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
+  const HEAD=["发生日期","账户号","账户ID","业务线","渠道","币种","入款金额","出款金额","发生额","异常退款条数","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","缺失流水笔数","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.acct,r.acctId,r.mch,r.mid,r.biz,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.refund,r.open,r.end,r.calc,r.diff,r.check,r.miss,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
+  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.acct,r.acctId,r.biz,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.refund,r.open,r.end,r.calc,r.diff,r.check,r.miss,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="flow_monitor_daily.csv";a.click();
   toast(`已导出 ${state.filtered.length} 条记录`);

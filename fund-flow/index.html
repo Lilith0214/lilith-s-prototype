@@ -71,6 +71,7 @@ html[data-theme="dark"] .wm{opacity:.07;background-image:url("data:image/svg+xml
 .tabs{display:flex;gap:8px;padding:14px 2px 0}
 .tab{display:flex;align-items:center;gap:6px;background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-line);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 16px;font-size:14px;font-weight:600}
 .tab .dot{width:6px;height:6px;border-radius:50%;background:var(--primary)}
+.tab.off{background:var(--card);color:var(--sub);border-color:var(--line);font-weight:400;cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
 /* filters */
 .filters{padding:18px 20px 10px;margin-bottom:14px}
@@ -181,7 +182,10 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
   <div class="menu">
     <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>商户管理<span class="chev">▾</span></div>
     <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>交易管理<span class="chev">▴</span></div>
-    <div class="msub"><div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>交易详情</div></div>
+    <div class="msub">
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>交易详情</div>
+      <div class="mi" onclick="location.href='../flow-monitor-daily/'"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>流水监控日报</div>
+    </div>
     <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>业务入账<span class="chev">▴</span></div>
     <div class="msub">
       <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>在线充值</div>
@@ -199,7 +203,11 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     <div class="mi open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>汇率管理<span class="chev">▴</span></div>
     <div class="msub">
       <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>银联汇率</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>汇率浮动配置</div>
+      <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6"/></svg>澜舟仁业务汇率</div>
     </div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M7 8h8a3 3 0 010 6H7h8a3 3 0 010 6H7"/></svg>履约汇率<span class="chev">▾</span></div>
+    <div class="mi"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>信用卡管理<span class="chev">▾</span></div>
   </div>
   <!-- main -->
   <div class="main">
@@ -214,7 +222,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
       <div class="avatar"></div>
     </div>
     <div class="content">
-      <div class="tabs"><div class="tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>收付流水</div></div>
+      <div class="tabs"><div class="tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>收付流水</div><div class="tab off" onclick="location.href='../flow-monitor-daily/'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>流水监控日报</div></div>
       <!-- filters -->
       <div class="card filters" id="filters" style="margin-top:14px">
         <div class="fgrid">

@@ -133,6 +133,19 @@ thead .ops{background:var(--head-bg)}
 tbody tr:hover .ops{background:var(--hover)}
 .oplink{color:var(--primary);cursor:pointer;font-size:13px;display:block;line-height:1.9}
 .oplink:hover{text-decoration:underline}
+.vtabs{display:flex;gap:26px;padding:12px 2px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
+.vtab{background:none;border:none;font-size:14px;color:var(--sub);padding:8px 2px;cursor:pointer;border-bottom:2px solid transparent;font-weight:600;font-family:inherit}
+.vtab:hover{color:var(--text)}
+.vtab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.vbadge{display:inline-block;min-width:18px;padding:0 5px;height:18px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;margin-left:6px;text-align:center;font-weight:600}
+.kw{background:var(--red-bg);color:var(--red);padding:1px 4px;border-radius:4px;font-weight:600}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.96);width:420px;max-width:92vw;background:var(--card);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.2);z-index:62;opacity:0;pointer-events:none;transition:.18s}
+.modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.mhead{padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;display:flex}
+.mhead .dclose{margin-left:auto}
+.mbody{padding:18px 20px}
+.mfoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
 /* pagination */
 .pager{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
 .pager .total{color:var(--sub);font-size:13px}
@@ -224,8 +237,12 @@ tbody tr:hover .ops{background:var(--hover)}
         <div class="tab off" onclick="location.href='../fund-flow/'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>收付流水<span class="x">✕</span></div>
         <div class="tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>流水监控日报<span class="x">✕</span></div>
       </div>
+      <div class="vtabs">
+        <button type="button" class="vtab active" data-view="daily">监控日报</button>
+        <button type="button" class="vtab" data-view="refund">异常退款明细<span class="vbadge" id="refBadge">2</span></button>
+      </div>
       <!-- filters -->
-      <div class="card filters" style="margin-top:14px">
+      <div class="card filters daily-view" style="margin-top:0">
         <div class="fgrid">
           <div class="fitem"><label>发生日期</label><div class="daterange"><input type="date" id="f_dateFrom"><span class="arrow">→</span><input type="date" id="f_dateTo"></div></div>
           <div class="fitem"><label>渠道</label><select class="ctl" id="f_channel"><option value="">选择渠道</option><option>Airwallex</option><option>Payoneer</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
@@ -240,7 +257,7 @@ tbody tr:hover .ops{background:var(--hover)}
         </div>
       </div>
       <!-- table -->
-      <div class="card tablecard">
+      <div class="card tablecard daily-view">
         <div class="tbar">
           <button class="btn export" id="btnExport"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>导出数据</button>
         </div>
@@ -253,8 +270,46 @@ tbody tr:hover .ops{background:var(--hover)}
           <div class="pages" id="pages"></div>
         </div>
       </div>
+      <!-- refund detail view -->
+<div class="card filters refund-view" style="display:none;margin-top:0" id="refundFilters">
+  <div class="fgrid">
+    <div class="fitem"><label>交易日期</label><div class="daterange"><input type="date" id="r_dateFrom"><span class="arrow">→</span><input type="date" id="r_dateTo"></div></div>
+    <div class="fitem"><label>渠道</label><select class="ctl" id="r_channel"><option value="">选择渠道</option><option>Payoneer</option><option>Airwallex</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
+    <div class="fitem"><label>账户名称</label><input class="ctl" id="r_acct" placeholder="输入账户名称"></div>
+    <div class="fitem"><label>复核状态</label><select class="ctl" id="r_status"><option value="">选择复核状态</option><option>待复核</option><option>误报</option><option>确认恶意扣款</option></select></div>
+    <div class="fbtns">
+      <button class="btn primary" id="rBtnSearch">搜 索</button>
+      <button class="btn" id="rBtnReset">重 置</button>
     </div>
   </div>
+</div>
+<div class="card tablecard refund-view" style="display:none">
+  <div class="tbar">
+    <button class="btn export" id="rBtnExport"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>导出数据</button>
+  </div>
+  <div class="tblwrap">
+    <table><thead><tr id="rheadRow"></tr></thead><tbody id="rbody"></tbody></table>
+  </div>
+  <div class="pager">
+    <span class="total" id="rTotalTxt">共 0 条记录</span>
+    <select class="psize" id="rPageSize"><option value="20">20条/页</option><option value="50">50条/页</option></select>
+    <div class="pages" id="rPages"></div>
+  </div>
+</div>
+    </div>
+  </div>
+</div>
+<!-- refund mark modal -->
+<div class="modal" id="refModal">
+  <div class="mhead">异常退款复核<button class="dclose" id="rmClose">✕</button></div>
+  <div class="mbody">
+    <div style="color:var(--sub);font-size:13px;margin-bottom:12px">交易信息：<span class="mono" id="rmTxn"></span></div>
+    <div style="font-size:13px;margin-bottom:6px">复核结论</div>
+    <select class="ctl" id="rmType" style="margin-bottom:12px"><option value="误报">误报</option><option value="确认恶意扣款">确认恶意扣款</option></select>
+    <div style="font-size:13px;margin-bottom:6px">说明</div>
+    <textarea class="ctl" id="rmText" placeholder="选填；客户维度正式记录见 prd 2.29.8"></textarea>
+  </div>
+  <div class="mfoot"><button class="btn" id="rmCancel">取 消</button><button class="btn primary" id="rmOk">确 定</button></div>
 </div>
 <!-- drawer -->
 <div class="mask" id="mask"></div>
@@ -337,7 +392,7 @@ function sortFiltered(){
   state.filtered.sort((a,b)=>{const x=sortVal(a,k),y=sortVal(b,k);return (x>y?1:x<y?-1:0)*dir});
 }
 const RENDER={
-  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常退款流水">${v} 笔</span>`,
+  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常退款明细（页内 Tab）">${v} 笔</span>`,
   mid:v=>`<span class="mono">${esc(v)}</span>`,
   inAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
   outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${v==="0.00"?"0.00":"-"+v}</span>`,
@@ -406,10 +461,110 @@ $("body").onclick=e=>{
   if(e.target.dataset.act==="refund"){refundJump(i);return}
   openDrawer(i);
 };
+/* ===== 异常退款明细 Tab ===== */
+const REFUNDS=[
+{date:"2026-12-14 09:22:31",ch:"Payoneer",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",cust:"C-10086231",relTxn:"2026120219028073400880089338726",relAmt:"120.00",relDate:"2026-12-02",status:"待复核",mark:""},
+{date:"2026-12-14 06:40:12",ch:"Payoneer",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",cust:"C-10231774",relTxn:"2026120519028073400880089401155",relAmt:"85.50",relDate:"2026-12-05",status:"待复核",mark:""},
+{date:"2026-12-13 11:05:47",ch:"Payoneer",acct:"Payoneer-电商户",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",cust:"C-10086231",relTxn:"2026112919028073400880089277310",relAmt:"64.20",relDate:"2026-11-29",status:"确认恶意扣款",mark:"客户多次发起 chargeback"}
+];
+const RCOLS=[
+ {k:"date",t:"交易日期",w:150},
+ {k:"ch",t:"渠道",w:100},
+ {k:"acct",t:"账户名称",w:170,al:"l"},
+ {k:"mch",t:"商户名称",w:170,al:"l"},
+ {k:"mid",t:"商户ID",w:90,render:"mono"},
+ {k:"txn",t:"交易信息",w:300,al:"l",render:"kw"},
+ {k:"amt",t:"金额",w:110,al:"r",render:"ramt"},
+ {k:"ccy",t:"币种",w:64},
+ {k:"cust",t:"客户ID",w:110,render:"mono"},
+ {k:"relTxn",t:"关联收款流水号",w:230,al:"l",render:"mono"},
+ {k:"relAmt",t:"关联收款金额",w:120,al:"r",render:"relamt"},
+ {k:"relDate",t:"关联收款日期",w:110},
+ {k:"status",t:"复核状态",w:120,render:"rstatus"},
+ {k:"ops",t:"操作",w:160,render:"rops"}
+];
+const RRENDER={
+  mono:v=>`<span class="mono">${esc(v)}</span>`,
+  kw:v=>esc(v).replace(/(debit)/i,'<span class="kw">$1</span>'),
+  ramt:v=>`<span class="num neg">${fmt(Math.abs(v)).replace(/^/,"-")}</span>`,
+  relamt:v=>`<span class="num pos">${esc(v)}</span>`,
+  rstatus:v=>v==="待复核"?badge("待复核","orange"):v==="误报"?badge("误报","gray"):badge(v,"red"),
+  rops:(v,r)=>`<span class="oplink" data-ract="mark">复核</span><span class="oplink" data-ract="view">查看收款流水</span>`
+};
+const rstate={page:1,size:20,filtered:REFUNDS.slice()};
+function applyRefundFilters(){
+  const dF=$("r_dateFrom").value,dT=$("r_dateTo").value,ch=$("r_channel").value,
+    acct=$("r_acct").value.trim().toLowerCase(),st=$("r_status").value;
+  rstate.filtered=REFUNDS.filter(r=>{
+    if(dF&&r.date.slice(0,10)<dF)return false;
+    if(dT&&r.date.slice(0,10)>dT)return false;
+    if(ch&&r.ch!==ch)return false;
+    if(acct&&!r.acct.toLowerCase().includes(acct))return false;
+    if(st&&r.status!==st)return false;
+    return true;
+  });
+  rstate.page=1;rrender();
+}
+function rrender(){
+  const total=rstate.filtered.length,pages=Math.max(1,Math.ceil(total/rstate.size));
+  if(rstate.page>pages)rstate.page=pages;
+  const start=(rstate.page-1)*rstate.size,rows=rstate.filtered.slice(start,start+rstate.size);
+  $("rheadRow").innerHTML=RCOLS.map(c=>`<th style="min-width:${c.w}px" class="${c.al||""} ${c.k==="ops"?"ops":""}">${esc(c.t)}</th>`).join("");
+  $("rbody").innerHTML=rows.map(r=>{
+    const idx=REFUNDS.indexOf(r);
+    return `<tr data-ri="${idx}">`+RCOLS.map(c=>{
+      const cls=(c.al||"")+(c.k==="ops"?" ops":"");
+      if(c.render)return `<td class="${cls}">${RRENDER[c.render](r[c.k],r)}</td>`;
+      return `<td class="${cls}">${esc(r[c.k])}</td>`;
+    }).join("")+"</tr>";
+  }).join("")||`<tr><td colspan="${RCOLS.length}" style="padding:40px;color:var(--faint)">暂无匹配的异常退款流水</td></tr>`;
+  $("rTotalTxt").textContent=`共 ${total} 条记录`;
+  let html="";const p=rstate.page;
+  const btn=(label,target,dis,on)=>`<button class="pg ${on?"on":""}" ${dis?"disabled":""} data-rp="${target}">${label}</button>`;
+  html+=btn("‹",Math.max(1,p-1),p===1);
+  for(let i=1;i<=pages;i++)html+=btn(i,i,false,i===p);
+  html+=btn("›",Math.min(pages,p+1),p===pages);
+  $("rPages").innerHTML=html;
+  $("rPages").querySelectorAll(".pg").forEach(b=>b.onclick=()=>{rstate.page=+b.dataset.rp;rrender()});
+  $("refBadge").textContent=REFUNDS.filter(r=>r.status==="待复核").length;
+  $("refBadge").style.display=+ $("refBadge").textContent?"":"none";
+}
+function switchView(v){
+  document.querySelectorAll(".vtab").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+  document.querySelectorAll(".daily-view").forEach(el=>el.style.display=v==="daily"?"":"none");
+  document.querySelectorAll(".refund-view").forEach(el=>el.style.display=v==="refund"?"":"none");
+}
+document.querySelectorAll(".vtab").forEach(b=>b.onclick=()=>switchView(b.dataset.view));
 function refundJump(i){
   const r=DATA[i];
-  location.href="../fund-flow/?risk="+encodeURIComponent("疑似异常退款")+"&account="+encodeURIComponent(r.acctId)+"&date="+r.date;
+  switchView("refund");
+  $("r_acct").value=r.acct;$("r_dateFrom").value=r.date;$("r_dateTo").value=r.date;
+  applyRefundFilters();
+  toast(`已筛选 ${r.acct} · ${r.date} 的异常退款明细`);
 }
+let refIdx=null;
+function openRefMark(i){refIdx=i;$("rmTxn").textContent=REFUNDS[i].txn;$("rmType").value=REFUNDS[i].status==="待复核"?"":REFUNDS[i].status;$("rmText").value=REFUNDS[i].mark||"";$("refModal").classList.add("show");$("mask").classList.add("show")}
+$("rmClose").onclick=closeAll;$("rmCancel").onclick=closeAll;
+$("rmOk").onclick=()=>{if(refIdx!=null){REFUNDS[refIdx].status=$("rmType").value;REFUNDS[refIdx].mark=$("rmText").value}closeAll();rrender();toast(`复核状态已更新为「${$("rmType").value}」；客户维度正式记录见 prd 2.29.8`)};
+["r_channel","r_status","r_dateFrom","r_dateTo"].forEach(id=>$(id).onchange=applyRefundFilters);
+$("r_acct").onkeydown=e=>{if(e.key==="Enter")applyRefundFilters()};
+$("rBtnSearch").onclick=applyRefundFilters;
+$("rBtnReset").onclick=()=>{document.querySelectorAll("#refundFilters .ctl,#refundFilters .daterange input").forEach(c=>c.value="");applyRefundFilters();toast("已重置筛选条件")};
+$("rPageSize").onchange=e=>{rstate.size=+e.target.value;rstate.page=1;rrender()};
+$("rbody").onclick=e=>{
+  const tr=e.target.closest("tr[data-ri]");if(!tr)return;
+  const act=e.target.dataset.ract,i=+tr.dataset.ri;
+  if(act==="mark"){openRefMark(i);return}
+  if(act==="view"){const r=REFUNDS[i];location.href="../fund-flow/?txn="+encodeURIComponent(r.relTxn)+"&account="+encodeURIComponent(r.acctId);return}
+};
+$("rBtnExport").onclick=()=>{
+  const HEAD=["交易日期","渠道","账户名称","账户ID","商户名称","商户ID","交易信息","金额","币种","客户ID","关联收款流水号","关联收款金额","关联收款日期","复核状态","复核说明"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const csv="\uFEFF"+[HEAD.join(",")].concat(rstate.filtered.map(r=>[r.date,r.ch,r.acct,r.acctId,r.mch,r.mid,r.txn,r.amt,r.ccy,r.cust,r.relTxn,r.relAmt,r.relDate,r.status,r.mark].map(q).join(","))).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download="abnormal_refund_detail.csv";a.click();toast(`已导出 ${rstate.filtered.length} 条异常退款明细`);
+};
+rrender();
 function gotoFlow(i){
   const r=DATA[i];
   location.href="../fund-flow/?account="+encodeURIComponent(r.acctId)+"&mid="+encodeURIComponent(r.mid)+"&date="+r.date+"&ccy="+encodeURIComponent(r.ccy);
@@ -430,7 +585,7 @@ function openDrawer(i){
     row("出款金额",r.out?`<span class="num neg">${esc(r.out)}</span>`:'<span class="dim">—</span>')+
     row("发生额（净额）",r.net==null?'<span class="dim">—</span>':`<span class="num ${r.net<0?"neg":r.net>0?"pos":""}">${r.net>0?"+":""}${fmt(r.net)}</span>`)+
     row("流水笔数 / 系统笔数",r.cntCh==null?'<span class="dim">—</span>':`${r.cntCh} / ${r.cntSys}`)+
-    row("异常退款笔数",RENDER.refund(r.refund))+
+    row("异常退款笔数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund} 笔</span>`:RENDER.refund(r.refund))+
     sec("余额对账")+
     row("日初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
     row("日终余额（渠道）",amt(r.end))+
@@ -444,7 +599,7 @@ function openDrawer(i){
     `<div style="margin-top:18px"><button class="btn primary" onclick="gotoFlow(${i})">跳转收付流水页</button></div>`;
   $("drawer").classList.add("show");$("mask").classList.add("show");
 }
-function closeAll(){$("drawer").classList.remove("show");$("mask").classList.remove("show")}
+function closeAll(){$("drawer").classList.remove("show");$("refModal").classList.remove("show");$("mask").classList.remove("show")}
 $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 /* export */
@@ -463,6 +618,7 @@ function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show")
 buildHead();render();
 /* demo deep-link: #drawer */
 if(location.hash.includes("drawer"))openDrawer(0);
+if(location.hash.includes("refund"))switchView("refund");
 </script>
 </body>
 </html>

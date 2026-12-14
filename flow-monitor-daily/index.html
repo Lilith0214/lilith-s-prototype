@@ -392,7 +392,7 @@ function sortFiltered(){
   state.filtered.sort((a,b)=>{const x=sortVal(a,k),y=sortVal(b,k);return (x>y?1:x<y?-1:0)*dir});
 }
 const RENDER={
-  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常退款明细（页内 Tab）">${v} 条</span>`,
+  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常退款明细（页内 Tab）">${v}</span>`,
   mid:v=>`<span class="mono">${esc(v)}</span>`,
   inAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
   outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${v==="0.00"?"0.00":"-"+v}</span>`,
@@ -585,7 +585,7 @@ function openDrawer(i){
     row("出款金额",r.out?`<span class="num neg">${r.out==="0.00"?"0.00":"-"+r.out}</span>`:'<span class="dim">—</span>')+
     row("发生额（净额）",r.net==null?'<span class="dim">—</span>':`<span class="num ${r.net<0?"neg":r.net>0?"pos":""}">${r.net>0?"+":""}${fmt(r.net)}</span>`)+
     row("流水笔数 / 系统笔数",r.cntCh==null?'<span class="dim">—</span>':`${r.cntCh} / ${r.cntSys}`)+
-    row("异常退款条数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund} 条</span>`:RENDER.refund(r.refund))+
+    row("异常退款条数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund}</span>`:RENDER.refund(r.refund))+
     sec("余额对账")+
     row("日初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
     row("日终余额（渠道）",amt(r.end))+

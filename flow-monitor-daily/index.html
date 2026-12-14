@@ -248,7 +248,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
           <div class="fitem"><label>渠道</label><select class="ctl" id="f_channel"><option value="">选择渠道</option><option>Airwallex</option><option>Payoneer</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
           <div class="fitem"><label>业务线</label><select class="ctl" id="f_biz"><option value="">选择业务线</option><option>履约</option><option>广告</option><option>垫资</option><option>拒付</option></select></div>
           <div class="fitem"><label>商户ID</label><input class="ctl" id="f_mid" placeholder="输入商户ID"></div>
-          <div class="fitem"><label>账户名称</label><input class="ctl" id="f_account" placeholder="输入账户名称"></div>
+          <div class="fitem"><label>账户号</label><input class="ctl" id="f_account" placeholder="输入账户号"></div>
           <div class="fitem"><label>校验结果</label><select class="ctl" id="f_check"><option value="">选择校验结果</option><option>一致</option><option>不平</option><option>无法校验</option></select></div>
           <div class="fitem"><label>任务状态</label><select class="ctl" id="f_task"><option value="">选择任务状态</option><option>成功</option><option>部分成功</option><option>失败</option><option>未执行</option></select></div>
           <div class="fbtns" style="grid-column:span 3">
@@ -276,7 +276,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
   <div class="fgrid">
     <div class="fitem"><label>交易日期</label><div class="daterange"><input type="date" id="r_dateFrom"><span class="arrow">→</span><input type="date" id="r_dateTo"></div></div>
     <div class="fitem"><label>渠道</label><select class="ctl" id="r_channel"><option value="">选择渠道</option><option>Payoneer</option><option>Airwallex</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
-    <div class="fitem"><label>账户名称</label><input class="ctl" id="r_acct" placeholder="输入账户名称"></div>
+    <div class="fitem"><label>账户号</label><input class="ctl" id="r_acct" placeholder="输入账户号"></div>
     <div class="fitem"><label>复核状态</label><select class="ctl" id="r_status"><option value="">选择复核状态</option><option>待复核</option><option>确认故意退款</option><option>非故意退款</option></select></div>
     <div class="fbtns">
       <button class="btn primary" id="rBtnSearch">搜 索</button>
@@ -338,7 +338,7 @@ const DATA=[
 ];
 const COLS=[
  {k:"date",t:"发生日期",w:110,sort:true},
- {k:"acct",t:"账户名称",w:190,al:"l"},
+ {k:"acct",t:"账户号",w:190,al:"l"},
  {k:"mch",t:"商户名称",w:170,al:"l"},
  {k:"mid",t:"商户ID",w:90,render:"mid"},
  {k:"biz",t:"业务线",w:90},
@@ -348,9 +348,6 @@ const COLS=[
  {k:"out",t:"出款金额",w:110,al:"r",render:"outAmt"},
  {k:"net",t:"发生额",w:120,al:"r",sort:true,render:"netAmt"},
  {k:"refund",t:"异常退款条数",w:110,render:"refund"},
- {k:"cntCh",t:"流水笔数",w:86,render:"cnt"},
- {k:"cntSys",t:"系统笔数",w:86,render:"cnt"},
- {k:"cntDiff",t:"笔数差额",w:86,render:"cntDiff"},
  {k:"open",t:"日初余额",w:130,al:"r",render:"openBal"},
  {k:"end",t:"日终余额",w:130,al:"r",render:"endBal"},
  {k:"calc",t:"系统推算日终余额",w:150,al:"r",render:"calcBal"},
@@ -399,8 +396,6 @@ const RENDER={
   inAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
   outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${v==="0.00"?"0.00":"-"+v}</span>`,
   netAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num ${v<0?"neg":v>0?"pos":""}">${v>0?"+":""}${fmt(v)}</span>`,
-  cnt:v=>v==null?'<span class="dim">—</span>':`<span class="num">${v}</span>`,
-  cntDiff:(v,r)=>{if(r.cntCh==null||r.cntSys==null)return '<span class="dim">—</span>';const d=r.cntSys-r.cntCh;return d===0?'<span class="dim num">0</span>':`<span class="num red">${d>0?"+":""}${d}</span>`},
   openBal:(v,r)=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>${r.openEst?'<span class="tagmini">推算</span>':""}`,
   endBal:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
   calcBal:v=>v==null?'<span class="dim">—</span>':`<span class="num">${esc(v)}</span>`,
@@ -472,7 +467,7 @@ const REFUNDS=[
 const RCOLS=[
  {k:"date",t:"交易日期",w:150},
  {k:"ch",t:"渠道",w:100},
- {k:"acct",t:"账户名称",w:170,al:"l"},
+ {k:"acct",t:"账户号",w:170,al:"l"},
  {k:"mch",t:"商户名称",w:170,al:"l"},
  {k:"mid",t:"商户ID",w:90,render:"mono"},
  {k:"txn",t:"交易信息",w:300,al:"l",render:"kw"},
@@ -560,7 +555,7 @@ $("rbody").onclick=e=>{
   if(act==="view"){const r=REFUNDS[i];location.href="../fund-flow/?txn="+encodeURIComponent(r.relTxn)+"&account="+encodeURIComponent(r.acctId);return}
 };
 $("rBtnExport").onclick=()=>{
-  const HEAD=["交易日期","渠道","账户名称","账户ID","商户名称","商户ID","交易信息","金额","币种","客户ID","关联收款流水号","关联收款金额","关联收款日期","复核状态","复核说明"];
+  const HEAD=["交易日期","渠道","账户号","账户ID","商户名称","商户ID","交易信息","金额","币种","客户ID","关联收款流水号","关联收款金额","关联收款日期","复核状态","复核说明"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
   const csv="\uFEFF"+[HEAD.join(",")].concat(rstate.filtered.map(r=>[r.date,r.ch,r.acct,r.acctId,r.mch,r.mid,r.txn,r.amt,r.ccy,r.cust,r.relTxn,r.relAmt,r.relDate,r.status,r.mark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
@@ -580,7 +575,7 @@ function openDrawer(i){
   const amt=v=>v==null?'<span class="dim">—</span>':`<span class="num">${fmt(v)}</span>`;
   $("dBody").innerHTML=
     sec("基础信息")+
-    row("发生日期",dv(r.date))+row("账户名称",dv(r.acct))+row("账户 ID",`<span class="mono">${dv(r.acctId)}</span>`)+
+    row("发生日期",dv(r.date))+row("账户号",dv(r.acct))+row("账户 ID",`<span class="mono">${dv(r.acctId)}</span>`)+
     row("商户名称",dv(r.mch))+row("商户 ID",`<span class="mono">${dv(r.mid)}</span>`)+row("业务线",dv(r.biz))+row("渠道",dv(r.ch))+row("币种",dv(r.ccy))+
     sec("当日发生额")+
     row("入款金额",r.in?`<span class="num pos">${esc(r.in)}</span>`:'<span class="dim">—</span>')+
@@ -606,9 +601,9 @@ $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 /* export */
 $("btnExport").onclick=()=>{
-  const HEAD=["发生日期","账户名称","账户ID","商户名称","商户ID","业务线","渠道","币种","入款金额","出款金额","发生额","异常退款笔数","流水笔数","系统笔数","笔数差额","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","缺失流水笔数","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
+  const HEAD=["发生日期","账户号","账户ID","商户名称","商户ID","业务线","渠道","币种","入款金额","出款金额","发生额","异常退款条数","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","缺失流水笔数","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.acct,r.acctId,r.mch,r.mid,r.biz,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.refund,r.cntCh,r.cntSys,(r.cntCh==null||r.cntSys==null)?"":r.cntSys-r.cntCh,r.open,r.end,r.calc,r.diff,r.check,r.miss,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
+  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.acct,r.acctId,r.mch,r.mid,r.biz,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.refund,r.open,r.end,r.calc,r.diff,r.check,r.miss,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="flow_monitor_daily.csv";a.click();
   toast(`已导出 ${state.filtered.length} 条记录`);

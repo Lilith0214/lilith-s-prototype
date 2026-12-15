@@ -14,19 +14,6 @@ const customers = [
   {id:'17021',name:'北辰拒付账户',lines:['拒付']}
 ];
 const bizLines = ['广告','履约','拒付'];
-// 北京时间近 3 个自然日、该商户已认领成功的记录。同金额在渲染时按当前流水计算。
-const claimHistory = {
-  '14229': [
-    {time:'10-19 16:02',currency:'USD',amount:320,biz:'广告',person:'周宁'},
-    {time:'10-19 09:18',currency:'USD',amount:1500,biz:'广告',person:'林晓'},
-    {time:'10-18 14:40',currency:'USD',amount:320,biz:'代发',person:'陈可'},
-    {time:'10-18 11:05',currency:'EUR',amount:800,biz:'广告',person:'周宁'},
-    {time:'10-17 18:22',currency:'USD',amount:960,biz:'广告',person:'周宁'}
-  ],
-  '15301': [
-    {time:'10-19 15:10',currency:'EUR',amount:420,biz:'广告',person:'林晓'}
-  ]
-};
 const digestRows = [
   {person:'周宁',count:6,amounts:['USD 4,280.00'],last:'最近 16:02 · 星辰出海 · 广告'},
   {person:'陈可',count:2,amounts:['USD 1,640.00','EUR 800.00'],last:'最近 14:40 · 星辰出海 · 代发'},
@@ -46,7 +33,7 @@ const boardClaims = [
   {person:'林晓',channel:'Airwallex',id:'b22e5510-08aa-4f13-9d70-66c120001302',time:'2026-10-20 13:02:19',merchantId:'15301',currency:'EUR',amount:500},
   {person:'林晓',channel:'Airwallex',id:'c33f6621-19bb-4a80-8e11-77d130000940',time:'2026-10-20 09:40:52',merchantId:'14229',currency:'EUR',amount:320}
 ];
-let scene='messages', historyOpen={}, config={adEnabled:true,fulfillEnabled:true,count:3,first:'09:00',interval:180,byStore:true,byMerchant:true,byFrequent:true,frequentMin:3};
+let scene='messages', config={adEnabled:true,fulfillEnabled:true,count:3,first:'09:00',interval:180,byStore:true,byMerchant:true,byFrequent:true,frequentMin:3};
 let activeReceipt=null, useRecommend=true, attachments=[], pendingClaim=null, toastTimer;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -70,7 +57,6 @@ function card(r) {
   return `<article class="message"><div class="bot-avatar">F</div><div class="message-content"><div class="sender">Fund 资金助手 <span>应用</span></div>
   <div class="message-card"><div class="card-head"><span>收款流水待认领推荐</span><span class="tag ${inactive?'done':''}">${state}</span></div><div class="card-body">
   <dl class="card-fields"><dt>渠道</dt><dd>${r.channel}</dd><dt>交易号</dt><dd class="transaction">${r.id}</dd><dt>交易时间</dt><dd>${r.time}</dd><dt>金额</dt><dd class="amount">${r.currency} ${money(r.amount)}</dd><dt>付款人</dt><dd>${r.payer}</dd><dt>推荐商户</dt><dd>${r.merchant}（${r.merchantId}）</dd><dt>推荐业务线</dt><dd>${r.biz}</dd><dt>可信度</dt><dd>${r.confidence}</dd><dt>简要原因</dt><dd>${r.reason}</dd></dl>
-  ${historyBlock(r)}
   ${r.status==='已认领'?`<div class="result success"><b>认领成功</b><br>商户：${esc(r.claimedCustomer.name)}（${r.claimedCustomer.id}）<br>子业务：${r.claimedBiz} · 金额：${r.currency} ${money(r.amount)}<br>Fund 已完成充值，后续不再提醒。</div>`:r.returned?`<div class="result">已退回，Fund 流水保持待认领，停止该笔提醒。<br>退回原因：${esc(r.returnReason||'未填写')}</div>`:r.stop?'<div class="result">已停止该笔后续提醒，仍可推荐转账审核单或退回。</div>':''}
   <p class="card-note">系统推荐仅供参考，请核对子业务、商户与金额后认领。</p>
   <div class="card-actions"><button class="primary" data-action="recommend-audit" data-id="${r.id}" ${inactive?'disabled':''}>推荐转账审核单</button><button data-action="return" data-id="${r.id}" ${inactive?'disabled':''}>推荐有误</button>${!r.stop&&!inactive?`<button class="text-button" data-action="mute" data-id="${r.id}">不再提醒</button>`:''}</div>
@@ -86,18 +72,6 @@ function recommendAudit(r) {
   const q=new URLSearchParams({flow:r.id,platform:r.channel,currency:r.currency,amount:money(r.amount),time:r.time,account:order.account,payer:r.payer,payerAccount:order.payerAccount,audit:order.no});
   toast(`已查到转账审核单 ${order.no}，正在跳转转账审核…`);
   setTimeout(()=>{location.href=`${matchDialogUrl}?${q}`;},900);
-}
-function historyRows(r) {
-  return (claimHistory[r.merchantId]||[]).map(h=>({...h,same:h.currency===r.currency&&Number(h.amount)===Number(r.amount)}))
-    .sort((a,b)=>Number(b.same)-Number(a.same)||b.time.localeCompare(a.time));
-}
-function historyBlock(r, expanded) {
-  const rows=historyRows(r), same=rows.filter(x=>x.same), open=expanded||historyOpen[r.id];
-  const shown=open?rows:rows.slice(0,3), rest=rows.length-shown.length;
-  const list=rows.length?shown.map(h=>`<div class="history-row${h.same?' same':''}"><b>${h.currency} ${money(h.amount)}</b>${h.same?'<span class="same-tag">同金额</span>':''}<div class="who">${h.time} · ${esc(h.biz)} · ${esc(h.person)}</div></div>`).join(''):'<p class="history-empty">该商户近3个自然日没有已认领记录。</p>';
-  const more=!expanded&&rows.length>3?`<button type="button" class="history-more" data-action="toggle-history" data-id="${r.id}">${open?'收起':`还有 ${rest} 笔`}</button>`:'';
-  const alert=same.length?`<p class="history-alert">近3日已有 ${same.length} 笔 ${r.currency} ${money(r.amount)}。同金额请对照时间和认领人。</p>`:'';
-  return `<section class="history"><div class="history-head"><b>近3日该商户认领</b><span>${rows.length} 笔${same.length?` · ${same.length} 笔同金额`:''}</span></div><p class="history-scope">北京时间近3个自然日 · 该商户全部业务线 · 仅已认领</p>${alert}${list}${more}</section>`;
 }
 const closeIcon='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 const chevronIcon='<svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -302,7 +276,6 @@ document.addEventListener('click',e=>{
   if(b.dataset.action==='pick-merchant'){setMerchant(b.dataset.id);merchantQuery='';setMerchantOpen(false);renderMerchantPicker();return;}
   if(b.dataset.scene){scene=b.dataset.scene;render();return;}
   const action=b.dataset.action,r=receipts.find(x=>x.id===b.dataset.id);
-  if(action==='toggle-history'){historyOpen[b.dataset.id]=!historyOpen[b.dataset.id];render();return;}
   if(action==='open-board'){scene='board';render();return;}
   if(action==='claim')beginClaim(r);
   if(action==='recommend-audit')recommendAudit(r);

@@ -149,6 +149,9 @@ tbody tr:hover .ops{background:var(--hover)}
 #mmTable tbody tr{cursor:pointer}
 #mmTable tbody tr.sel td{background:var(--primary-soft)}
 .mmhint{margin-right:auto;color:var(--faint);font-size:12.5px}
+@keyframes rowflash{0%{background:var(--green-bg)}70%{background:var(--green-bg)}100%{background:transparent}}
+#rbody tr.flash td{animation:rowflash 1.8s ease-out}
+.rmctx{font-size:12.5px;color:var(--sub);background:var(--bg);border-radius:8px;padding:8px 12px;margin-bottom:12px}
 .mhead{padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;display:flex}
 .mhead .dclose{margin-left:auto}
 .mbody{padding:18px 20px}
@@ -317,6 +320,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
 <div class="modal" id="refModal">
   <div class="mhead">异常退款复核<button class="dclose" id="rmClose">✕</button></div>
   <div class="mbody">
+    <div class="rmctx" id="rmCtx"></div>
     <div style="color:var(--sub);font-size:13px;margin-bottom:12px">交易信息：<span class="mono" id="rmTxn"></span></div>
     <div style="font-size:13px;margin-bottom:6px">复核结论</div>
     <select class="ctl" id="rmType" style="margin-bottom:12px"><option value="确认故意退款">确认故意退款</option><option value="非故意退款">非故意退款</option></select>
@@ -506,7 +510,7 @@ const RRENDER={
   cand:(v,r)=>`<span class="oplink" data-ract="match" style="display:inline">${r.cands.length} 条</span>`,
   mchv:v=>v?esc(v):'<span class="dim">—</span>',
   rstatus:v=>v==="待复核"?badge("待复核","orange"):v==="非故意退款"?badge(v,"gray"):badge(v,"red"),
-  rops:()=>`<span class="oplink" data-ract="match">匹配收款流水</span><span class="oplink" data-ract="mark">复核</span>`
+  rops:(v,r)=>`<span class="oplink" data-ract="match">${r.relTxn?"重新匹配":"匹配收款流水"}</span><span class="oplink" data-ract="mark">复核</span>`
 };
 const rstate={page:1,size:20,filtered:REFUNDS.slice()};
 function applyRefundFilters(){
@@ -560,7 +564,9 @@ function refundJump(i){
   toast(`已筛选 ${r.acct} · ${r.date} 的异常退款明细`);
 }
 let refIdx=null;
-function openRefMark(i){refIdx=i;$("rmTxn").textContent=REFUNDS[i].txn;$("rmType").value=REFUNDS[i].status==="待复核"?"":REFUNDS[i].status;$("rmText").value=REFUNDS[i].mark||"";$("refModal").classList.add("show");$("mask").classList.add("show")}
+function openRefMark(i){refIdx=i;const rr=REFUNDS[i];
+  $("rmCtx").innerHTML=rr.relTxn?`已关联收款流水：<span class="mono">${esc(rr.relTxn)}</span>`+(rr.mid?` · 商户 ${esc(rr.mid)} ${esc(rr.mch)}`:' · <span class="dim">该流水未认领，商户待认领后关联</span>'):'<span class="dim">尚未关联收款流水，商户信息待关联后带出</span>';
+  $("rmTxn").textContent=REFUNDS[i].txn;$("rmType").value=REFUNDS[i].status==="待复核"?"":REFUNDS[i].status;$("rmText").value=REFUNDS[i].mark||"";$("refModal").classList.add("show");$("mask").classList.add("show")}
 $("rmClose").onclick=closeAll;$("rmCancel").onclick=closeAll;
 $("rmOk").onclick=()=>{if(refIdx!=null){REFUNDS[refIdx].status=$("rmType").value;REFUNDS[refIdx].mark=$("rmText").value}closeAll();rrender();toast(`复核状态已更新为「${$("rmType").value}」；客户维度正式记录见 prd 2.29.8`)};
 ["r_channel","r_status","r_dateFrom","r_dateTo"].forEach(id=>$(id).onchange=applyRefundFilters);
@@ -603,8 +609,11 @@ function confirmMatch(){
   if(matchIdx==null||matchSel==null)return;
   const r=REFUNDS[matchIdx],c=r.cands[matchSel];
   r.relTxn=c.id;r.mid=c.claim==="已认领"?c.mid:"";r.mch=c.claim==="已认领"?c.mch:"";
+  const idx=matchIdx;
   closeAll();rrender();
+  const tr=document.querySelector(`#rbody tr[data-ri="${idx}"]`);if(tr)tr.classList.add("flash");
   toast(c.claim==="已认领"?`已关联收款流水 ${c.id}，商户信息随认领信息带出`:`已关联收款流水 ${c.id}；该流水未认领，商户信息待认领后关联`);
+  openRefMark(idx);
 }
 $("mmOk").onclick=confirmMatch;$("mmClose").onclick=closeAll;$("mmCancel").onclick=closeAll;
 $("rBtnExport").onclick=()=>{

@@ -1,5 +1,5 @@
 const receipts = [
-  {id:'2c3e6e7e-7a3c-41d7-8c12-0a91c8e11a01',time:'2026-10-20 11:24:00',channel:'Airwallex',currency:'USD',amount:320,payer:'SHENZHEN STARLINK E-COMMERCE CO LTD',merchant:'星辰出海-广告主账户',merchantId:'14229',biz:'广告',owner:'林晓',confidence:'高',reason:'付款账号 GB29NWBK60161331926819 的历史认领记录主要关联星辰出海-广告主账户',status:'待认领',stop:false,auditOrder:{no:'TA202610200032',account:'BestFulfill USD Ops'}},
+  {id:'2c3e6e7e-7a3c-41d7-8c12-0a91c8e11a01',time:'2026-10-20 11:24:00',channel:'Airwallex',currency:'USD',amount:320,payer:'SHENZHEN STARLINK E-COMMERCE CO LTD',merchant:'星辰出海-广告主账户',merchantId:'14229',biz:'广告',owner:'林晓',confidence:'高',reason:'付款账号 GB29NWBK60161331926819 的历史认领记录主要关联星辰出海-广告主账户',status:'待认领',stop:false,auditOrder:{no:'TA202610200032',account:'Airwallex-Besttech',payerAccount:'GB29****6819'}},
   {id:'c80d11e2-12ab-4f20-a111-55e0cc900031',time:'2026-10-20 10:45:10',channel:'Airwallex',currency:'EUR',amount:860.5,payer:'EURO BUYER GMBH',merchant:'北辰广告-欧洲账户',merchantId:'15301',biz:'广告',owner:'林晓',confidence:'中',reason:'付款人名称及收款账户历史记录关联至北辰广告-欧洲账户',status:'待认领',stop:false,auditOrder:null}
 ];
 // 演示：用流水反查转账审核单的结果。生产由 Fund 实时反查。
@@ -83,7 +83,7 @@ function recommendAudit(r) {
   if(!isRecommended(r)||r.status!=='待认领'||r.returned) return toast('该流水当前不可认领，请查看最新卡片。');
   const order=lookupAuditOrder(r);
   if(!order) return beginClaim(r,{notice:'未查到该流水对应的转账审核单，已为你跳转一键认领。'});
-  const q=new URLSearchParams({flow:r.id,platform:r.channel,currency:r.currency,amount:money(r.amount),time:r.time,account:order.account,audit:order.no});
+  const q=new URLSearchParams({flow:r.id,platform:r.channel,currency:r.currency,amount:money(r.amount),time:r.time,account:order.account,payer:r.payer,payerAccount:order.payerAccount,audit:order.no});
   toast(`已查到转账审核单 ${order.no}，正在跳转转账审核…`);
   setTimeout(()=>{location.href=`${matchDialogUrl}?${q}`;},900);
 }

@@ -141,6 +141,14 @@ tbody tr:hover .ops{background:var(--hover)}
 .kw{background:var(--red-bg);color:var(--red);padding:1px 4px;border-radius:4px;font-weight:600}
 .modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.96);width:420px;max-width:92vw;background:var(--card);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.2);z-index:62;opacity:0;pointer-events:none;transition:.18s}
 .modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.modal.wide{width:1280px;max-width:96vw}
+.mmctx{padding:12px 20px;background:var(--bg);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--sub);display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.mmctx b{color:var(--text)}
+.mmbody{max-height:52vh;overflow:auto;padding:0 16px}
+#mmTable{width:max-content;min-width:100%}
+#mmTable tbody tr{cursor:pointer}
+#mmTable tbody tr.sel td{background:var(--primary-soft)}
+.mmhint{margin-right:auto;color:var(--faint);font-size:12.5px}
 .mhead{padding:16px 20px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;display:flex}
 .mhead .dclose{margin-left:auto}
 .mbody{padding:18px 20px}
@@ -298,6 +306,13 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     </div>
   </div>
 </div>
+<!-- match collection flow modal -->
+<div class="modal wide" id="matchModal">
+  <div class="mhead">匹配收款流水 · 请人工勾选该退款对应的收款流水<button class="dclose" id="mmClose">✕</button></div>
+  <div class="mmctx" id="mmCtx"></div>
+  <div class="mmbody"><table id="mmTable"></table></div>
+  <div class="mfoot"><span class="mmhint" id="mmHint"></span><button class="btn" id="mmCancel">取 消</button><button class="btn primary" id="mmOk" disabled>确认关联</button></div>
+</div>
 <!-- refund mark modal -->
 <div class="modal" id="refModal">
   <div class="mhead">异常退款复核<button class="dclose" id="rmClose">✕</button></div>
@@ -454,34 +469,44 @@ $("body").onclick=e=>{
 };
 /* ===== 异常退款明细 Tab ===== */
 const REFUNDS=[
-{date:"2026-12-07 09:22:31",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"Muwanga juma",mid:"23571",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",cust:"C-10086231",relTxn:"2026120219028073400880089338726",relAmt:"120.00",relDate:"2026-12-02",status:"待复核",mark:""},
-{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"Vlad",mid:"23565",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",cust:"C-10231774",relTxn:"2026120519028073400880089401155",relAmt:"85.50",relDate:"2026-12-05",status:"待复核",mark:""},
-{date:"2026-12-06 11:05:47",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"akriselic@bestfulfill.com",mid:"23572",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",cust:"C-10086231",relTxn:"2026112919028073400880089277310",relAmt:"64.20",relDate:"2026-11-29",status:"确认故意退款",mark:"客户多次发起 chargeback"}
+{date:"2026-12-07 09:22:31",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"",mid:"",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",relTxn:null,cands:[
+ {ch:"Payoneer",id:"2026120219028073400880089338726",time:"2026-12-02 14:25:17",ccy:"USD",amt:"120.00",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Kevin",fee:"0.60",payer:"REVOLUT LTD",payerAcct:"GB34REVO0001234567890",claimTime:"2026-12-02 15:02:11",claim:"已认领",mid:"23571",mch:"Muwanga juma",remark:"REF/MX 88231",payRemark:"MX order 88231"},
+ {ch:"Payoneer",id:"2026120519028073400880089401155",time:"2026-12-05 09:41:03",ccy:"USD",amt:"120.00",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Luna",fee:"0.60",payer:"WISE PAYMENTS",payerAcct:"AE0702600001234567890",claimTime:"2026-12-05 10:12:40",claim:"已认领",mid:"23565",mch:"Vlad",remark:"REF/9F2C",payRemark:"—"},
+ {ch:"Payoneer",id:"2026120119028073400880089277310",time:"2026-12-01 18:33:40",ccy:"USD",amt:"120.00",ctype:"—",cbiz:"—",bmanager:"—",bstaff:"—",fee:"0.60",payer:"REVOLUT LTD",payerAcct:"NL18RABO0001234567",claimTime:"—",claim:"未认领",mid:"",mch:"",remark:"—",payRemark:"—"}
+],status:"待复核",mark:""},
+{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"",mid:"",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",relTxn:null,cands:[
+ {ch:"Payoneer",id:"2026120519028073400880089401156",time:"2026-12-05 11:20:05",ccy:"USD",amt:"85.50",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Luna",fee:"0.42",payer:"WISE PAYMENTS",payerAcct:"AE0702600009876543210",claimTime:"2026-12-05 13:01:22",claim:"已认领",mid:"23565",mch:"Vlad",remark:"REF/9F2C17",payRemark:"—"},
+ {ch:"Payoneer",id:"2026112619028073400880089120443",time:"2026-11-26 20:02:51",ccy:"USD",amt:"85.50",ctype:"—",cbiz:"—",bmanager:"—",bstaff:"—",fee:"0.42",payer:"MERCADO PAGO",payerAcct:"AR3400001234567890123",claimTime:"—",claim:"未认领",mid:"",mch:"",remark:"—",payRemark:"—"}
+],status:"待复核",mark:""},
+{date:"2026-12-06 11:05:47",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"akriselic@bestfulfill.com",mid:"23572",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",relTxn:"2026112919028073400880089277310",cands:[
+ {ch:"Payoneer",id:"2026112919028073400880089277310",time:"2026-11-29 10:15:33",ccy:"USD",amt:"64.20",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Cindy",fee:"0.32",payer:"REVOLUT LTD",payerAcct:"GB34REVO0009876543210",claimTime:"2026-11-29 11:40:09",claim:"已认领",mid:"23572",mch:"akriselic@bestfulfill.com",remark:"REF/MX 88107",payRemark:"MX order 88107"},
+ {ch:"Payoneer",id:"2026120319028073400880089355008",time:"2026-12-03 16:47:29",ccy:"USD",amt:"64.20",ctype:"认领业务",cbiz:"广告",bmanager:"李娜",bstaff:"Tom",fee:"0.32",payer:"ADWARD CO",payerAcct:"SG74DBSN0009876543",claimTime:"2026-12-03 17:20:11",claim:"已认领",mid:"23550",mch:"Antoine-LHS",remark:"—",payRemark:"—"}
+],status:"确认故意退款",mark:"客户多次发起 chargeback"}
 ];
 const RCOLS=[
  {k:"date",t:"交易日期",w:150},
  {k:"ch",t:"渠道",w:100},
  {k:"acct",t:"账户号",w:170,al:"l"},
  {k:"biz",t:"业务线",w:90},
- {k:"mch",t:"商户名称",w:170,al:"l"},
- {k:"mid",t:"商户ID",w:90,render:"mono"},
  {k:"txn",t:"交易信息",w:300,al:"l",render:"kw"},
  {k:"amt",t:"金额",w:110,al:"r",render:"ramt"},
  {k:"ccy",t:"币种",w:64},
- {k:"cust",t:"客户ID",w:110,render:"mono"},
- {k:"relTxn",t:"关联收款流水号",w:230,al:"l",render:"mono"},
- {k:"relAmt",t:"关联收款金额",w:120,al:"r",render:"relamt"},
- {k:"relDate",t:"关联收款日期",w:110},
+ {k:"relTxn",t:"关联收款流水",w:220,al:"l",render:"rel"},
+ {k:"cands",t:"候选收款流水",w:110,render:"cand"},
+ {k:"mid",t:"商户ID",w:90,render:"mono"},
+ {k:"mch",t:"商户名称",w:180,al:"l",render:"mchv"},
  {k:"status",t:"复核状态",w:120,render:"rstatus"},
- {k:"ops",t:"操作",w:160,render:"rops"}
+ {k:"ops",t:"操作",w:170,render:"rops"}
 ];
 const RRENDER={
-  mono:v=>`<span class="mono">${esc(v)}</span>`,
+  mono:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">—</span>',
   kw:v=>esc(v).replace(/(debit)/i,'<span class="kw">$1</span>'),
-  ramt:v=>`<span class="num neg">${fmt(Math.abs(v)).replace(/^/,"-")}</span>`,
-  relamt:v=>`<span class="num pos">${esc(v)}</span>`,
-  rstatus:v=>v==="待复核"?badge("待复核","orange"):v==="非故意退款"?badge("非故意退款","gray"):badge(v,"red"),
-  rops:(v,r)=>`<span class="oplink" data-ract="mark">复核</span><span class="oplink" data-ract="view">查看收款流水</span>`
+  ramt:v=>`<span class="num neg">-${fmt(Math.abs(v))}</span>`,
+  rel:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">— 未关联</span>',
+  cand:(v,r)=>`<span class="oplink" data-ract="match" style="display:inline">${r.cands.length} 条</span>`,
+  mchv:v=>v?esc(v):'<span class="dim">—</span>',
+  rstatus:v=>v==="待复核"?badge("待复核","orange"):v==="非故意退款"?badge(v,"gray"):badge(v,"red"),
+  rops:()=>`<span class="oplink" data-ract="match">匹配收款流水</span><span class="oplink" data-ract="mark">复核</span>`
 };
 const rstate={page:1,size:20,filtered:REFUNDS.slice()};
 function applyRefundFilters(){
@@ -547,12 +572,45 @@ $("rbody").onclick=e=>{
   const tr=e.target.closest("tr[data-ri]");if(!tr)return;
   const act=e.target.dataset.ract,i=+tr.dataset.ri;
   if(act==="mark"){openRefMark(i);return}
-  if(act==="view"){const r=REFUNDS[i];location.href="../fund-flow/?txn="+encodeURIComponent(r.relTxn)+"&account="+encodeURIComponent(r.acctId);return}
+  if(act==="match"){openMatch(i);return}
 };
+/* ===== 匹配收款流水弹窗（财务人工勾选） ===== */
+const CAND_COLS=[["ch","渠道"],["id","交易ID"],["time","交易时间（UTC+8）"],["ccy","币种"],["amt","金额"],["ctype","认领类型"],["cbiz","认领业务"],["bmanager","业务经理"],["bstaff","业务员"],["fee","手续费"],["payer","付款方名称"],["payerAcct","付款方账号"],["claimTime","认领时间"],["claim","认领状态"],["mid","商户ID"],["mch","商户名称"],["remark","备注"],["payRemark","付款备注"]];
+let matchIdx=null,matchSel=null;
+function openMatch(i){
+  matchIdx=i;matchSel=null;const r=REFUNDS[i];
+  $("mmCtx").innerHTML=`<span>退款流水：<b class="clip">${esc(r.txn)}</b></span><span>金额 <b class="num neg">-${fmt(Math.abs(r.amt))}</b> ${esc(r.ccy)}</span><span>渠道 <b>${esc(r.ch)}</b></span><span>退款日期 <b>${esc(r.date.slice(0,10))}</b></span><span>候选口径：同渠道 + 同金额 + 同币种，退款前 2 周内</span>`;
+  const rows=r.cands.map((c,j)=>`<tr class="cand-row" data-j="${j}"><td><input type="radio" name="candSel" data-j="${j}"></td>`+CAND_COLS.map(([k])=>{
+    const v=c[k];
+    if((k==="mid"||k==="mch")&&!v)return `<td><span class="dim">— 未认领</span></td>`;
+    if(k==="claim")return `<td>${v==="已认领"?badge("已认领","green"):badge("未认领","gray")}</td>`;
+    if(k==="amt")return `<td class="r"><span class="num pos">${esc(v)}</span></td>`;
+    if(k==="id"||k==="payerAcct")return `<td><span class="mono">${esc(v)}</span></td>`;
+    return `<td>${esc(v)}</td>`;
+  }).join("")+"</tr>").join("");
+  $("mmTable").innerHTML=`<thead><tr><th style="width:40px"></th>${CAND_COLS.map(([,t])=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>`;
+  $("mmOk").disabled=true;$("mmHint").textContent="请人工勾选该退款对应的收款流水";
+  $("matchModal").classList.add("show");$("mask").classList.add("show");
+  const pick=j=>{matchSel=j;document.querySelectorAll('#mmTable input[name=candSel]').forEach(x=>x.checked=+x.dataset.j===j);
+    document.querySelectorAll("#mmTable .cand-row").forEach(tr=>tr.classList.toggle("sel",+tr.dataset.j===j));
+    $("mmOk").disabled=false;const c=REFUNDS[matchIdx].cands[j];
+    $("mmHint").textContent=c.claim==="已认领"?`已选：${c.id} · 商户 ${c.mid} ${c.mch}`:`已选：${c.id} · 该流水未认领，商户ID/名称待业务认领后关联`;};
+  $("mmTable").querySelectorAll("input[name=candSel]").forEach(rb=>rb.onchange=()=>pick(+rb.dataset.j));
+  $("mmTable").querySelectorAll(".cand-row").forEach(tr=>tr.onclick=()=>pick(+tr.dataset.j));
+  if(r.relTxn){const j=r.cands.findIndex(c=>c.id===r.relTxn);if(j>=0)pick(j)}
+}
+function confirmMatch(){
+  if(matchIdx==null||matchSel==null)return;
+  const r=REFUNDS[matchIdx],c=r.cands[matchSel];
+  r.relTxn=c.id;r.mid=c.claim==="已认领"?c.mid:"";r.mch=c.claim==="已认领"?c.mch:"";
+  closeAll();rrender();
+  toast(c.claim==="已认领"?`已关联收款流水 ${c.id}，商户信息随认领信息带出`:`已关联收款流水 ${c.id}；该流水未认领，商户信息待认领后关联`);
+}
+$("mmOk").onclick=confirmMatch;$("mmClose").onclick=closeAll;$("mmCancel").onclick=closeAll;
 $("rBtnExport").onclick=()=>{
-  const HEAD=["交易日期","渠道","账户号","账户ID","业务线","商户名称","商户ID","交易信息","金额","币种","客户ID","关联收款流水号","关联收款金额","关联收款日期","复核状态","复核说明"];
+  const HEAD=["交易日期","渠道","账户号","业务线","交易信息","金额","币种","关联收款流水","候选收款流水条数","商户ID","商户名称","复核状态","复核说明"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv="\uFEFF"+[HEAD.join(",")].concat(rstate.filtered.map(r=>[r.date,r.ch,r.acct,r.acctId,r.biz,r.mch,r.mid,r.txn,r.amt,r.ccy,r.cust,r.relTxn,r.relAmt,r.relDate,r.status,r.mark].map(q).join(","))).join("\r\n");
+  const csv="\uFEFF"+[HEAD.join(",")].concat(rstate.filtered.map(r=>[r.date,r.ch,r.acct,r.biz,r.txn,r.amt,r.ccy,r.relTxn||"",r.cands.length,r.mid,r.mch,r.status,r.mark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="abnormal_refund_detail.csv";a.click();toast(`已导出 ${rstate.filtered.length} 条异常退款明细`);
 };
@@ -591,7 +649,7 @@ function openDrawer(i){
     `<div style="margin-top:18px;grid-column:1/-1"><button class="btn primary" onclick="gotoFlow(${i})">跳转收付流水页</button></div>`;
   $("drawer").classList.add("show");$("mask").classList.add("show");
 }
-function closeAll(){$("drawer").classList.remove("show");$("refModal").classList.remove("show");$("mask").classList.remove("show")}
+function closeAll(){$("drawer").classList.remove("show");$("refModal").classList.remove("show");$("matchModal").classList.remove("show");$("mask").classList.remove("show")}
 $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 /* export */
@@ -611,6 +669,7 @@ buildHead();render();
 /* demo deep-link: #drawer */
 if(location.hash.includes("drawer"))openDrawer(0);
 if(location.hash.includes("refund"))switchView("refund");
+if(location.hash.includes("match")){switchView("refund");openMatch(0)}
 </script>
 </body>
 </html>

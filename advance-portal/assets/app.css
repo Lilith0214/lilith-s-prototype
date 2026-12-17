@@ -88,6 +88,8 @@ a { color: inherit; text-decoration: none; }
   color: var(--sub); position: relative;
 }
 .icon-btn:hover { background: var(--line-soft); color: var(--text); }
+.icon-btn svg { font-size: 17px; }
+.lang svg { font-size: 14px; }
 .icon-btn .dot {
   position: absolute; top: 5px; right: 5px; min-width: 15px; height: 15px; padding: 0 3px;
   border-radius: 8px; background: var(--red); color: #fff; font-size: 9.5px; font-weight: 700;
@@ -191,6 +193,7 @@ a { color: inherit; text-decoration: none; }
   display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px;
   padding: 7px 11px; background: #fff; min-width: 250px; color: var(--muted);
 }
+.search svg { flex: none; font-size: 15px; }
 .search input { border: 0; outline: 0; flex: 1; min-width: 0; background: transparent; color: var(--text); }
 .sel {
   border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; background: #fff; color: var(--sub);
@@ -199,8 +202,9 @@ a { color: inherit; text-decoration: none; }
 .btn {
   display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px; border-radius: 9px;
   font-weight: 600; font-size: 13px; border: 1px solid var(--line); background: #fff; color: var(--text);
-  transition: all .12s;
+  transition: all .12s; white-space: nowrap;
 }
+.btn svg { flex: none; font-size: 15px; }
 .btn:hover { border-color: #cfd2e8; background: #fafbfe; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn.primary:hover { background: #474ac2; }

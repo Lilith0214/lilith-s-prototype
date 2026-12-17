@@ -1,6 +1,6 @@
 /* Advance Client Portal — shared shell & UI kit (prototype) */
 
-const ICON = {
+const ICON_RAW = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
   wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.3" fill="currentColor" stroke="none"/></svg>',
   shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 11H5L4 9Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
@@ -20,6 +20,11 @@ const ICON = {
   ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 13v7H4V6h7"/></svg>',
   sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg>',
 };
+
+/* 统一图标尺寸：内联 SVG 不写宽高会被浏览器撑大（默认替换尺寸规则），
+   这里统一注入 1em，随字号缩放；图表 SVG 不走 ICON，不受影响 */
+const ICON = Object.fromEntries(Object.entries(ICON_RAW).map(([k, v]) =>
+  [k, v.replace("<svg ", '<svg width="1em" height="1em" ')]));
 
 const NAV = [
   { id: "home", label: "Home", icon: ICON.home, href: "index.html" },

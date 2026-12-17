@@ -22,3 +22,5 @@
 - 英文界面（客户在欧美）；顶栏眼睛按钮一键隐藏全站金额。
 - 数据 mock 于 `assets/data.js`（种子随机，刷新不变）。
 - 账期/信用/结算单等模块见完整版 `advance-portal/`。
+
+Statements 页同 advance-lite（statements.html），Soft 风格适配。

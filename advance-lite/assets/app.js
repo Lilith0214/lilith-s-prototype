@@ -1,6 +1,8 @@
 /* advance-lite — shell & UI kit */
 
 const ICON_RAW = {
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l4 4v16H6z"/><path d="M9 10h7M9 14h7M9 18h4"/></svg>',
+
   dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>',
   shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 11H5L4 9Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg>',
   flow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v12"/><path d="m3.5 12.5 3.5 3.5 3.5-3.5"/><path d="M17 20V8"/><path d="m13.5 11.5 3.5-3.5 3.5 3.5"/></svg>',
@@ -21,6 +23,7 @@ const NAV = [
   { id: "dash", label: "Dashboard", icon: ICON.dash, href: "index.html" },
   { id: "orders", label: "Shop Orders", icon: ICON.shop, href: "orders.html" },
   { id: "channels", label: "Channel Transactions", icon: ICON.flow, href: "channels.html" },
+  { id: "statements", label: "Statements", icon: ICON.doc, href: "statements.html" },
 ];
 
 function shell(active, crumb) {
@@ -76,7 +79,7 @@ function toggleAmts() {
 }
 const PILL = {
   "Success": "p-green", "Paid": "p-green", "Completed": "p-green", "Posted": "p-green", "Active": "p-green",
-  "Processing": "p-purple", "Pending": "p-orange", "Action required": "p-orange", "Reconciling": "p-orange",
+  "Processing": "p-purple", "Pending": "p-orange", "Action required": "p-orange", "Reconciling": "p-orange", "Awaiting confirmation": "p-orange",
   "Refunded": "p-pink", "Partially refunded": "p-pink", "Failed": "p-red", "Rejected": "p-red",
 };
 function pill(s) { return `<span class="pill ${PILL[s] || "p-grey"}">${s}</span>`; }

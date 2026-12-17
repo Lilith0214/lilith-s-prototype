@@ -82,3 +82,38 @@ const MOVES = [
 
 const TREND30 = [22.1, 22.4, 23.0, 23.2, 23.9, 24.6, 25.4].map(v => v);
 const ADV_TREND = (() => { const a = []; let v = 41; for (let i = 0; i < 30; i++) { v += (R() - .42) * 2.4; a.push(+Math.max(30, v).toFixed(1)); } return a; })();
+
+/* ---- statements (added) ---- */
+const r2 = n => Math.round(n * 100) / 100;
+function buildStatement(id, period, shops, gross, o = {}) {
+  const refunds = -r2(gross * 0.028), chargebacks = -r2(gross * 0.022);
+  const txnFee = -r2(gross * 0.061), shopFee = -r2(gross * 0.011), disputeFee = -r2(gross * 0.0014);
+  const netRev = gross + refunds + chargebacks + txnFee + shopFee + disputeFee;
+  const svc = -r2(Math.abs(netRev) * 0.065), resv = -r2(Math.abs(netRev) * 0.10);
+  const rel = o.release || 0, ads = -(o.ads || 0), ful = -(o.fulfill || 0), settled = -(o.settled || 0);
+  const net = r2(netRev + svc + resv + rel + ads + ful + settled);
+  const groups = [
+    ["Income", [["Gross revenue", r2(gross)], ["Refunds", refunds], ["Chargebacks", chargebacks]]],
+    ["Channel fees", [["Transaction fees", txnFee], ["Shopify fees", shopFee], ["Dispute fees", disputeFee]]],
+    ["Service", [["Service fee (6.5%)", svc]]],
+    ["Reserve", [["Reserve deduction (10%)", resv], ["Reserve release", rel]]],
+    ["Business lines", [["Transfer to Ads", ads], ["Transfer to Fulfillment", ful], ["Previously settled", settled]]],
+  ];
+  const share = { luxegear: .46, hometrend: .27, petpal: .15, gadget: .12 };
+  const byShop = SHOPS.slice(0, shops).map(s => {
+    const p = share[s.id], g = r2(gross * p), rf = r2(g * .03), fe = r2(g * .072);
+    return { name: s.name, gross: g, refunds: -rf, fees: -fe, net: r2(g - rf - fe), ccy: s.ccy };
+  });
+  return { id, period, shops, gross: r2(gross), deductions: r2(gross - net), net, ccy: "USD",
+    status: o.status || "Posted", updated: o.updated || "", groups, byShop };
+}
+const STATEMENTS = [
+  buildStatement("ST-2026-50", "Dec 06 – Dec 12, 2026", 4, 112840.20, { release: 4200, status: "Awaiting confirmation", updated: "2026-12-15 09:12" }),
+  buildStatement("ST-2026-49", "Nov 29 – Dec 05, 2026", 4, 104212.80, { release: 3200, ads: 5000, fulfill: 2000, updated: "2026-12-09 14:30" }),
+  buildStatement("ST-2026-48", "Nov 22 – Nov 28, 2026", 4, 98210.10, { release: 2800, ads: 3000, fulfill: 1500, updated: "2026-12-02 11:05" }),
+  buildStatement("ST-2026-47", "Nov 15 – Nov 21, 2026", 4, 89120.40, { release: 2400, ads: 2000, updated: "2026-11-26 16:44" }),
+  buildStatement("ST-2026-46", "Nov 08 – Nov 14, 2026", 3, 76410.20, { release: 2200, settled: 8000, updated: "2026-11-19 10:21" }),
+  buildStatement("ST-2026-45", "Nov 01 – Nov 07, 2026", 3, 71208.90, { release: 1800, updated: "2026-11-12 09:02" }),
+];
+
+const ADVANCE = { customer: "Northwind Trading Co.", code: "ADV-10245", nextSettlement: "Dec 21, 2026", termsDays: 7 };

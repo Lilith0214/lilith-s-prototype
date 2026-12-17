@@ -131,3 +131,5 @@ node server.js
 - Soft 奶油柔和：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-soft/>
 
 每页左下角 Styles 可互切对比。
+
+Mono 与 Soft 版已加 Statements 页（查看 + 下载 PDF/CSV）。

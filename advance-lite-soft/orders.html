@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Advance · Shop Orders</title>
+<title>Advance · Orders</title>
 <link rel="stylesheet" href="assets/app.css" />
 </head>
 <body>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
-shell("orders", `Shop Orders`);
+shell("orders", `Orders`);
 let shop = "all";
 const ccyOf = id => SHOPS.find(s => s.id === id)?.ccy || "USD";
 const sym = c => c === "EUR" ? "€" : "US$";
@@ -25,19 +25,19 @@ function render() {
   const refunded = rs.filter(o => o.status !== "Paid").length;
 
   document.getElementById("content").innerHTML = `
-    <div class="page-head"><div class="row"><div><h1>Shop orders</h1><p>Store orders and where each one settled. Filter by shop to see one store at a time.</p></div>
-    <div class="actions"><button class="btn" onclick="toast('Export queued — CSV will arrive by email','ok')">${ICON.dl}<span>Export All</span></button></div></div></div>
+    <div class="page-head"><div class="row"><div><h1>Orders</h1><p>Every order from your stores, tagged with the settlement period it landed in. Pick a store to focus on one at a time.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
 
     <div class="picker">
-      <button class="pick ${shop === "all" ? "on" : ""}" data-s="all"><b>All shops</b><span>${ORDERS.length} orders</span></button>
+      <button class="pick ${shop === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>${ORDERS.length} orders</span></button>
       ${SHOPS.map(s => `<button class="pick ${shop === s.id ? "on" : ""}" data-s="${s.id}"><b>${s.name}</b><span>${s.channel} · ${ORDERS.filter(o => o.shopId === s.id).length} orders</span></button>`).join("")}
     </div>
 
     <div class="sumband">
-      <div class="s"><div class="l">Order value · 30d</div><div class="v num" data-amt>${money(tot)}</div><div class="c">${shop === "all" ? "across " + SHOPS.length + " shops" : SHOPS.find(x => x.id === shop).domain}</div></div>
+      <div class="s"><div class="l">Order value · 30 days</div><div class="v num" data-amt>${money(tot)}</div><div class="c">${shop === "all" ? "across " + SHOPS.length + " shops" : SHOPS.find(x => x.id === shop).domain}</div></div>
       <div class="s"><div class="l">Orders</div><div class="v num">${rs.length}</div><div class="c">paid store orders</div></div>
-      <div class="s"><div class="l">Average order</div><div class="v num" data-amt>${money(avg)}</div><div class="c">converted to USD</div></div>
-      <div class="s"><div class="l">Refund cases</div><div class="v num">${refunded}</div><div class="c">refunded or partial</div></div>
+      <div class="s"><div class="l">Average order value</div><div class="v num" data-amt>${money(avg)}</div><div class="c">in USD terms</div></div>
+      <div class="s"><div class="l">Refunds</div><div class="v num">${refunded}</div><div class="c">refunded in full or part</div></div>
     </div>
 
     <div id="ordTable"></div>`;
@@ -52,9 +52,9 @@ function render() {
     cols: [
       { t: "Order", render: r => `<span class="cell-title num">${r.id}</span>` },
       ...(shop === "all" ? [{ t: "Shop", render: r => r.shop }] : []),
-      { t: "Paid at", render: r => `<span class="num small muted">${r.paid}</span>` },
+      { t: "Paid", render: r => `<span class="num small muted">${r.paid}</span>` },
       { t: "Method", render: r => r.method },
-      { t: "Payment reference", render: r => `<span class="num muted">${r.ref}</span>` },
+      { t: "Payment ref", render: r => `<span class="num muted">${r.ref}</span>` },
       { t: "Amount", r: "right", render: r => `<span class="num strong" data-amt>${money(r.total, sym(r.ccy))}</span>` },
       { t: "Settlement period", render: r => `<span class="small">${r.period}</span>` },
       { t: "Status", render: r => pill(r.status) },

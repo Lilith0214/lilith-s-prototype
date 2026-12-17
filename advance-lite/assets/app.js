@@ -21,8 +21,8 @@ const ICON = Object.fromEntries(Object.entries(ICON_RAW).map(([k, v]) => [k, v.r
 
 const NAV = [
   { id: "dash", label: "Dashboard", icon: ICON.dash, href: "index.html" },
-  { id: "orders", label: "Shop Orders", icon: ICON.shop, href: "orders.html" },
-  { id: "channels", label: "Channel Transactions", icon: ICON.flow, href: "channels.html" },
+  { id: "orders", label: "Orders", icon: ICON.shop, href: "orders.html" },
+  { id: "channels", label: "Transactions", icon: ICON.flow, href: "channels.html" },
   { id: "statements", label: "Statements", icon: ICON.doc, href: "statements.html" },
 ];
 
@@ -134,7 +134,7 @@ class DataTable {
     if (qi) qi.addEventListener("input", () => { this.q = qi.value; this.page = 1; this.render(); const nn = this.el.querySelector("[data-q]"); nn.focus(); nn.setSelectionRange(nn.value.length, nn.value.length); });
     this.el.querySelector("[data-pg=prev]")?.addEventListener("click", () => { this.page--; this.render(); });
     this.el.querySelector("[data-pg=next]")?.addEventListener("click", () => { this.page++; this.render(); });
-    this.el.querySelector("[data-refresh]")?.addEventListener("click", () => toast("Synced with latest data (17:42 UTC+0)", "ok"));
+    this.el.querySelector("[data-refresh]")?.addEventListener("click", () => toast("All caught up — updated 17:42 UTC", "ok"));
     if (this.cfg.onClick) this.el.querySelectorAll("tbody tr[data-i]").forEach(tr => tr.addEventListener("click", () => this.cfg.onClick(this.filtered()[+tr.dataset.i])));
   }
 }

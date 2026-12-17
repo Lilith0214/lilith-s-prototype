@@ -73,11 +73,11 @@ for (let i = 0; i < 34; i++) {
 CHANNEL_TXN.sort((a, b) => b.time.localeCompare(a.time));
 
 const MOVES = [
-  { date: "Dec 15, 09:12", title: "Statement ST-2026-50 settled", sub: "Net settlement · Dec 06 – Dec 12", amt: 98629.54, dir: "in" },
-  { date: "Dec 14, 02:44", title: "Transfer to Ads", sub: "TR-7721 · approved", amt: -5000.00, dir: "out" },
-  { date: "Dec 12, 08:30", title: "Transfer to Fulfillment", sub: "TR-7718 · completed", amt: -2000.00, dir: "out" },
-  { date: "Dec 10, 11:41", title: "PayPal payout received", sub: "PP-88512 · LuxeGear US", amt: 13390.36, dir: "in" },
-  { date: "Dec 09, 14:30", title: "Settlement posted", sub: "ST-2026-49 · Nov 29 – Dec 05", amt: 91008.70, dir: "in" },
+  { date: "Dec 15, 09:12", title: "Statement ST-2026-50 settled", sub: "Net settled · Dec 06 – Dec 12", amt: 98629.54, dir: "in" },
+  { date: "Dec 14, 02:44", title: "Moved to Ads", sub: "TR-7721 · approved", amt: -5000.00, dir: "out" },
+  { date: "Dec 12, 08:30", title: "Moved to Fulfillment", sub: "TR-7718 · completed", amt: -2000.00, dir: "out" },
+  { date: "Dec 10, 11:41", title: "PayPal payout landed", sub: "PP-88512 · LuxeGear US", amt: 13390.36, dir: "in" },
+  { date: "Dec 09, 14:30", title: "Settlement received", sub: "ST-2026-49 · Nov 29 – Dec 05", amt: 91008.70, dir: "in" },
 ];
 
 const TREND30 = [22.1, 22.4, 23.0, 23.2, 23.9, 24.6, 25.4].map(v => v);

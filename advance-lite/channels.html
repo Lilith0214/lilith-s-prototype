@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Advance · Channel Transactions</title>
+<title>Advance · Transactions</title>
 <link rel="stylesheet" href="assets/app.css" />
 </head>
 <body>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script>
-shell("channels", `Channel Transactions`);
+shell("channels", `Transactions`);
 let ch = "all";
 const sym = c => c === "EUR" ? "€" : "US$";
 const usd = t => t.net * FX[t.ccy];
@@ -24,8 +24,8 @@ function render() {
   const net = rs.reduce((a, t) => a + usd(t), 0);
 
   document.getElementById("content").innerHTML = `
-    <div class="page-head"><div class="row"><div><h1>Channel transactions</h1><p>Money that actually landed in your collection accounts, by payment channel.</p></div>
-    <div class="actions"><button class="btn" onclick="toast('Export queued — CSV will arrive by email','ok')">${ICON.dl}<span>Export All</span></button></div></div></div>
+    <div class="page-head"><div class="row"><div><h1>Transactions</h1><p>What actually landed in each of your payment accounts — payouts in, refunds and fees out.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
 
     <div class="picker">
       <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${CHANNEL_TXN.length} records</span></button>
@@ -33,10 +33,10 @@ function render() {
     </div>
 
     <div class="sumband">
-      <div class="s"><div class="l">Gross in</div><div class="v num" data-amt>${money(grossIn)}</div><div class="c">positive movements</div></div>
-      <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>${money(fees)}</div><div class="c">deducted by provider</div></div>
-      <div class="s"><div class="l">Net</div><div class="v num" data-amt>${money(net)}</div><div class="c">before our service fee</div></div>
-      <div class="s"><div class="l">Records</div><div class="v num">${rs.length}</div><div class="c">last 30 days</div></div>
+      <div class="s"><div class="l">Money in</div><div class="v num" data-amt>${money(grossIn)}</div><div class="c">credits before fees</div></div>
+      <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>${money(fees)}</div><div class="c">taken by the payment providers</div></div>
+      <div class="s"><div class="l">Net movement</div><div class="v num" data-amt>${money(net)}</div><div class="c">our service fee comes out at settlement</div></div>
+      <div class="s"><div class="l">Transactions</div><div class="v num">${rs.length}</div><div class="c">last 30 days</div></div>
     </div>
 
     <div id="chTable"></div>`;
@@ -57,7 +57,7 @@ function render() {
       { t: "Gross", r: "right", render: r => `<span class="num" data-amt>${money(r.gross, sym(r.ccy))}</span>` },
       { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? money(r.fees, sym(r.ccy)) : "—"}</span>` },
       { t: "Net", r: "right", render: r => `<span class="num strong" data-amt>${money(r.net, sym(r.ccy))}</span>` },
-      { t: "Statement period", render: r => `<span class="small">${r.period}</span>` },
+      { t: "Settles in", render: r => `<span class="small">${r.period}</span>` },
       { t: "Status", render: r => pill(r.status) },
     ],
   });

@@ -20,12 +20,12 @@ function render() { view ? detail(view) : list(); }
 function list() {
   const posted = STATEMENTS.filter(s => s.status === "Settled" || s.status === "Posted");
   document.getElementById("content").innerHTML = `
-    <div class="page-head"><div><h1>Statements</h1><p>Statements appear here once our finance team has finalised the weekly reconciliation. Open one to review the breakdown, or download it as PDF / CSV.</p></div></div>
+    <div class="page-head"><div><h1>Statements</h1><p>Once our finance team signs off a week, it shows up here. Open a statement to see every line, or download it as a PDF or spreadsheet.</p></div></div>
     <div class="kpis">
-      <div class="card kpi"><div><div class="lbl">Latest settled statement</div><div class="val num" data-amt>${money(STATEMENTS[0].net)}</div><div class="cap">${STATEMENTS[0].period} · settled ${STATEMENTS[0].updated.slice(0, 10)}</div></div></div>
-      <div class="card kpi"><div><div class="lbl">Settled · this quarter</div><div class="val num" data-amt>${money(posted.reduce((a, s) => a + s.net, 0))}</div><div class="cap">${posted.length} statements posted to your wallet</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Latest statement</div><div class="val num" data-amt>${money(STATEMENTS[0].net)}</div><div class="cap">${STATEMENTS[0].period} · settled ${STATEMENTS[0].updated.slice(0, 10)}</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Settled this quarter</div><div class="val num" data-amt>${money(posted.reduce((a, s) => a + s.net, 0))}</div><div class="cap">${posted.length} statements posted to your wallet</div></div></div>
       <div class="card kpi"><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${money(RESERVE.balance)}</div><div class="cap">10% accrual · released on schedule</div></div></div>
-      <div class="card kpi"><div><div class="lbl">Next settlement</div><div class="val" style="font-size:20px">${ADVANCE.nextSettlement}</div><div class="cap">Terms T+${ADVANCE.termsDays} · weekly cycle</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Next settlement</div><div class="val" style="font-size:20px">${ADVANCE.nextSettlement}</div><div class="cap">Weekly, T+${ADVANCE.termsDays}</div></div></div>
     </div>
     <div id="stTable"></div>`;
   new DataTable("#stTable", {
@@ -41,7 +41,7 @@ function list() {
       { t: "Deductions", r: "right", render: r => `<span class="num neg">-${money(r.deductions).replace("-", "")}</span>` },
       { t: "Net settlement", r: "right", render: r => `<span class="num strong" data-amt>${money(r.net)}</span>` },
       { t: "Status", render: r => pill(r.status) },
-      { t: "Updated", render: r => `<span class="num small muted">${r.updated}</span>` },
+      { t: "Finalised", render: r => `<span class="num small muted">${r.updated}</span>` },
       { t: "", r: "right", render: r => `<span class="link" onclick="event.stopPropagation();view='${r.id}';render()">View</span>` },
       { t: "Download", r: "right", render: r => `<button class="btn sm" onclick="event.stopPropagation();downloadPdf(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>PDF</span></button>
         <button class="btn sm" onclick="event.stopPropagation();downloadCsv(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>CSV</span></button>` },
@@ -56,7 +56,7 @@ function detail(id) {
     <div class="page-head"><div class="row"><div>
       <span class="backlink" onclick="view=null;render()">${ICON.chevL}All statements</span>
       <h1>${s.id} · ${s.period}</h1>
-      <p>${s.shops} shops · amounts converted at settlement FX · updated ${s.updated}</p>
+      <p>${s.shops} stores · amounts converted at settlement rates · finalised ${s.updated}</p>
     </div>
     <div class="actions">
       <button class="btn" onclick="downloadCsv(STATEMENTS.find(x=>x.id==='${s.id}'))">${ICON.dl}<span>Download CSV</span></button>
@@ -65,7 +65,7 @@ function detail(id) {
 
     <div class="grid-2">
       <div class="card">
-        <div class="card-h"><h3>Statement breakdown</h3><p>Every line traces back to channel transactions in the period</p></div>
+        <div class="card-h"><h3>Statement breakdown</h3><p>Every line traces back to the transactions in this period</p></div>
         <div style="padding:6px 6px 14px">
           ${s.groups.map(([g, items]) => `<div class="bd-group">${g}</div>` + items.map(([n, v]) =>
             `<div class="bd-row"><span class="n">${n}</span><span class="v num ${v >= 0 ? "pos" : "neg"}" data-amt>${v >= 0 ? "+" : "-"}${money(Math.abs(v)).replace("-", "")}</span></div>`).join("")).join("")}
@@ -93,7 +93,7 @@ function detail(id) {
           <div class="card-h"><h3>Terms</h3></div>
           <div class="card-b" style="padding-top:6px">
             <div class="sumrow"><span>Service fee</span><b>6.5% of net revenue</b></div>
-            <div class="sumrow"><span>Reserve</span><b>10% · released on schedule</b></div>
+            <div class="sumrow"><span>Reserve</span><b>10% held back, returned over time</b></div>
             <div class="sumrow"><span>Settlement</span><b>Weekly · T+${ADVANCE.termsDays}</b></div>
             <div class="sumrow"><span>Status</span><b>${pill(s.status)}</b></div>
           </div>
@@ -138,11 +138,11 @@ function downloadPdf(s) {
     <div class="head"><div><b>BESTFULFILL</b><div class="t">Advance · Settlement Statement</div></div>
       <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">Account ${ADVANCE.code}</div></div></div>
     <h1>${s.id} · ${s.period}</h1>
-    <div class="meta">Status: ${s.status} · Updated ${s.updated} · Amounts converted at settlement FX (USD)</div>
+    <div class="meta">Status: ${s.status} · Updated ${s.updated} · Converted at settlement rates (USD)</div>
     <table>${body}<tr class="net"><td>Net settlement</td><td class="r">${money2(s.net)}</td></tr></table>
     <h2>Revenue by shop</h2>
     <table><tr><td><b>Shop</b></td><td class="r"><b>Gross</b></td><td class="r"><b>Net</b></td></tr>${shops}</table>
-    <div class="foot">Service fee 6.5% of net revenue · Reserve 10% with scheduled release · Settlement terms T+${ADVANCE.termsDays}, weekly. Generated ${new Date().toISOString().slice(0, 10)} · bestfulfill</div>
+    <div class="foot">Service fee: 6.5% of net revenue. Reserve: 10%, released on schedule. Settlements run weekly, T+${ADVANCE.termsDays}. Generated ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
   </body></html>`);
   w.document.close();
   setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);

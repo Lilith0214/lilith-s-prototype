@@ -116,3 +116,9 @@ node server.js
 页面在 `advance-portal/`，英文对客界面（看板+明细）：Home / Wallets / Shops & Revenue / Statements / Credit & Terms。
 
 线上地址：<https://lilith0214.github.io/lilith-s-prototype/advance-portal/> ，字段清单与页面层级见 `advance-portal/README.md`。
+
+## 垫资对客客户端 · 三页精简版
+
+`advance-lite/`：看板（总余额两层拆解）/ 店铺订单明细（按店铺切换）/ 渠道流水明细（按渠道切换）。
+
+线上地址：<https://lilith0214.github.io/lilith-s-prototype/advance-lite/>

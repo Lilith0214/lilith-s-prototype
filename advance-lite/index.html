@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Dashboard</title>
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+shell("dash", "Dashboard");
+
+const advUsd = WALLETS.find(w => w.line === "Advance" && w.ccy === "USD");
+const advEur = WALLETS.find(w => w.line === "Advance" && w.ccy === "EUR");
+const ads = WALLETS.find(w => w.line === "Ads");
+const ful = WALLETS.find(w => w.line === "Fulfillment");
+const advTotal = usdOf(advUsd) + usdOf(advEur);
+const frozenTotal = WALLETS.reduce((a, w) => a + w.frozen * FX[w.ccy], 0);
+const trend = ADV_TREND.map(v => v * (advTotal / 1000) / ADV_TREND[ADV_TREND.length - 1]);
+
+document.getElementById("content").innerHTML = `
+  <div class="page-head"><div><h1>Dashboard</h1><p>Your balance across all business lines, updated in real time from the fund platform.</p></div></div>
+
+  <div class="card hero">
+    <div class="left">
+      <div class="eyebrow">Total Balance · USD ${'' /* eye lives in topbar */}</div>
+      <div class="big num" data-amt>${money(TOTAL_USD)}</div>
+      <div class="cap">All business lines · converted at settlement FX · updated 17:42 UTC+0</div>
+    </div>
+    <div class="right">
+      <div class="h"><b>Advance balance · 30 days</b><span class="num" data-amt>${money(trend[0] * 1000, "US$")} → ${money(trend[trend.length - 1] * 1000, "US$")}</span></div>
+      <svg class="trend" id="advTrend"></svg>
+    </div>
+  </div>
+
+  <div class="tier-label"><b>Business lines</b><i>Layer 1 · customer total</i><span class="rule"></span></div>
+  <div class="tcards">
+    <div class="card tcard hl" onclick="document.getElementById('layer2').scrollIntoView({behavior:'smooth'})">
+      <div class="th"><span class="dot" style="background:var(--primary)"></span><h4>Advance</h4><span class="cnt">2 wallets · USD / EUR</span></div>
+      <div class="amt num" data-amt>${money(advTotal)}</div>
+      <div class="sub">Settlement wallet · receipts, fees & reserve live here</div>
+      <div class="foot"><span>Available <b class="num">${money(advTotal - frozenTotal)}</b></span><span>Frozen <b class="num">${money(frozenTotal)}</b></span></div>
+    </div>
+    <div class="card tcard">
+      <div class="th"><span class="dot" style="background:var(--purple)"></span><h4>Ads</h4><span class="cnt">media buying</span></div>
+      <div class="amt num" data-amt>${money(ads.available)}</div>
+      <div class="sub">Funded by transfers from your Advance wallet</div>
+      <div class="foot"><span>Available <b class="num">${money(ads.available)}</b></span><span>Spent this month <b class="num">${money(8000)}</b></span></div>
+    </div>
+    <div class="card tcard">
+      <div class="th"><span class="dot" style="background:var(--orange)"></span><h4>Fulfillment</h4><span class="cnt">order fulfillment credit</span></div>
+      <div class="amt num" data-amt>${money(ful.available)}</div>
+      <div class="sub">Used against fulfillment orders automatically</div>
+      <div class="foot"><span>Available <b class="num">${money(ful.available)}</b></span><span>Frozen <b class="num">${money(ful.frozen)}</b></span></div>
+    </div>
+  </div>
+
+  <div class="tier-label" id="layer2"><b>Advance wallet breakdown</b><i>Layer 2 · detail</i><span class="rule"></span></div>
+  <div class="card bd2">
+    <div class="row">
+      <span class="k"><span class="cur">USD</span>Advance wallet · USD</span>
+      <span class="x muted">Frozen ${money(advUsd.frozen)}</span>
+      <span class="v num" data-amt>${money(advUsd.available)}</span>
+    </div>
+    <div class="row">
+      <span class="k"><span class="cur">EUR</span>Advance wallet · EUR</span>
+      <span class="x muted">≈ ${money(usdOf(advEur))} @ 1.10</span>
+      <span class="v num" data-amt>€${advEur.available.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
+    </div>
+    <div class="row">
+      <span class="k">🛡 Reserve held (10% of net revenue)</span>
+      <span class="x muted">returned on release schedule</span>
+      <span class="v num" data-amt>${money(RESERVE.balance)}</span>
+    </div>
+    <div class="row total">
+      <span class="k"><b>Advance total (USD)</b></span>
+      <span class="x muted">incl. reserve</span>
+      <span class="v num" data-amt>${money(advTotal)}</span>
+    </div>
+  </div>
+
+  <div class="tier-label"><b>Recent movements</b><span class="rule"></span></div>
+  <div class="card">
+    ${MOVES.map(m => `
+      <div class="list-row">
+        <div class="lchip">${m.dir === "in" ? "↑" : "↓"}</div>
+        <div><div class="ltitle">${m.title}</div><div class="lsub">${m.sub}</div></div>
+        <div class="lright"><div class="num ${m.dir === "in" ? "pos" : "neg"}" style="font-weight:650" data-amt>${signed(m.amt)}</div><div class="lsub">${m.date}</div></div>
+      </div>`).join("")}
+  </div>`;
+
+lineChart(document.getElementById("advTrend"), trend, { axes: false });
+</script>
+</body>
+</html>

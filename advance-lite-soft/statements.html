@@ -18,21 +18,20 @@ function render() { view ? detail(view) : list(); }
 
 /* ---------- list ---------- */
 function list() {
-  const pend = STATEMENTS.filter(s => s.status === "Awaiting confirmation");
-  const posted = STATEMENTS.filter(s => s.status === "Posted");
+  const posted = STATEMENTS.filter(s => s.status === "Settled" || s.status === "Posted");
   document.getElementById("content").innerHTML = `
-    <div class="page-head"><div><h1>Statements</h1><p>Your weekly settlement statements. Open one to review the breakdown, or download it as PDF / CSV.</p></div></div>
+    <div class="page-head"><div><h1>Statements</h1><p>Statements appear here once our finance team has finalised the weekly reconciliation. Open one to review the breakdown, or download it as PDF / CSV.</p></div></div>
     <div class="kpis">
-      <div class="card kpi"><div><div class="lbl">Awaiting confirmation</div><div class="val num">${pend.length}</div><div class="cap">Please review before ${ADVANCE.nextSettlement}</div></div></div>
-      <div class="card kpi"><div><div class="lbl">Settled · this quarter</div><div class="val num" data-amt>${money(posted.reduce((a, s) => a + s.net, 0))}</div><div class="cap">${posted.length} posted statements</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Latest settled statement</div><div class="val num" data-amt>${money(STATEMENTS[0].net)}</div><div class="cap">${STATEMENTS[0].period} · settled ${STATEMENTS[0].updated.slice(0, 10)}</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Settled · this quarter</div><div class="val num" data-amt>${money(posted.reduce((a, s) => a + s.net, 0))}</div><div class="cap">${posted.length} statements posted to your wallet</div></div></div>
       <div class="card kpi"><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${money(RESERVE.balance)}</div><div class="cap">10% accrual · released on schedule</div></div></div>
       <div class="card kpi"><div><div class="lbl">Next settlement</div><div class="val" style="font-size:20px">${ADVANCE.nextSettlement}</div><div class="cap">Terms T+${ADVANCE.termsDays} · weekly cycle</div></div></div>
     </div>
     <div id="stTable"></div>`;
   new DataTable("#stTable", {
     rows: STATEMENTS, size: 8,
-    chips: ["All", "Awaiting confirmation", "Posted"].map(k => ({ k: k === "All" ? null : k, label: k })),
-    chipKey: r => r.status,
+    chips: ["All", "December", "November"].map(k => ({ k: k === "All" ? null : k, label: k })),
+    chipKey: r => r.period.startsWith("Dec") ? "December" : "November",
     searchKeys: ["id", "period"], searchPh: "Search statement no. or period",
     onClick: r => { view = r.id; render(); },
     cols: [
@@ -43,8 +42,9 @@ function list() {
       { t: "Net settlement", r: "right", render: r => `<span class="num strong" data-amt>${money(r.net)}</span>` },
       { t: "Status", render: r => pill(r.status) },
       { t: "Updated", render: r => `<span class="num small muted">${r.updated}</span>` },
-      { t: "Action", r: "right", render: r => `<button class="btn sm" onclick="event.stopPropagation();view='${r.id}';render()">View</button>
-        <button class="btn sm ghost" title="Download PDF" onclick="event.stopPropagation();downloadPdf(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}</button>` },
+      { t: "", r: "right", render: r => `<span class="link" onclick="event.stopPropagation();view='${r.id}';render()">View</span>` },
+      { t: "Download", r: "right", render: r => `<button class="btn sm" onclick="event.stopPropagation();downloadPdf(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>PDF</span></button>
+        <button class="btn sm" onclick="event.stopPropagation();downloadCsv(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>CSV</span></button>` },
     ],
   });
 }

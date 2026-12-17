@@ -73,7 +73,7 @@ for (let i = 0; i < 34; i++) {
 CHANNEL_TXN.sort((a, b) => b.time.localeCompare(a.time));
 
 const MOVES = [
-  { date: "Dec 15, 09:12", title: "Statement ST-2026-50 issued", sub: "Net settlement · Dec 06 – Dec 12", amt: 98629.54, dir: "in" },
+  { date: "Dec 15, 09:12", title: "Statement ST-2026-50 settled", sub: "Net settlement · Dec 06 – Dec 12", amt: 98629.54, dir: "in" },
   { date: "Dec 14, 02:44", title: "Transfer to Ads", sub: "TR-7721 · approved", amt: -5000.00, dir: "out" },
   { date: "Dec 12, 08:30", title: "Transfer to Fulfillment", sub: "TR-7718 · completed", amt: -2000.00, dir: "out" },
   { date: "Dec 10, 11:41", title: "PayPal payout received", sub: "PP-88512 · LuxeGear US", amt: 13390.36, dir: "in" },
@@ -108,7 +108,7 @@ function buildStatement(id, period, shops, gross, o = {}) {
     status: o.status || "Posted", updated: o.updated || "", groups, byShop };
 }
 const STATEMENTS = [
-  buildStatement("ST-2026-50", "Dec 06 – Dec 12, 2026", 4, 112840.20, { release: 4200, status: "Awaiting confirmation", updated: "2026-12-15 09:12" }),
+  buildStatement("ST-2026-50", "Dec 06 – Dec 12, 2026", 4, 112840.20, { release: 4200, status: "Settled", updated: "2026-12-15 09:12" }),
   buildStatement("ST-2026-49", "Nov 29 – Dec 05, 2026", 4, 104212.80, { release: 3200, ads: 5000, fulfill: 2000, updated: "2026-12-09 14:30" }),
   buildStatement("ST-2026-48", "Nov 22 – Nov 28, 2026", 4, 98210.10, { release: 2800, ads: 3000, fulfill: 1500, updated: "2026-12-02 11:05" }),
   buildStatement("ST-2026-47", "Nov 15 – Nov 21, 2026", 4, 89120.40, { release: 2400, ads: 2000, updated: "2026-11-26 16:44" }),

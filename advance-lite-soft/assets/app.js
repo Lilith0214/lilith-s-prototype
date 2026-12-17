@@ -78,7 +78,7 @@ function toggleAmts() {
   });
 }
 const PILL = {
-  "Success": "p-green", "Paid": "p-green", "Completed": "p-green", "Posted": "p-green", "Active": "p-green",
+  "Success": "p-green", "Paid": "p-green", "Completed": "p-green", "Posted": "p-green", "Active": "p-green", "Settled": "p-green",
   "Processing": "p-purple", "Pending": "p-orange", "Action required": "p-orange", "Reconciling": "p-orange", "Awaiting confirmation": "p-orange",
   "Refunded": "p-pink", "Partially refunded": "p-pink", "Failed": "p-red", "Rejected": "p-red",
 };

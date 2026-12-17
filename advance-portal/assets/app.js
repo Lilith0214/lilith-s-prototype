@@ -189,7 +189,10 @@ class DataTable {
             <button class="pg-btn" data-pg="next" ${this.page === pages ? "disabled" : ""}>${ICON.chevR}</button>
           </div></div>
       </div>`;
-    this.el.querySelectorAll("[data-chip]").forEach(b => b.addEventListener("click", () => { this.chip = this.chip === b.dataset.chip ? null : b.dataset.chip; this.page = 1; this.render(); }));
+    this.el.querySelectorAll("[data-chip]").forEach(b => b.addEventListener("click", () => {
+      const kk = b.dataset.chip === "null" ? null : b.dataset.chip;
+      this.chip = this.chip === kk ? null : kk; this.page = 1; this.render();
+    }));
     const qi = this.el.querySelector("[data-q]");
     if (qi) { qi.addEventListener("input", () => { this.q = qi.value; this.page = 1; const n = this.el.querySelector("[data-q]"); this.render(); const nn = this.el.querySelector("[data-q]"); nn.focus(); nn.setSelectionRange(nn.value.length, nn.value.length); }); }
     this.el.querySelector("[data-pg=prev]")?.addEventListener("click", () => { this.page--; this.render(); });

@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Wallets</title>
-<link rel="stylesheet" href="assets/app.css" />
+<link rel="stylesheet" href="assets/app.css?v=3" />
 </head>
 <body>
-<script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/data.js?v=3"></script>
+<script src="assets/app.js?v=3"></script>
 <script>
 shell("wallets", `<span class="muted">Wallets</span><span class="sep">/</span><span id="crumbTab">Balances</span>`);
 const TABS = { balances: "Balances", transactions: "Transactions", transfers: "Transfers", deposits: "Deposits" };
@@ -16,6 +16,8 @@ let tab = (location.hash.replace("#", "") in TABS) ? location.hash.replace("#", 
 
 function render() {
   document.getElementById("crumbTab").textContent = TABS[tab];
+  document.querySelectorAll(".nav-sub a").forEach(a =>
+    a.classList.toggle("active", a.getAttribute("href") === "wallets.html" + (tab === "balances" ? "" : "#" + tab)));
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div class="row"><div><h1>Wallets</h1><p>Hold, transfer and track funds across your business lines.</p></div>
     <div class="actions"><button class="btn" onclick="toast('Export queued — we will notify you when ready','ok')">${ICON.dl}<span>Export All</span></button>
@@ -151,6 +153,11 @@ function deposits() {
       <div class="tfoot"><span class="small">Reserve protects against chargebacks and refunds. Release follows the schedule agreed in your contract.</span></div>
     </div>`;
 }
+window.addEventListener("hashchange", () => {
+  const t = location.hash.replace("#", "");
+  const nt = t in TABS ? t : "balances";
+  if (nt !== tab) { tab = nt; render(); }
+});
 render();
 </script>
 </body>

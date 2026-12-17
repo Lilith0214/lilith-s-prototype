@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Shops & Revenue</title>
-<link rel="stylesheet" href="assets/app.css" />
+<link rel="stylesheet" href="assets/app.css?v=3" />
 </head>
 <body>
-<script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/data.js?v=3"></script>
+<script src="assets/app.js?v=3"></script>
 <script>
 shell("shops", `<span class="muted">Shops & Revenue</span><span class="sep">/</span><span id="crumbTab">By shop</span>`);
 const TABS = { shops: "By shop", orders: "Orders", incoming: "Incoming transactions" };
@@ -17,6 +17,8 @@ let tab = h in TABS ? h : "shops";
 
 function render() {
   document.getElementById("crumbTab").textContent = TABS[tab];
+  document.querySelectorAll(".nav-sub a").forEach(a =>
+    a.classList.toggle("active", a.getAttribute("href") === "shops.html" + (tab === "shops" ? "" : "#" + tab)));
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div class="row"><div><h1>${TABS[tab]}</h1><p>Track and reconcile what each store earned and what actually landed.</p></div>
     <div class="actions"><button class="btn" onclick="toast('Export queued — CSV will arrive by email','ok')">${ICON.dl}<span>Export All</span></button></div></div></div>
@@ -136,6 +138,14 @@ function incoming() {
     ],
   });
 }
+window.addEventListener("hashchange", () => {
+  const t = location.hash.replace("#", "");
+  if (t in TABS) { if (t !== tab) { tab = t; render(); } }
+  else if (t.startsWith("shop-")) {
+    if (tab !== "shops") { tab = "shops"; render(); }
+    shopDrawer(t.slice(5));
+  }
+});
 render();
 if (h.startsWith("shop-")) shopDrawer(h.slice(5));
 </script>

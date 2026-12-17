@@ -42,7 +42,7 @@
       <label class="remember"><input type="checkbox" id="remember" checked /> Remember this device</label>
 
       <button type="submit" class="btn primary block" id="goBtn">Sign in</button>
-      <div class="demo-hint">Prototype demo: any valid email + a 6-character password.</div>
+      <div class="demo-hint">Prototype demo: enter anything — you'll be signed in.</div>
       <p class="alt">New here? <span class="link" id="request">Request access</span></p>
     </form>
   </main>
@@ -63,14 +63,8 @@ document.getElementById("forgot").addEventListener("click", () =>
 document.getElementById("request").addEventListener("click", () =>
   toast("We've let your account manager know — they'll email you an invite", "ok"));
 
-const emailOk = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
 document.getElementById("loginForm").addEventListener("submit", e => {
   e.preventDefault();
-  const em = document.getElementById("em"), pw = document.getElementById("pw");
-  const e1 = !emailOk(em.value.trim()), e2 = pw.value.length < 6;
-  document.getElementById("fEmail").classList.toggle("f-bad", e1);
-  document.getElementById("fPass").classList.toggle("f-bad", e2);
-  if (e1 || e2) return;
   const btn = document.getElementById("goBtn");
   btn.disabled = true; btn.textContent = "Signing in…";
   setTimeout(() => {
@@ -78,8 +72,6 @@ document.getElementById("loginForm").addEventListener("submit", e => {
     setTimeout(() => location.href = "index.html", 500);
   }, 800);
 });
-["em", "pw"].forEach(id => document.getElementById(id).addEventListener("input", e =>
-  e.target.closest("[id^=f]").classList.remove("f-bad")));
 </script>
 </body>
 </html>

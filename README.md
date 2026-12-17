@@ -122,3 +122,12 @@ node server.js
 `advance-lite/`：看板（总余额两层拆解）/ 店铺订单明细（按店铺切换）/ 渠道流水明细（按渠道切换）。
 
 线上地址：<https://lilith0214.github.io/lilith-s-prototype/advance-lite/>
+
+## advance-lite 风格变体（同内容 3 页，仅视觉不同）
+
+- Mono（原版）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite/>
+- Noir 深色私行：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-noir/>
+- Swiss 瑞士网格：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-swiss/>
+- Soft 奶油柔和：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-soft/>
+
+每页左下角 Styles 可互切对比。

@@ -34,6 +34,7 @@ function shell(active, crumb) {
       <div class="side-foot">
         <div class="lbl">Northwind Trading Co.</div>
         <div class="val" style="font-size:13px;font-family:inherit;color:var(--sub)">Account ADV-10245</div>
+        <div class="styles">Styles: <a class="cur" href="../advance-lite/">Mono</a> · <a class="" href="../advance-lite-noir/">Noir</a> · <a class="" href="../advance-lite-swiss/">Swiss</a> · <a class="" href="../advance-lite-soft/">Soft</a></div>
       </div>
     </aside>
     <div class="main">

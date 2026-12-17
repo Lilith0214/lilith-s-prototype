@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Channel Transactions</title>
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+shell("channels", `Channel Transactions`);
+let ch = "all";
+const sym = c => c === "EUR" ? "€" : "US$";
+const usd = t => t.net * FX[t.ccy];
+
+function scope() { return ch === "all" ? CHANNEL_TXN : CHANNEL_TXN.filter(t => t.channel === ch); }
+
+function render() {
+  const rs = scope();
+  const grossIn = rs.filter(t => t.gross > 0).reduce((a, t) => a + t.gross * FX[t.ccy], 0);
+  const fees = rs.reduce((a, t) => a + t.fees * FX[t.ccy], 0);
+  const net = rs.reduce((a, t) => a + usd(t), 0);
+
+  document.getElementById("content").innerHTML = `
+    <div class="page-head"><div class="row"><div><h1>Channel transactions</h1><p>Money that actually landed in your collection accounts, by payment channel.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Export queued — CSV will arrive by email','ok')">${ICON.dl}<span>Export All</span></button></div></div></div>
+
+    <div class="picker">
+      <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${CHANNEL_TXN.length} records</span></button>
+      ${CHANNELS.map(c => `<button class="pick ${ch === c ? "on" : ""}" data-c="${c}"><b>${c}</b><span>${CHANNEL_TXN.filter(t => t.channel === c).length} records</span></button>`).join("")}
+    </div>
+
+    <div class="sumband">
+      <div class="s"><div class="l">Gross in</div><div class="v num" data-amt>${money(grossIn)}</div><div class="c">positive movements</div></div>
+      <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>${money(fees)}</div><div class="c">deducted by provider</div></div>
+      <div class="s"><div class="l">Net</div><div class="v num" data-amt>${money(net)}</div><div class="c">before our service fee</div></div>
+      <div class="s"><div class="l">Records</div><div class="v num">${rs.length}</div><div class="c">last 30 days</div></div>
+    </div>
+
+    <div id="chTable"></div>`;
+
+  document.querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => { ch = b.dataset.c; render(); }));
+
+  new DataTable("#chTable", {
+    rows: scope(), size: 10,
+    chips: ["All", "Payment", "Payout", "Refund", "Chargeback", "Fee"].map(k => ({ k: k === "All" ? null : k, label: k })),
+    chipKey: r => r.type,
+    searchKeys: ["ref", "shop", "channel"], searchPh: "Search reference / shop / channel",
+    cols: [
+      { t: "Time", render: r => `<span class="num small">${r.time}</span>` },
+      { t: "Reference", render: r => `<span class="num cell-title">${r.ref}</span>` },
+      ...(ch === "all" ? [{ t: "Channel", render: r => `<span class="tflag">${r.channel}</span>` }] : []),
+      { t: "Shop", render: r => r.shop },
+      { t: "Type", render: r => r.type },
+      { t: "Gross", r: "right", render: r => `<span class="num" data-amt>${money(r.gross, sym(r.ccy))}</span>` },
+      { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? money(r.fees, sym(r.ccy)) : "—"}</span>` },
+      { t: "Net", r: "right", render: r => `<span class="num strong" data-amt>${money(r.net, sym(r.ccy))}</span>` },
+      { t: "Statement period", render: r => `<span class="small">${r.period}</span>` },
+      { t: "Status", render: r => pill(r.status) },
+    ],
+  });
+}
+render();
+</script>
+</body>
+</html>

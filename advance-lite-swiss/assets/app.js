@@ -31,11 +31,6 @@ function shell(active, crumb) {
     <aside class="side">
       <div class="brand"><b class="word">Advance</b><span class="sub">Client Portal</span></div>
       <nav class="nav">${nav}</nav>
-      <div class="side-foot">
-        <div class="lbl">Northwind Trading Co.</div>
-        <div class="val" style="font-size:13px;font-family:inherit;color:var(--sub)">Account ADV-10245</div>
-        <div class="styles">Styles: <a class="" href="../advance-lite/">Mono</a> · <a class="" href="../advance-lite-noir/">Noir</a> · <a class="cur" href="../advance-lite-swiss/">Swiss</a> · <a class="" href="../advance-lite-soft/">Soft</a></div>
-      </div>
     </aside>
     <div class="main">
       <header class="top">

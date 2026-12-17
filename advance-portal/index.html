@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Home</title>
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+shell("home", "Home");
+const C = DATA.customer;
+const advance = DATA.wallets.filter(w => w.line === "Advance");
+const advUsd = advance.find(w => w.ccy === "USD").available;
+const advEur = advance.find(w => w.ccy === "EUR").available;
+const awaitStmt = DATA.statements.find(s => s.status === "Awaiting confirmation");
+const inTransit = DATA.incoming.filter(t => t.status === "Processing" || t.status === "Action required").reduce((a, t) => a + t.gross, 0);
+const creditLeft = C.creditLimit - C.creditUsed;
+
+document.getElementById("content").innerHTML = `
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="chip" style="background:var(--green-soft);color:var(--green)">${ICON.wallet}</div>
+      <div><div class="lbl">Available Balance</div><div class="val num" data-amt>${money(advUsd, "US$")}</div>
+      <div class="cap"><span class="live"></span>Across ${advance.length} advance wallets · updated 17:42 UTC+0</div></div>
+    </div>
+    <div class="card kpi">
+      <div class="chip" style="background:var(--orange-soft);color:var(--orange)">${ICON.doc}</div>
+      <div><div class="lbl">Awaiting Your Confirmation</div><div class="val num" data-amt>${money(awaitStmt.net, "US$")}</div>
+      <div class="cap">Statement ${awaitStmt.id} · ${awaitStmt.period}</div></div>
+    </div>
+    <div class="card kpi">
+      <div class="chip" style="background:var(--blue-soft);color:var(--blue)">${ICON.credit}</div>
+      <div><div class="lbl">In-transit Receipts</div><div class="val num" data-amt>${money(inTransit, "US$")}</div>
+      <div class="cap">Channel payouts not yet settled</div></div>
+    </div>
+    <div class="card kpi">
+      <div class="chip" style="background:var(--purple-soft);color:var(--purple)">${ICON.credit}</div>
+      <div><div class="lbl">Credit Available</div><div class="val num" data-amt>${money(creditLeft, "US$")}</div>
+      <div class="cap">of ${money(C.creditLimit, "US$")} · ${Math.round(C.creditUsed / C.creditLimit * 100)}% used · T+${C.termsDays}</div></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-h" style="display:flex;align-items:flex-start">
+        <div><h3>Total Balance (Advance wallets)</h3><p>Available balance across all currencies</p></div>
+        <div class="range-chips" style="margin-left:auto" id="range">
+          <button data-r="7D">7D</button><button data-r="30D" class="on">30D</button><button data-r="90D">90D</button>
+        </div>
+      </div>
+      <div class="card-b chart-wrap">
+        <svg id="chart" style="width:100%;height:230px"></svg>
+        <div class="chart-tip" id="tip"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h" style="display:flex;align-items:center">
+        <div><h3>Action Center</h3><p>Items that need attention</p></div>
+        <span class="link" style="margin-left:auto" onclick="location='statements.html'">View all</span>
+      </div>
+      <div style="margin-top:8px">
+        <div class="list-row" onclick="location='statements.html#${awaitStmt.id}'">
+          <div class="lchip" style="background:var(--red-soft);color:var(--red)">!</div>
+          <div><div class="ltitle">Confirm statement ${awaitStmt.id}</div><div class="lsub">${awaitStmt.period} · net ${money(awaitStmt.net)}</div></div>
+          <div class="lright"><span class="pill p-red plain">High</span>${ICON.chevR}</div>
+        </div>
+        <div class="list-row" onclick="location='wallets.html#transfers'">
+          <div class="lchip" style="background:var(--orange-soft);color:var(--orange)">↔</div>
+          <div><div class="ltitle">Transfer TR-7725 pending approval</div><div class="lsub">${money(8000)} to Ads · submitted Dec 15</div></div>
+          <div class="lright"><span class="pill p-orange plain">Medium</span>${ICON.chevR}</div>
+        </div>
+        <div class="list-row" onclick="location='statements.html#ST-2026-47'">
+          <div class="lchip" style="background:var(--purple-soft);color:var(--purple)">?</div>
+          <div><div class="ltitle">Objection under review — ${"ST-2026-47"}</div><div class="lsub">Chargeback amount query · finance replied Dec 12</div></div>
+          <div class="lright"><span class="pill p-orange plain">Medium</span>${ICON.chevR}</div>
+        </div>
+        <div class="list-row" onclick="location='credit.html'">
+          <div class="lchip" style="background:var(--blue-soft);color:var(--blue)">◷</div>
+          <div><div class="ltitle">Next settlement ${C.nextSettlement}</div><div class="lsub">Current period ${C.currentPeriod}</div></div>
+          <div class="lright"><span class="pill p-grey plain">Info</span>${ICON.chevR}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title"><h3>Wallets by business line</h3><span class="link" onclick="location='wallets.html'">Manage wallets ${ICON.ext}</span></div>
+  <div class="wallet-cards" style="margin-bottom:20px">
+    ${DATA.wallets.map(w => `
+      <div class="card wcard" onclick="location='wallets.html'">
+        <div class="tagline"><div class="wicon" style="background:${w.color}18;color:${w.color}">${w.icon}</div>
+          <div><h4>${w.line} · ${w.ccy}</h4><div class="sub">${w.note}</div></div></div>
+        <div class="amt num" data-amt>${money(w.available, w.ccy === "EUR" ? "€" : "US$")}</div>
+        <div class="row2"><span>Frozen ${money(w.frozen, w.ccy === "EUR" ? "€" : "US$", true)}</span><span class="small muted">${w.updated}</span></div>
+        <div class="go">${ICON.chevR}</div>
+      </div>`).join("")}
+  </div>
+
+  <div class="grid-2" style="grid-template-columns:1fr 1fr 380px">
+    <div class="card">
+      <div class="card-h" style="display:flex;align-items:center"><div><h3>Recent transactions</h3><p>Latest wallet movements</p></div><span class="link" style="margin-left:auto" onclick="location='wallets.html#transactions'">View all</span></div>
+      <div style="margin-top:6px">
+        ${DATA.transactions.slice(0, 5).map(t => `
+          <div class="list-row">
+            <div class="lchip" style="background:${t.amount >= 0 ? "var(--green-soft);color:var(--green)" : "var(--red-soft);color:var(--red)"}">${t.amount >= 0 ? "↑" : "↓"}</div>
+            <div><div class="ltitle">${t.type}</div><div class="lsub">${t.wallet} · ${t.ref} · ${t.date}</div></div>
+            <div class="lright"><div class="num ${t.amount >= 0 ? "pos" : "neg"}" style="font-weight:650">${signed(t.amount)}</div>${pill(t.status)}</div>
+          </div>`).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h" style="display:flex;align-items:center"><div><h3>Shop revenue</h3><p>Net received · last 30 days</p></div><span class="link" style="margin-left:auto" onclick="location='shops.html'">View all</span></div>
+      <div style="margin-top:10px;padding:0 4px 8px">
+        ${DATA.shops.map(s => `
+          <div class="list-row" style="border-radius:10px" onclick="location='shops.html#shop-${s.id}'">
+            <div><div class="ltitle">${s.name}</div><div class="lsub">${s.channel} · ${s.orders30.toLocaleString()} orders</div></div>
+            <div class="lright"><div class="num" style="font-weight:650" data-amt>${money(s.net30)}</div><svg width="120" height="30"><path id="sp-${s.id}" fill="none" stroke="#5457d6" stroke-width="1.6"/></svg></div>
+          </div>`).join("")}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>Quick actions</h3><p>Common workflows</p></div>
+      <div class="card-b qa">
+        <div class="qa-item" onclick="location='wallets.html#transfers'"><div class="lchip" style="background:var(--primary-soft);color:var(--primary)">↔</div><div><b>Request transfer</b><span>Move funds to Ads / Fulfillment</span></div><span class="chev">${ICON.chevR}</span></div>
+        <div class="qa-item" onclick="location='statements.html'"><div class="lchip" style="background:var(--green-soft);color:var(--green)">✓</div><div><b>Review statements</b><span>Confirm or raise objection</span></div><span class="chev">${ICON.chevR}</span></div>
+        <div class="qa-item" onclick="location='shops.html#incoming'"><div class="lchip" style="background:var(--blue-soft);color:var(--blue)">↓</div><div><b>Check receipts</b><span>Channel incoming transactions</span></div><span class="chev">${ICON.chevR}</span></div>
+        <div class="qa-item" onclick="location='credit.html'"><div class="lchip" style="background:var(--purple-soft);color:var(--purple)">◔</div><div><b>Credit & terms</b><span>Limit usage & settlement dates</span></div><span class="chev">${ICON.chevR}</span></div>
+      </div>
+    </div>
+  </div>`;
+
+let range = "30D";
+function draw() {
+  const s = DATA.balanceSeries[range];
+  areaChart(document.getElementById("chart"), s, dayLabels(s.length));
+}
+document.querySelectorAll("#range button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#range button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); range = b.dataset.r; draw();
+}));
+draw();
+Object.entries(DATA.shopRevenueSeries).forEach(([id, s]) => spark(document.getElementById("sp-" + id), s));
+</script>
+</body>
+</html>

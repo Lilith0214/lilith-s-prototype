@@ -110,3 +110,9 @@ node server.js
 - 日初余额由前一日期终回推时带「推算」标签；备注仅记录定时任务执行结果（系统写入，无人工编辑）。
 - 操作列「监控日志详情」打开宽抽屉（双列，含账户 ID 与关联任务执行记录 ID）；抽屉内「跳转收付流水页」带参真实跳转 `fund-flow/`：时间范围 = 该行发生日期（当日），平台 + 账户号限定为该资金账户，fund-flow 自动解析参数并应用筛选（toast 提示）。顶部「收付流水」页签也可切换。
 - 筛选、排序（发生日期 / 发生额 / 余额差额）、导出 CSV、深色模式可用。
+
+## 垫资对客客户端原型
+
+页面在 `advance-portal/`，英文对客界面（看板+明细）：Home / Wallets / Shops & Revenue / Statements / Credit & Terms。
+
+线上地址：<https://lilith0214.github.io/lilith-s-prototype/advance-portal/> ，字段清单与页面层级见 `advance-portal/README.md`。

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Credit & Terms</title>
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+shell("credit", `Credit & Terms`);
+const C = DATA.customer;
+const used = C.creditUsed, left = C.creditLimit - used, util = Math.round(used / C.creditLimit * 100);
+
+document.getElementById("content").innerHTML = `
+  <div class="page-head"><div><h1>Credit & settlement terms</h1><p>Advance credit available to you and how each settlement period uses it. Data comes from the fund platform.</p></div></div>
+  <div class="kpis">
+    <div class="card kpi"><div class="chip" style="background:var(--primary-soft);color:var(--primary)">${ICON.credit}</div><div><div class="lbl">Credit limit</div><div class="val num" data-amt>${money(C.creditLimit)}</div><div class="cap">Contract ADV-10245 · reviewed quarterly</div></div></div>
+    <div class="card kpi warn"><div class="chip" style="background:var(--orange-soft);color:var(--orange)">◔</div><div><div class="lbl">Used credit</div><div class="val num" data-amt>${money(used)}</div><div class="cap">${util}% utilization</div></div></div>
+    <div class="card kpi good"><div class="chip" style="background:var(--green-soft);color:var(--green)">✓</div><div><div class="lbl">Available credit</div><div class="val num" data-amt>${money(left)}</div><div class="cap">Releases automatically on settlement</div></div></div>
+    <div class="card kpi"><div class="chip" style="background:var(--purple-soft);color:var(--purple)">◷</div><div><div class="lbl">Settlement terms</div><div class="val">T+${C.termsDays}</div><div class="cap">Weekly cycle · next ${C.nextSettlement}</div></div></div>
+  </div>
+
+  <div class="grid-2" style="grid-template-columns:1fr 380px">
+    <div class="card">
+      <div class="card-h"><h3>How your credit works</h3><p>Advance pays your business lines before the statement settles</p></div>
+      <div class="card-b">
+        <div class="bar" style="margin-bottom:8px"><i style="width:${util}%"></i></div>
+        <div class="small muted" style="margin-bottom:18px">${money(used)} of ${money(C.creditLimit)} in use. Credit is held when a transfer or withdrawal exceeds your Advance balance, and released when the covering statement is confirmed and posted.</div>
+        <div class="list-row" style="padding-left:0;padding-right:0">
+          <div class="lchip" style="background:var(--green-soft);color:var(--green)">1</div>
+          <div><div class="ltitle">Statement issued</div><div class="lsub">Weekly, after channel data is reconciled</div></div>
+          <div class="lright small muted">Mon</div>
+        </div>
+        <div class="list-row" style="padding-left:0;padding-right:0">
+          <div class="lchip" style="background:var(--orange-soft);color:var(--orange)">2</div>
+          <div><div class="ltitle">You confirm (or object)</div><div class="lsub">Within the response window on the statement</div></div>
+          <div class="lright small muted">≤ 3 days</div>
+        </div>
+        <div class="list-row" style="padding-left:0;padding-right:0">
+          <div class="lchip" style="background:var(--blue-soft);color:var(--blue)">3</div>
+          <div><div class="ltitle">Finance posts settlement</div><div class="lsub">Net amount credited to Advance wallet</div></div>
+          <div class="lright small muted">T+${C.termsDays}</div>
+        </div>
+        <div class="list-row" style="padding-left:0;padding-right:0;border-bottom:0">
+          <div class="lchip" style="background:var(--purple-soft);color:var(--purple)">4</div>
+          <div><div class="ltitle">Credit released</div><div class="lsub">Holds from transfers & withdrawals are freed</div></div>
+          <div class="lright small muted">same day</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>Current period</h3><p>${C.currentPeriod}</p></div>
+      <div class="card-b">
+        <div class="sumrow"><span>Statement</span><b>ST-2026-50</b></div>
+        <div class="sumrow"><span>Status</span><b>${pill("Awaiting confirmation")}</b></div>
+        <div class="sumrow"><span>Net settlement</span><b class="num">${money(98629.54)}</b></div>
+        <div class="sumrow"><span>Credit held by this period</span><b class="num">${money(42300)}</b></div>
+        <div class="sumrow total"><span>Settles on</span><b>${C.nextSettlement}</b></div>
+        <div style="margin-top:14px;display:flex;gap:10px">
+          <button class="btn primary" onclick="location='statements.html#ST-2026-50'">Review statement</button>
+          <button class="btn" onclick="toast('Terms document downloaded','ok')">${ICON.dl}<span>Terms (PDF)</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="usageTable"></div>`;
+
+new DataTable("#usageTable", {
+  rows: DATA.creditUsage, size: 8,
+  searchKeys: ["ref", "type"], searchPh: "Search reference or type",
+  chips: ["All", "Statement hold", "Transfer hold", "Release"].map(k => ({ k: k === "All" ? null : k, label: k })),
+  chipKey: r => r.type,
+  cols: [
+    { t: "Date", render: r => `<span class="num small">${r.date}</span>` },
+    { t: "Type", render: r => `<span class="cell-title">${r.type}</span>` },
+    { t: "Reference", render: r => `<span class="num muted">${r.ref}</span>` },
+    { t: "Amount", r: "right", render: r => r.dir === "hold" ? signed(r.amount).replace("pos", "neg").replace("+", "-") : `<span class="num pos">+${money(-r.amount).replace("-", "")}</span>` },
+    { t: "Credit used after", r: "right", render: r => `<span class="num" data-amt>${money(r.after)}</span>` },
+    { t: "Status", render: r => pill(r.status) },
+  ],
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Statements</title>
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+shell("statements", "Statements");
+const C = DATA.customer;
+
+document.getElementById("content").innerHTML = `
+  <div class="page-head"><div class="row"><div><h1>Settlement statements</h1><p>Weekly reconciliation per settlement period. Review the breakdown, then confirm or raise an objection.</p></div>
+  <div class="actions"><button class="btn" onclick="toast('Export queued','ok')">${ICON.dl}<span>Export All</span></button></div></div></div>
+  <div class="kpis">
+    <div class="card kpi warn"><div class="chip" style="background:var(--orange-soft);color:var(--orange)">!</div><div><div class="lbl">Awaiting your confirmation</div><div class="val num">${DATA.statements.filter(s => s.status === "Awaiting confirmation").length}</div><div class="cap">Please respond before ${C.nextSettlement}</div></div></div>
+    <div class="card kpi"><div class="chip" style="background:var(--green-soft);color:var(--green)">✓</div><div><div class="lbl">Settled · this quarter</div><div class="val num" data-amt>${money(DATA.statements.filter(s => s.status === "Posted").reduce((a, s) => a + s.net, 0))}</div><div class="cap">Posted to Advance wallet</div></div></div>
+    <div class="card kpi"><div class="chip" style="background:var(--blue-soft);color:var(--blue)">🛡</div><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${money(DATA.reserve.balance)}</div><div class="cap">${C.reservePct}% accrual · releases on schedule</div></div></div>
+    <div class="card kpi"><div class="chip" style="background:var(--purple-soft);color:var(--purple)">◷</div><div><div class="lbl">Next settlement</div><div class="val num" style="font-size:16px">${C.nextSettlement}</div><div class="cap">Terms T+${C.termsDays} · current ${C.currentPeriod}</div></div></div>
+  </div>
+  <div id="stTable"></div>`;
+
+const tbl = new DataTable("#stTable", {
+  rows: DATA.statements, size: 8,
+  chips: ["All", "Awaiting confirmation", "Posted", "In dispute", "Draft"].map(k => ({ k: k === "All" ? null : k, label: k })),
+  chipKey: r => r.status,
+  searchKeys: ["id", "period"], searchPh: "Search statement no. or period",
+  onClick: r => openStatement(r.id),
+  cols: [
+    { t: "Statement", render: r => `<div class="cell-title">${r.id}</div><div class="cell-sub">${r.shops} shops</div>` },
+    { t: "Settlement period", render: r => r.period },
+    { t: "Gross revenue", r: "right", render: r => `<span class="num" data-amt>${money(r.gross)}</span>` },
+    { t: "Deductions", r: "right", render: r => `<span class="num neg">-${money(r.deductions).replace("-", "")}</span>` },
+    { t: "Net settlement", r: "right", render: r => `<span class="num strong" data-amt>${money(r.net)}</span>` },
+    { t: "Status", render: r => pill(r.status) },
+    { t: "Updated", render: r => `<span class="num small muted">${r.updated}</span>` },
+    { t: "Action", r: "right", render: r => r.status === "Awaiting confirmation"
+        ? `<button class="btn sm primary" onclick="event.stopPropagation();confirmStmt('${r.id}')">Confirm</button>`
+        : `<button class="btn sm" onclick="event.stopPropagation();openStatement('${r.id}')">View</button>` },
+  ],
+});
+
+function groupRows(bd) {
+  const groups = [];
+  for (const [g, n, v] of bd) {
+    let cur = groups[groups.length - 1];
+    if (!cur || cur[0] !== g) { cur = [g, []]; groups.push(cur); }
+    cur[1].push([n, v]);
+  }
+  return groups.map(([g, rows]) =>
+    `<div class="bd-group">${g}</div>` + rows.map(([n, v]) =>
+      `<div class="bd-row"><span class="n">${n}</span><span class="v num ${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : "-"}${money(Math.abs(v)).replace("-", "")}</span></div>`).join("")
+  ).join("");
+}
+
+function openStatement(id) {
+  const s = DATA.statements.find(x => x.id === id);
+  const bd = s.breakdown.length ? s.breakdown : DATA.statements[1].breakdown;
+  openDrawer(`${s.id} · ${s.period}`, `${s.shops} shops · ${s.ccy} · updated ${s.updated}`, `
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h" style="display:flex;align-items:center"><div><h3>Statement breakdown</h3><p>Amounts converted at settlement FX rates</p></div><span style="margin-left:auto">${pill(s.status)}</span></div>
+      <div style="padding:6px 4px 12px">
+        ${groupRows(bd)}
+        <div class="bd-row net"><span class="n">Net settlement (final)</span><span class="v num">${money(s.net)}</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h"><h3>Revenue by shop</h3></div>
+      <table class="tbl"><thead><tr><th>Shop</th><th class="r">Gross</th><th class="r">Refunds</th><th class="r">Channel fees</th><th class="r">Net</th></tr></thead>
+      <tbody>${DATA.shops.slice(0, s.shops).map(x => {
+        const g = x.revenue30 / 4.3, rf = x.refunds30 / 4.3, fe = x.fees30 / 4.3;
+        return `<tr><td class="cell-title">${x.name}</td><td class="r num">${money(g, x.ccy === "EUR" ? "€" : "US$")}</td><td class="r num neg">-${money(rf, x.ccy === "EUR" ? "€" : "US$").replace("-", "")}</td><td class="r num neg">-${money(fe, x.ccy === "EUR" ? "€" : "US$").replace("-", "")}</td><td class="r num strong">${money(g - rf - fe, x.ccy === "EUR" ? "€" : "US$")}</td></tr>`;
+      }).join("")}</tbody></table>
+    </div>
+    <div style="display:flex;gap:10px">
+      ${s.status === "Awaiting confirmation" ? `
+        <button class="btn primary" onclick="confirmStmt('${s.id}')">✓ Confirm statement</button>
+        <button class="btn" onclick="objectStmt('${s.id}')">Raise objection</button>` : ""}
+      ${s.status === "In dispute" ? `<span class="pill p-red">Objection under review — finance will update this statement</span>` : ""}
+      <button class="btn" style="margin-left:auto" onclick="toast('Statement PDF generated — check Downloads','ok')">${ICON.dl}<span>Download PDF</span></button>
+    </div>`);
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+}
+
+function confirmStmt(id) {
+  const s = DATA.statements.find(x => x.id === id);
+  openModal("Confirm statement " + s.id, `
+    <div class="hint">${ICON.doc}<span>By confirming you agree the revenue, fees, reserve and net settlement above are correct. The net amount will be posted to your Advance wallet after finance approval.</span></div>
+    <div class="sumrow"><span>Gross revenue</span><b class="num">${money(s.gross)}</b></div>
+    <div class="sumrow"><span>Total deductions</span><b class="num neg">-${money(s.deductions).replace("-", "")}</b></div>
+    <div class="sumrow total"><span>Net settlement</span><b class="num">${money(s.net)}</b></div>
+    <div class="field" style="margin-top:16px"><label><input type="checkbox" id="cfOk" style="width:auto;margin-right:8px">I have reviewed and accept statement ${s.id}</label></div>`,
+    `<button class="btn" onclick="closeModal()">Not yet</button><button class="btn primary" id="cfBtn" onclick="doConfirm('${id}')">Confirm</button>`);
+}
+function doConfirm(id) {
+  if (!document.getElementById("cfOk").checked) { toast("Please tick the confirmation checkbox first", "warn"); return; }
+  const s = DATA.statements.find(x => x.id === id);
+  s.status = "Posted"; s.updated = "2026-12-17 17:56";
+  closeModal(); closeDrawer(); tbl.render();
+  toast(`${s.id} confirmed — net ${money(s.net)} will post after finance approval`, "ok");
+}
+function objectStmt(id) {
+  const s = DATA.statements.find(x => x.id === id);
+  openModal("Raise an objection", `
+    <div class="field"><label>Line in question</label><select><option>Transaction fees</option><option>Service fee (6.5%)</option><option>Reserve deduction (10%)</option><option>Chargebacks</option><option>Net settlement total</option></select></div>
+    <div class="field"><label>What looks wrong?</label><textarea rows="4" placeholder="e.g. 12 transactions dated Nov 30 appear in the Dec 06–12 period…"></textarea></div>
+    <div class="field"><label>Attach evidence (optional)</label><input type="file"></div>`,
+    `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="doObject('${id}')">Submit objection</button>`);
+}
+function doObject(id) {
+  const s = DATA.statements.find(x => x.id === id);
+  s.status = "In dispute"; s.updated = "2026-12-17 17:56";
+  closeModal(); closeDrawer(); tbl.render();
+  toast(`Objection filed for ${s.id} — finance responds within 2 business days`, "ok");
+}
+const hid = location.hash.replace("#", "");
+if (DATA.statements.some(s => s.id === hid)) openStatement(hid);
+</script>
+</body>
+</html>

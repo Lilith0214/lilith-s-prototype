@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Shops & Revenue</title>
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+shell("shops", `<span class="muted">Shops & Revenue</span><span class="sep">/</span><span id="crumbTab">By shop</span>`);
+const TABS = { shops: "By shop", orders: "Orders", incoming: "Incoming transactions" };
+const h = location.hash.replace("#", "");
+let tab = h in TABS ? h : "shops";
+
+function render() {
+  document.getElementById("crumbTab").textContent = TABS[tab];
+  document.getElementById("content").innerHTML = `
+    <div class="page-head"><div class="row"><div><h1>${TABS[tab]}</h1><p>Track and reconcile what each store earned and what actually landed.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Export queued — CSV will arrive by email','ok')">${ICON.dl}<span>Export All</span></button></div></div></div>
+    <div class="tabs">${Object.entries(TABS).map(([k, v]) => `<button class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${v}</button>`).join("")}</div>
+    <div id="pane"></div>`;
+  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); }));
+  ({ shops, orders, incoming })[tab]();
+}
+
+/* ---- By shop ---- */
+function shops() {
+  const tot = k => DATA.shops.reduce((a, s) => a + s[k], 0);
+  document.getElementById("pane").innerHTML = `
+    <div class="kpis">
+      <div class="card kpi"><div class="chip" style="background:var(--green-soft);color:var(--green)">Σ</div><div><div class="lbl">Gross revenue · 30d</div><div class="val num" data-amt>${money(tot("revenue30"))}</div><div class="cap">Across ${DATA.shops.length} active stores</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--blue-soft);color:var(--blue)">▤</div><div><div class="lbl">Orders · 30d</div><div class="val num">${tot("orders30").toLocaleString()}</div><div class="cap">Paid store orders</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--red-soft);color:var(--red)">↺</div><div><div class="lbl">Refunds · 30d</div><div class="val num" data-amt>${money(tot("refunds30"))}</div><div class="cap">${(tot("refunds30") / tot("revenue30") * 100).toFixed(1)}% of gross</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--purple-soft);color:var(--purple)">✓</div><div><div class="lbl">Net received · 30d</div><div class="val num" data-amt>${money(tot("net30"))}</div><div class="cap">After channel fees</div></div></div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><div class="search">${ICON.search}<input placeholder="Search shop or domain" id="shopQ"></div><span class="small muted" style="margin-left:auto">Click a row for the shop breakdown</span></div>
+      <table class="tbl"><thead><tr><th>Shop</th><th>Channel</th><th class="r">Orders · 30d</th><th class="r">Gross revenue</th><th class="r">Refunds</th><th class="r">Channel fees</th><th class="r">Net received</th><th>Status</th><th></th></tr></thead>
+      <tbody id="shopRows"></tbody></table>
+      <div class="tfoot"><span id="shopCount"></span></div>
+    </div>`;
+  const draw = q => {
+    const rs = DATA.shops.filter(s => !q || (s.name + s.domain).toLowerCase().includes(q.toLowerCase()));
+    document.getElementById("shopRows").innerHTML = rs.map(s => `
+      <tr class="clickable" data-id="${s.id}">
+        <td><div class="cell-title">${s.name}</div><div class="cell-sub">${s.domain} · ${s.platform}</div></td>
+        <td><span class="tflag" style="background:var(--blue-soft);color:var(--blue)">${s.channel}</span></td>
+        <td class="r num">${s.orders30.toLocaleString()}</td>
+        <td class="r num" data-amt>${money(s.revenue30, s.ccy === "EUR" ? "€" : "US$")}</td>
+        <td class="r num neg">-${money(s.refunds30, s.ccy === "EUR" ? "€" : "US$").replace("-", "")}</td>
+        <td class="r num neg">-${money(s.fees30, s.ccy === "EUR" ? "€" : "US$").replace("-", "")}</td>
+        <td class="r num strong" data-amt>${money(s.net30, s.ccy === "EUR" ? "€" : "US$")}</td>
+        <td>${pill(s.status)}</td>
+        <td class="r muted">${ICON.chevR}</td>
+      </tr>`).join("") || `<tr><td colspan="9"><div class="empty">No shops match</div></td></tr>`;
+    document.getElementById("shopCount").textContent = `Total ${rs.length} shops`;
+    document.querySelectorAll("#shopRows tr[data-id]").forEach(tr => tr.addEventListener("click", () => shopDrawer(tr.dataset.id)));
+  };
+  draw("");
+  document.getElementById("shopQ").addEventListener("input", e => draw(e.target.value));
+}
+
+function shopDrawer(id) {
+  const s = DATA.shops.find(x => x.id === id);
+  const ser = DATA.shopRevenueSeries[id];
+  const ords = DATA.orders.filter(o => o.shop === s.name);
+  const inc = DATA.incoming.filter(t => t.shop === s.name);
+  openDrawer(s.name, `${s.domain} · ${s.channel} · last 30 days`, `
+    <div class="grid-3" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">
+      <div class="card kpi" style="padding:13px 15px"><div><div class="lbl">Gross revenue</div><div class="val num" style="font-size:17px" data-amt>${money(s.revenue30, s.ccy === "EUR" ? "€" : "US$")}</div></div></div>
+      <div class="card kpi" style="padding:13px 15px"><div><div class="lbl">Net received</div><div class="val num" style="font-size:17px" data-amt>${money(s.net30, s.ccy === "EUR" ? "€" : "US$")}</div></div></div>
+      <div class="card kpi" style="padding:13px 15px"><div><div class="lbl">Orders</div><div class="val num" style="font-size:17px">${s.orders30.toLocaleString()}</div></div></div>
+    </div>
+    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Revenue trend</h3><p>Net received by week (US$ thousands)</p></div>
+      <div class="card-b chart-wrap"><svg id="shopChart" style="width:100%;height:150px"></svg><div class="chart-tip"></div></div></div>
+    <div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Recent orders</h3></div>
+      <table class="tbl"><thead><tr><th>Order</th><th>Paid</th><th>Method</th><th class="r">Total</th><th>Settlement period</th><th>Status</th></tr></thead>
+      <tbody>${ords.map(o => `<tr><td class="cell-title">${o.id}</td><td class="num small muted">${o.paid}</td><td>${o.method}</td><td class="r num">${money(o.total, o.ccy === "EUR" ? "€" : "US$")}</td><td class="small muted">${o.period}</td><td>${pill(o.status)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="card"><div class="card-h"><h3>Recent incoming transactions</h3></div>
+      <table class="tbl"><thead><tr><th>Reference</th><th>Type</th><th class="r">Gross</th><th class="r">Fees</th><th class="r">Net</th><th>Statement</th><th>Status</th></tr></thead>
+      <tbody>${inc.map(t => `<tr><td class="num cell-title">${t.ref}</td><td>${t.type}</td><td class="r num">${money(t.gross, t.ccy === "EUR" ? "€" : "US$")}</td><td class="r num neg">${t.fees ? money(t.fees, t.ccy === "EUR" ? "€" : "US$") : "—"}</td><td class="r num">${money(t.net, t.ccy === "EUR" ? "€" : "US$")}</td><td class="small muted">${t.period}</td><td>${pill(t.status)}</td></tr>`).join("")}</tbody></table></div>`);
+  areaChart(document.getElementById("shopChart"), ser, ser.map((_, i) => "W" + (i + 1)));
+}
+
+/* ---- Orders ---- */
+function orders() {
+  document.getElementById("pane").innerHTML = `<div id="ordTable"></div>`;
+  new DataTable("#ordTable", {
+    rows: DATA.orders, size: 10,
+    chips: ["All", "Paid", "Partially refunded", "Refunded"].map(k => ({ k: k === "All" ? null : k, label: k })),
+    chipKey: r => r.status,
+    searchKeys: ["id", "shop", "ref"], searchPh: "Search order no. / shop / payment ref",
+    cols: [
+      { t: "Order", render: r => `<div class="cell-title">${r.id}</div><div class="cell-sub">${r.name}</div>` },
+      { t: "Shop", render: r => r.shop },
+      { t: "Paid at", render: r => `<span class="num small">${r.paid}</span>` },
+      { t: "Payment method", render: r => r.method },
+      { t: "Payment reference", render: r => `<span class="num muted">${r.ref}</span>` },
+      { t: "Amount", r: "right", render: r => `<span class="num strong">${money(r.total, r.ccy === "EUR" ? "€" : "US$")}</span>` },
+      { t: "Settlement period", render: r => `<span class="small">${r.period}</span>` },
+      { t: "Status", render: r => pill(r.status) },
+    ],
+  });
+}
+
+/* ---- Incoming ---- */
+function incoming() {
+  const pend = DATA.incoming.filter(t => t.status === "Processing" || t.status === "Action required");
+  document.getElementById("pane").innerHTML = `
+    <div class="kpis">
+      <div class="card kpi"><div class="chip" style="background:var(--blue-soft);color:var(--blue)">▦</div><div><div class="lbl">Total count</div><div class="val num">${DATA.incoming.length}</div><div class="cap">Receipts & adjustments</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--green-soft);color:var(--green)">Σ</div><div><div class="lbl">Total amount</div><div class="val num" data-amt>${money(DATA.incoming.reduce((a, t) => a + Math.abs(t.gross), 0))}</div><div class="cap">Gross, all channels</div></div></div>
+      <div class="card kpi warn"><div class="chip" style="background:var(--orange-soft);color:var(--orange)">◔</div><div><div class="lbl">Pending payments</div><div class="val num">${pend.length}</div><div class="cap">Processing or action required</div></div></div>
+      <div class="card kpi warn"><div class="chip" style="background:var(--orange-soft);color:var(--orange)">$</div><div><div class="lbl">Pending amount</div><div class="val num" data-amt>${money(pend.reduce((a, t) => a + t.gross, 0))}</div><div class="cap">Awaiting settlement</div></div></div>
+    </div>
+    <div id="incTable"></div>`;
+  new DataTable("#incTable", {
+    rows: DATA.incoming, size: 10,
+    chips: ["All", "Action required", "Processing", "Success", "Failed", "Refunded"].map(k => ({ k: k === "All" ? null : k, label: k })),
+    chipKey: r => r.status,
+    searchKeys: ["ref", "shop", "channel"], searchPh: "Search by reference, shop or channel",
+    cols: [
+      { t: "Reference", render: r => `<span class="num cell-title">${r.ref}</span>` },
+      { t: "Shop", render: r => r.shop },
+      { t: "Channel", render: r => `<span class="tflag" style="background:var(--blue-soft);color:var(--blue)">${r.channel}</span>` },
+      { t: "Type", render: r => r.type },
+      { t: "Gross", r: "right", render: r => `<span class="num">${money(r.gross, r.ccy === "EUR" ? "€" : "US$")}</span>` },
+      { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? money(r.fees, r.ccy === "EUR" ? "€" : "US$") : "—"}</span>` },
+      { t: "Net", r: "right", render: r => `<span class="num strong" data-amt>${money(r.net, r.ccy === "EUR" ? "€" : "US$")}</span>` },
+      { t: "Statement period", render: r => `<span class="small">${r.period}</span>` },
+      { t: "Time", render: r => `<span class="num small muted">${r.time}</span>` },
+      { t: "Status", render: r => pill(r.status) },
+    ],
+  });
+}
+render();
+if (h.startsWith("shop-")) shopDrawer(h.slice(5));
+</script>
+</body>
+</html>

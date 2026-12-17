@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Wallets</title>
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+<script>
+shell("wallets", `<span class="muted">Wallets</span><span class="sep">/</span><span id="crumbTab">Balances</span>`);
+const TABS = { balances: "Balances", transactions: "Transactions", transfers: "Transfers", deposits: "Deposits" };
+let tab = (location.hash.replace("#", "") in TABS) ? location.hash.replace("#", "") : "balances";
+
+function render() {
+  document.getElementById("crumbTab").textContent = TABS[tab];
+  document.getElementById("content").innerHTML = `
+    <div class="page-head"><div class="row"><div><h1>Wallets</h1><p>Hold, transfer and track funds across your business lines.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Export queued — we will notify you when ready','ok')">${ICON.dl}<span>Export All</span></button>
+    ${tab === "transfers" ? `<button class="btn primary" onclick="openTransfer()">${ICON.plus}<span>New Transfer Request</span></button>` : ""}</div></div></div>
+    <div class="tabs">${Object.entries(TABS).map(([k, v]) => `<button class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${v}</button>`).join("")}</div>
+    <div id="pane"></div>`;
+  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; history.replaceState(null, "", tab === "balances" ? "#" : "#" + tab); render(); }));
+  ({ balances, transactions, transfers, deposits })[tab]();
+}
+
+/* ---- Balances ---- */
+function balances() {
+  const adv = DATA.wallets.filter(w => w.line === "Advance").reduce((a, w) => a + (w.ccy === "USD" ? w.available : 0), 0);
+  document.getElementById("pane").innerHTML = `
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+      <div class="card kpi"><div class="chip" style="background:var(--green-soft);color:var(--green)">${ICON.wallet}</div><div><div class="lbl">Advance Available (USD)</div><div class="val num" data-amt>${money(adv)}</div><div class="cap">Settlement wallet for transfers & withdrawals</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--purple-soft);color:var(--purple)">📣</div><div><div class="lbl">Ads Wallet</div><div class="val num" data-amt>${money(12800.50)}</div><div class="cap">Media buying balance</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--orange-soft);color:var(--orange)">📦</div><div><div class="lbl">Fulfillment Wallet</div><div class="val num" data-amt>${money(3214.66)}</div><div class="cap">Order fulfillment credit</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--blue-soft);color:var(--blue)">🛡</div><div><div class="lbl">Deposit (Reserve)</div><div class="val num" data-amt>${money(DATA.reserve.balance)}</div><div class="cap">Accrued ${money(DATA.reserve.accruedTotal)} · released ${money(DATA.reserve.releasedTotal)}</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h" style="display:flex;align-items:center"><div><h3>Your wallets</h3><p>Real-time balances from the fund platform</p></div></div>
+      <div style="padding:8px 0 4px">
+      <table class="tbl"><thead><tr><th>Business line</th><th>Currency</th><th class="r">Available</th><th class="r">Frozen</th><th>Updated</th><th class="r">Action</th></tr></thead>
+      <tbody>${DATA.wallets.map(w => `<tr>
+        <td><div style="display:flex;align-items:center;gap:9px"><span class="wicon" style="width:28px;height:28px;font-size:14px;background:${w.color}18;color:${w.color};border-radius:8px;display:grid;place-items:center">${w.icon}</span><div><div class="cell-title">${w.line}</div><div class="cell-sub">${w.note}</div></div></div></td>
+        <td><span class="tflag" style="background:var(--grey-soft);color:var(--sub)">${w.ccy}</span></td>
+        <td class="r num strong" data-amt>${money(w.available, w.ccy === "EUR" ? "€" : "US$")}</td>
+        <td class="r num">${money(w.frozen, w.ccy === "EUR" ? "€" : "US$", true)}</td>
+        <td class="muted small">${w.updated}</td>
+        <td class="r">${w.line === "Advance" ? `<button class="btn sm" onclick="openTransfer()">Transfer</button>` : `<span class="muted small">—</span>`}</td>
+      </tr>`).join("")}</tbody></table></div>
+      <div class="tfoot"><span class="small">Balances refresh in real time from the fund platform. Frozen = reserve freeze & in-flight holds.</span></div>
+    </div>`;
+}
+
+/* ---- Transactions ---- */
+function transactions() {
+  const types = [...new Set(DATA.transactions.map(t => t.type))];
+  document.getElementById("pane").innerHTML = `<div id="txTable"></div>`;
+  new DataTable("#txTable", {
+    rows: DATA.transactions, size: 10,
+    chips: ["All", "Advance", "Ads", "Fulfill"].map(k => k === "All" ? { k: null, label: "All" } : { k, label: k === "Fulfill" ? "Fulfillment" : k }),
+    chipKey: r => r.wallet,
+    searchKeys: ["type", "ref", "date"], searchPh: "Search by type or reference",
+    cols: [
+      { t: "Date & time", render: r => `<span class="num small">${r.date}</span>` },
+      { t: "Type", render: r => `<span class="cell-title">${r.type}</span>` },
+      { t: "Wallet", render: r => `<span class="tflag" style="background:var(--grey-soft);color:var(--sub)">${r.wallet === "Fulfill" ? "Fulfillment" : r.wallet}</span>` },
+      { t: "Reference", render: r => `<span class="num muted">${r.ref}</span>` },
+      { t: "Amount", r: "right", render: r => signed(r.amount) },
+      { t: "Status", render: r => pill(r.status) },
+    ],
+  });
+}
+
+/* ---- Transfers ---- */
+function transfers() {
+  document.getElementById("pane").innerHTML = `
+    <div class="grid-3">
+      <div class="card kpi"><div class="chip" style="background:var(--primary-soft);color:var(--primary)">↔</div><div><div class="lbl">Transferred to Ads · Dec</div><div class="val num" data-amt>${money(8000)}</div><div class="cap">+ ${money(5000)} completed earlier in month</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--orange-soft);color:var(--orange)">↔</div><div><div class="lbl">Transferred to Fulfillment · Dec</div><div class="val num" data-amt>${money(2000)}</div><div class="cap">Used against fulfillment orders</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--purple-soft);color:var(--purple)">◔</div><div><div class="lbl">Pending approval</div><div class="val num" data-amt>${money(8000)}</div><div class="cap">1 request · TR-7725</div></div></div>
+    </div>
+    <div id="trTable"></div>`;
+  window._trTable = new DataTable("#trTable", {
+    rows: DATA.transfers, size: 8,
+    chips: ["All", "Ads", "Fulfillment"].map(k => ({ k: k === "All" ? null : k, label: k })),
+    chipKey: r => r.to,
+    searchKeys: ["ref", "to"], searchPh: "Search by reference",
+    right: `<button class="btn" onclick="toast('Export queued','ok')">${ICON.dl}<span>Export</span></button>`,
+    cols: [
+      { t: "Date", render: r => `<span class="num small">${r.date}</span>` },
+      { t: "To business line", render: r => `<span class="cell-title">${r.to}</span>` },
+      { t: "Amount", r: "right", render: r => `<span class="num strong">${money(r.amount)}</span>` },
+      { t: "Reference", render: r => `<span class="num muted">${r.ref}</span>` },
+      { t: "Requested by", render: r => `<span class="muted">${r.by}</span>` },
+      { t: "Status", render: r => pill(r.status) },
+      { t: "Action", r: "right", render: r => r.status === "Pending approval" ? `<button class="btn sm" onclick="event.stopPropagation();cancelTransfer('${r.ref}')">Cancel</button>` : `<button class="btn sm ghost" onclick="event.stopPropagation();toast('Receipt ${r.ref} downloaded','ok')">${ICON.dl}</button>` },
+    ],
+  });
+}
+function cancelTransfer(ref) {
+  openModal("Cancel transfer request", `<div class="hint">${ICON.doc}<span>Request <b>${ref}</b> has not been approved yet. Cancelling releases the held amount back to your Advance wallet immediately.</span></div>`,
+    `<button class="btn" onclick="closeModal()">Keep request</button><button class="btn primary" onclick="doCancel('${ref}')">Cancel request</button>`);
+}
+function doCancel(ref) {
+  const row = DATA.transfers.find(t => t.ref === ref);
+  row.status = "Rejected"; row.to = row.to; closeModal(); _trTable.render();
+  toast(`${ref} cancelled — ${money(row.amount)} released back to Advance`, "ok");
+}
+function openTransfer() {
+  const adv = DATA.wallets.find(w => w.line === "Advance" && w.ccy === "USD");
+  openModal("New transfer request", `
+    <div class="hint">${ICON.credit}<span>Transfers move funds from your <b>Advance</b> wallet to Ads or Fulfillment. Approval runs on the fund platform; you will see the result here.</span></div>
+    <div class="field"><label>From wallet</label><select id="tfFrom"><option>Advance · USD (available ${money(adv.available)})</option><option>Advance · EUR (available €${advEurFmt()})</option></select></div>
+    <div class="field"><label>To business line</label><select id="tfTo"><option>Ads</option><option>Fulfillment</option></select></div>
+    <div class="field" id="tfAmtField"><label>Amount (USD)</label><input id="tfAmt" type="number" min="0.01" step="0.01" placeholder="e.g. 5,000.00"><div class="err" id="tfErr">Amount exceeds available balance</div></div>
+    <div class="field"><label>Note (optional)</label><input id="tfNote" placeholder="Black Friday campaign budget"></div>`,
+    `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="submitTransfer()">Submit request</button>`);
+}
+function advEurFmt() { return DATA.wallets.find(w => w.line === "Advance" && w.ccy === "EUR").available.toLocaleString("en-US", { minimumFractionDigits: 2 }); }
+function submitTransfer() {
+  const amt = parseFloat(document.getElementById("tfAmt").value);
+  const adv = DATA.wallets.find(w => w.line === "Advance" && w.ccy === "USD");
+  const f = document.getElementById("tfAmtField");
+  if (!amt || amt <= 0) { f.classList.add("bad"); document.getElementById("tfErr").textContent = "Enter a positive amount"; return; }
+  if (amt > adv.available) { f.classList.add("bad"); document.getElementById("tfErr").textContent = "Amount exceeds available balance " + money(adv.available); return; }
+  const ref = "TR-" + (7726 + Math.floor(Math.random() * 40));
+  DATA.transfers.unshift({ date: "2026-12-17 17:55", to: document.getElementById("tfTo").value, amount: amt, ccy: "USD", ref, status: "Pending approval", by: "You" });
+  closeModal();
+  if (tab !== "transfers") { tab = "transfers"; history.replaceState(null, "", "#transfers"); render(); } else _trTable.render();
+  toast(`${ref} submitted — ${money(amt)} to ${DATA.transfers[0].to}, pending approval`, "ok");
+}
+
+/* ---- Deposits ---- */
+function deposits() {
+  document.getElementById("pane").innerHTML = `
+    <div class="grid-3">
+      <div class="card kpi"><div class="chip" style="background:var(--blue-soft);color:var(--blue)">🛡</div><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${money(DATA.reserve.balance)}</div><div class="cap">Held per contract · 10% of net revenue</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--green-soft);color:var(--green)">↑</div><div><div class="lbl">Accrued to date</div><div class="val num" data-amt>${money(DATA.reserve.accruedTotal)}</div><div class="cap">Deducted from settlements</div></div></div>
+      <div class="card kpi"><div class="chip" style="background:var(--purple-soft);color:var(--purple)">↓</div><div><div class="lbl">Released to date</div><div class="val num" data-amt>${money(DATA.reserve.releasedTotal)}</div><div class="cap">Returned to available balance</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Reserve chain by settlement period</h3><p>Each statement accrues reserve; releases are credited back on confirmation</p></div>
+      <div style="padding:8px 0 4px"><table class="tbl">
+        <thead><tr><th>Settlement period</th><th class="r">Opening</th><th class="r">Accrued</th><th class="r">Released</th><th class="r">Closing</th><th>Status</th></tr></thead>
+        <tbody>${DATA.reserveChain.map(r => `<tr>
+          <td class="cell-title">${r.period}</td><td class="r num">${money(r.opening)}</td>
+          <td class="r num neg">-${money(r.accrued).replace("-", "")}</td>
+          <td class="r num pos">+${money(-r.released)}</td>
+          <td class="r num strong" data-amt>${money(r.closing)}</td><td>${pill(r.status)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="tfoot"><span class="small">Reserve protects against chargebacks and refunds. Release follows the schedule agreed in your contract.</span></div>
+    </div>`;
+}
+render();
+</script>
+</body>
+</html>

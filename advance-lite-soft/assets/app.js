@@ -79,9 +79,11 @@ const PILL = {
 };
 function pill(s) { return `<span class="pill ${PILL[s] || "p-grey"}">${s}</span>`; }
 function toast(msg, type = "ok") {
+  let box = document.getElementById("toasts");
+  if (!box) { box = document.createElement("div"); box.className = "toasts"; box.id = "toasts"; document.body.appendChild(box); }
   const el = document.createElement("div");
   el.className = "toast " + type; el.textContent = msg;
-  document.getElementById("toasts").appendChild(el);
+  box.appendChild(el);
   setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .3s"; setTimeout(() => el.remove(), 320); }, 2600);
 }
 

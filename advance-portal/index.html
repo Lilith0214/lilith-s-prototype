@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Home</title>
-<link rel="stylesheet" href="assets/app.css?v=3" />
+<link rel="stylesheet" href="assets/app.css?v=4" />
 </head>
 <body>
-<script src="assets/data.js?v=3"></script>
-<script src="assets/app.js?v=3"></script>
+<script src="assets/data.js?v=4"></script>
+<script src="assets/app.js?v=4"></script>
 <script>
 shell("home", "Home");
 const C = DATA.customer;
@@ -118,7 +118,7 @@ document.getElementById("content").innerHTML = `
         ${DATA.shops.map(s => `
           <div class="list-row" style="border-radius:10px" onclick="location='shops.html#shop-${s.id}'">
             <div><div class="ltitle">${s.name}</div><div class="lsub">${s.channel} · ${s.orders30.toLocaleString()} orders</div></div>
-            <div class="lright"><div class="num" style="font-weight:650" data-amt>${money(s.net30)}</div><svg width="120" height="30"><path id="sp-${s.id}" fill="none" stroke="#5457d6" stroke-width="1.6"/></svg></div>
+            <div class="lright"><div class="num" style="font-weight:650" data-amt>${money(s.net30)}</div><svg width="120" height="30"><path id="sp-${s.id}" fill="none" stroke="#17594a" stroke-width="1.6"/></svg></div>
           </div>`).join("")}
       </div>
     </div>

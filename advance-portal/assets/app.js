@@ -62,7 +62,7 @@ function shell(active, crumb) {
   document.body.insertAdjacentHTML("afterbegin", `
   <div class="app">
     <aside class="side">
-      <div class="brand"><div class="mark">B</div><b>ADVANCE</b></div>
+      <div class="brand"><b class="word">Advance</b><span class="sub">Client Portal</span></div>
       <nav class="nav">${nav}</nav>
       <div class="side-foot">
         <div class="lbl">AVAILABLE BALANCE <span class="eye" id="eyeBtn" title="Hide amounts">${ICON.eye}</span></div>
@@ -203,7 +203,7 @@ class DataTable {
 }
 
 /* ---------- charts ---------- */
-function areaChart(svg, series, labels, color = "#5457d6") {
+function areaChart(svg, series, labels, color = "#17594a") {
   const W = svg.clientWidth || 860, H = svg.clientHeight || 220, P = { t: 14, r: 10, b: 24, l: 46 };
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const max = Math.max(...series) * 1.08, min = Math.min(...series) * 0.92;
@@ -212,15 +212,16 @@ function areaChart(svg, series, labels, color = "#5457d6") {
   const pts = series.map((v, i) => [x(i), y(v)]);
   const path = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
   const area = path + ` L ${x(series.length - 1)} ${H - P.b} L ${x(0)} ${H - P.b} Z`;
-  let g = `<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".18"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`;
-  g += `<path d="${area}" fill="url(#ag)"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  let g = "";
+  g += `<path d="${path}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g += `<circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="3" fill="${color}"/>`;
   for (let i = 0; i <= 4; i++) {
     const v = min + (max - min) * i / 4;
-    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#f0f1f6"/><text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="#8b90a8">$${v.toFixed(0)}k</text>`;
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#ecece6" stroke-dasharray="1 3"/><text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="#97978f">$${v.toFixed(0)}k</text>`;
   }
   const step = Math.ceil(series.length / 7);
   for (let i = 0; i < series.length; i += step) {
-    g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="#8b90a8">${labels ? labels[i] : i + "d"}</text>`;
+    g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="#97978f">${labels ? labels[i] : i + "d"}</text>`;
   }
   g += pts.map((p, i) => `<circle data-tip="${i}" cx="${p[0]}" cy="${p[1]}" r="10" fill="transparent"/>`).join("");
   svg.innerHTML = g;
@@ -236,7 +237,7 @@ function areaChart(svg, series, labels, color = "#5457d6") {
     c.addEventListener("mouseleave", () => tip.style.display = "none");
   });
 }
-function spark(svg, series, color = "#5457d6") {
+function spark(svg, series, color = "#17594a") {
   const W = 220, H = 44;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const max = Math.max(...series), min = Math.min(...series);

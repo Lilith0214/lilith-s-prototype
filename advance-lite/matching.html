@@ -58,9 +58,8 @@ function render() {
       <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>${base.length + (store === "all" ? 0 : 0)} orders</span></button>
       ${st.stores.map(x => `<button class="pick ${store === x ? "on" : ""}" data-s="${x}"><b>${x}</b><span>${ORDERS.filter(o => o[0] === x && pOf(ordObj(o)) === pid).length} orders</span></button>`).join("")}
     </div>
-    <div class="sumband">
+    <div class="sumband" style="grid-template-columns:repeat(3,1fr)">
       <div class="s"><div class="l">Orders</div><div class="v num">${base.length.toLocaleString()}</div><div class="c">${matched.length} matched · ${unmatched.length} unmatched · ${self.length} self-collected</div></div>
-      <div class="s"><div class="l">1 : N orders</div><div class="v num">${multi.length}</div><div class="c">multiple payments per order</div></div>
       <div class="s"><div class="l">Transactions</div><div class="v num">${withTx.reduce((a, x) => a + x.tx.length, 0).toLocaleString()}</div><div class="c">incl. refunds & fees</div></div>
       <div class="s"><div class="l">Order − received</div><div class="v num ${gapEur > 0.01 ? "neg" : ""}" data-amt>${m2(gapEur, "EUR")}</div><div class="c">paid-short gap (EUR)</div></div>
     </div>

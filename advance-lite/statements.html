@@ -4,109 +4,135 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Statements</title>
-<link rel="stylesheet" href="assets/app.css?v=3" />
+<link rel="stylesheet" href="assets/app.css?v=4" />
 </head>
 <body>
-<script src="assets/data.js?v=3"></script>
-<script src="assets/app.js?v=3"></script>
+<script src="assets/data.js?v=4"></script>
+<script src="assets/app.js?v=4"></script>
 <script>
 shell("statements", `Statements`);
 let view = null;
 const fmt = n => (n < 0 ? "-" : "") + "US$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function render() { view ? detail(view) : list(); }
 
 /* ---------- list ---------- */
 function list() {
-  const posted = STATEMENTS.filter(s => s.status === "Settled" || s.status === "Posted");
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div><h1>Statements</h1><p>Once our finance team signs off a week, it shows up here. Open a statement to see every line, or download it as a PDF or spreadsheet.</p></div></div>
     <div class="kpis">
-      <div class="card kpi"><div><div class="lbl">Latest statement</div><div class="val num" data-amt>${money(STATEMENTS[0].net)}</div><div class="cap">${STATEMENTS[0].period} · settled ${STATEMENTS[0].updated.slice(0, 10)}</div></div></div>
-      <div class="card kpi"><div><div class="lbl">Settled this quarter</div><div class="val num" data-amt>${money(posted.reduce((a, s) => a + s.net, 0))}</div><div class="cap">${posted.length} statements posted to your wallet</div></div></div>
-      <div class="card kpi"><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${money(RESERVE.balance)}</div><div class="cap">10% accrual · released on schedule</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Latest statement</div><div class="val num" data-amt>${m2(STATEMENTS[0].net, STATEMENTS[0].target)}</div><div class="cap">${STATEMENTS[0].period} · settled ${STATEMENTS[0].updated.slice(0, 10)}</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Settled this quarter</div><div class="val num">${m2(STATEMENTS.reduce((a, s) => a + s.posted, 0))}</div><div class="cap">${STATEMENTS.length} statements posted to your wallet</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${m2(RESERVE.balance)}</div><div class="cap">10% accrual · released on schedule</div></div></div>
       <div class="card kpi"><div><div class="lbl">Next settlement</div><div class="val" style="font-size:20px">${ADVANCE.nextSettlement}</div><div class="cap">Weekly, T+${ADVANCE.termsDays}</div></div></div>
     </div>
     <div id="stTable"></div>`;
   new DataTable("#stTable", {
     rows: STATEMENTS, size: 8,
-    chips: ["All", "December", "November"].map(k => ({ k: k === "All" ? null : k, label: k })),
-    chipKey: r => r.period.startsWith("Dec") ? "December" : "November",
     searchKeys: ["id", "period"], searchPh: "Search statement no. or period",
     onClick: r => { view = r.id; render(); },
     cols: [
-      { t: "Statement", render: r => `<div class="cell-title num">${r.id}</div><div class="cell-sub">${r.shops} shops</div>` },
+      { t: "Statement", render: r => `<div class="cell-title num">${r.id}</div><div class="cell-sub">${r.blocks.length} stores</div>` },
       { t: "Settlement period", render: r => r.period },
-      { t: "Gross revenue", r: "right", render: r => `<span class="num" data-amt>${money(r.gross)}</span>` },
-      { t: "Deductions", r: "right", render: r => `<span class="num neg">-${money(r.deductions).replace("-", "")}</span>` },
-      { t: "Net settlement", r: "right", render: r => `<span class="num strong" data-amt>${money(r.net)}</span>` },
+      { t: "Received", r: "right", render: r => `<span class="num" data-amt>${m2(r.posted, r.target)}</span>` },
+      { t: "Net settlement", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.net, r.target)}</span>` },
       { t: "Status", render: r => pill(r.status) },
       { t: "Finalised", render: r => `<span class="num small muted">${r.updated}</span>` },
-      { t: "", r: "right", render: r => `<span class="link" onclick="event.stopPropagation();view='${r.id}';render()">View</span>` },
       { t: "Download", r: "right", render: r => `<button class="btn sm" onclick="event.stopPropagation();downloadPdf(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>PDF</span></button>
         <button class="btn sm" onclick="event.stopPropagation();downloadCsv(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>CSV</span></button>` },
+      { t: "", r: "right", render: r => `<span class="link" onclick="event.stopPropagation();view='${r.id}';render()">View</span>` },
     ],
   });
 }
 
 /* ---------- detail ---------- */
+const drill = (pid, store, q) => `onclick="location='orders.html?pid=${pid}&store=${encodeURIComponent(store)}${q ? "&" + q : ""}'"`;
+const drillT = (pid, store, q) => `onclick="location='channels.html?pid=${pid}&store=${encodeURIComponent(store)}${q ? "&" + q : ""}'"`;
+
+function bridgeRow(label, val, hint, attrs, cls = "") {
+  return `<div class="brow ${cls}" ${attrs}>
+    <span class="bk">${label}${hint ? ` <span class="bh">${hint}</span>` : ""}</span>
+    <span class="bv num ${val < 0 ? "neg" : val > 0 ? "pos" : "muted"}">${val === 0 ? "—" : (val > 0 ? "" : "-") + m2(Math.abs(val)).replace("-", "")}</span>
+    <span class="bgo">${ICON.chevR}</span></div>`;
+}
+function deductRow(label, formula, val, attrs) {
+  return `<div class="brow" ${attrs}>
+    <span class="bk">${label} <span class="bformula">${formula}</span></span>
+    <span class="bv num neg">-${m2(Math.abs(val)).replace("-", "")}</span>
+    <span class="bgo">${ICON.chevR}</span></div>`;
+}
+
+function blockCard(b) {
+  const eur = b.target === "EUR";
+  const mm = n => m2(n, b.ccy);
+  return `<div class="card block-card">
+    <div class="card-h" style="display:flex;align-items:center;gap:10px">
+      <h3>${b.store}</h3>
+      <span class="tflag">${b.ccy} → ${b.target}</span>
+      ${b.range ? `<span class="small muted">orders ${b.range}</span>` : ""}
+      <span class="small muted" style="margin-left:auto">${b.nCounted} counted · ${b.nOrders} total orders</span>
+    </div>
+    <div style="padding:8px 4px 6px">
+      <div class="bsec">Order side → channel side</div>
+      ${bridgeRow("Order revenue", b.orderSum, b.nCounted + " counted orders", drill(b.period, b.store, "flag=counted"))}
+      ${b.nUn ? bridgeRow("Unmatched orders", -b.unSum, b.nUn + " orders, no payout yet", drill(b.period, b.store, "flag=unmatched")) : ""}
+      ${b.nGap ? bridgeRow("Refund offsets on payouts", -b.gapSum, b.nGap + " orders paid short by channel", drill(b.period, b.store, "flag=gap")) : ""}
+      ${bridgeRow("Received on channels", b.gross, "channel gross", drillT(b.period, b.store, "type=payment&b=1"), "sum")}
+      ${b.nSelf ? `<div class="brow info" ${drill(b.period, b.store, "flag=self")}><span class="bk">Not collected by us <span class="bh">${b.nSelf} orders on your own gateway — excluded</span></span><span class="bv num muted">${mm(b.selfSum)}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      ${eur ? `<div class="brow fx"><span class="bk">Converted to ${b.target} <span class="bh">gross ${mm(b.gross)} × ${b.fx1} (to USD) × ${b.fx2}</span></span><span class="bv num strong">${m2(b.posted, "EUR")}</span></div>` : ""}
+      <div class="bsec">Deductions</div>
+      ${b.refundSum ? `<div class="brow" ${drillT(b.period, b.store, "type=refund&b=1")}><span class="bk">Refunds <span class="bh">4 refund transactions, ${mm(-b.refundSum)} before conversion</span></span><span class="bv num neg">-${m2(Math.abs(eur ? b.posted * b.refundSum / b.gross : b.refundSum), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      ${deductRow("Channel fees", eur ? `${mm(b.fees)} × ${b.fx1} × ${b.fx2}` : `${b.nCounted} payouts`, eur ? b.posted * b.fees / b.gross : b.fees, drillT(b.period, b.store, "fees=1&b=1"))}
+      ${deductRow("Service fee", `${m2(b.posted, b.target).replace("-", "")} × ${ADVANCE.servicePct}%`, b.svc, `title="${m2(b.posted, b.target)} × ${ADVANCE.servicePct}% = ${m2(b.svc, b.target)}"`)}
+      ${deductRow("Reserve", `${m2(b.posted, b.target).replace("-", "")} × ${ADVANCE.reservePct}%`, b.resv, `title="held as security, released per schedule"`)}
+      <div class="brow net"><span class="bk">Net settlement</span><span class="bv num">${m2(b.net, b.target)}</span></div>
+    </div>
+  </div>`;
+}
+
 function detail(id) {
   const s = STATEMENTS.find(x => x.id === id);
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div class="row"><div>
       <span class="backlink" onclick="view=null;render()">${ICON.chevL}All statements</span>
       <h1>${s.id} · ${s.period}</h1>
-      <p>${s.shops} stores · amounts converted at settlement rates · finalised ${s.updated}</p>
+      <p>${s.blocks.length} stores · every amount below is clickable — open it to see the exact orders or transactions behind it</p>
     </div>
     <div class="actions">
       <button class="btn" onclick="downloadCsv(STATEMENTS.find(x=>x.id==='${s.id}'))">${ICON.dl}<span>Download CSV</span></button>
       <button class="btn primary" onclick="downloadPdf(STATEMENTS.find(x=>x.id==='${s.id}'))">${ICON.dl}<span>Download PDF</span></button>
     </div></div></div>
-
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-h"><h3>Statement breakdown</h3><p>Every line traces back to the transactions in this period</p></div>
-        <div style="padding:6px 6px 14px">
-          ${s.groups.map(([g, items]) => `<div class="bd-group">${g}</div>` + items.map(([n, v]) =>
-            `<div class="bd-row"><span class="n">${n}</span><span class="v num ${v >= 0 ? "pos" : "neg"}" data-amt>${v >= 0 ? "+" : "-"}${money(Math.abs(v)).replace("-", "")}</span></div>`).join("")).join("")}
-          <div class="bd-row net"><span class="n">Net settlement</span><span class="v num" data-amt>${money(s.net)}</span></div>
-        </div>
-      </div>
-      <div class="detail-col">
-        <div class="card">
-          <div class="card-h"><h3>Summary</h3></div>
-          <div class="card-b" style="padding-top:6px">
-            <div class="sumrow"><span>Gross revenue</span><b class="num" data-amt>${money(s.gross)}</b></div>
-            <div class="sumrow"><span>Refunds & chargebacks</span><b class="num neg" data-amt>-${money(s.groups[0][1][1][1] + s.groups[0][1][2][1]).replace("-", "")}</b></div>
-            <div class="sumrow"><span>Channel fees</span><b class="num neg" data-amt>-${money(-s.groups[1][1].reduce((a, x) => a + x[1], 0)).replace("-", "")}</b></div>
-            <div class="sumrow"><span>Service fee & reserve</span><b class="num neg" data-amt>-${money(-(s.groups[2][1][0][1] + s.groups[3][1].reduce((a, x) => a + x[1], 0))).replace("-", "")}</b></div>
-            <div class="sumrow"><span>Business lines & settled</span><b class="num neg" data-amt>-${money(-(s.groups[4][1].reduce((a, x) => a + x[1], 0))).replace("-", "")}</b></div>
-            <div class="sumrow total"><span>Net settlement</span><b class="num" data-amt>${money(s.net)}</b></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-h"><h3>Revenue by shop</h3></div>
-          <table class="tbl"><thead><tr><th>Shop</th><th class="r">Gross</th><th class="r">Net</th></tr></thead>
-          <tbody>${s.byShop.map(x => `<tr><td class="cell-title">${x.name}</td><td class="r num">${money(x.gross, x.ccy === "EUR" ? "€" : "US$")}</td><td class="r num strong">${money(x.net, x.ccy === "EUR" ? "€" : "US$")}</td></tr>`).join("")}</tbody></table>
-        </div>
-        <div class="card">
-          <div class="card-h"><h3>Terms</h3></div>
-          <div class="card-b" style="padding-top:6px">
-            <div class="sumrow"><span>Service fee</span><b>6.5% of net revenue</b></div>
-            <div class="sumrow"><span>Reserve</span><b>10% held back, returned over time</b></div>
-            <div class="sumrow"><span>Settlement</span><b>Weekly · T+${ADVANCE.termsDays}</b></div>
-            <div class="sumrow"><span>Status</span><b>${pill(s.status)}</b></div>
-          </div>
-        </div>
-      </div>
+    ${s.blocks.map(blockCard).join("")}
+    <div class="card net-card">
+      <span>Net settlement · ${s.period}</span>
+      <b>${m2(s.net, s.target)}</b>
     </div>`;
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
 }
 
 /* ---------- downloads ---------- */
+function stmtRows(s) {
+  const rows = [];
+  for (const b of s.blocks) {
+    const cur = b.target === "EUR" ? "EUR" : "USD";
+    rows.push([b.store, "Order revenue", b.orderSum, cur]);
+    if (b.nUn) rows.push([b.store, "Unmatched orders", -b.unSum, cur]);
+    if (b.nGap) rows.push([b.store, "Refund offsets on payouts", -b.gapSum, cur]);
+    rows.push([b.store, "Received on channels", b.gross, cur]);
+    if (b.nSelf) rows.push([b.store, "Not collected by us (excluded)", b.selfSum, cur]);
+    if (b.target === "EUR") rows.push([b.store, `Converted @ ${b.fx1} x ${b.fx2}`, b.posted, "EUR"]);
+    if (b.refundSum) rows.push([b.store, "Refunds", b.refundSum, cur]);
+    rows.push([b.store, "Channel fees", -b.fees, cur]);
+    rows.push([b.store, "Service fee 6.4%", -b.svc, cur]);
+    rows.push([b.store, "Reserve 10%", -b.resv, cur]);
+    rows.push([b.store, "Net settlement", b.net, cur]);
+  }
+  return rows;
+}
 function downloadCsv(s) {
-  const rows = [["Bestfulfill Advance - " + tr("Settlement Statement")], [tr("Statement"), s.id], [tr("Period"), s.period], [tr("Customer"), ADVANCE.customer], [], [tr("Group"), tr("Line"), tr("Amount USD")]];
-  s.groups.forEach(([g, items]) => items.forEach(([n, v]) => rows.push([g, n, v.toFixed(2)])));
-  rows.push([], [tr("Net settlement"), "", s.net.toFixed(2)]);
+  const rows = [["Bestfulfill Advance - Settlement Statement"], ["Statement", s.id], ["Period", s.period], ["Customer", ADVANCE.customer], [], ["Store", "Line", "Amount", "Currency"]];
+  stmtRows(s).forEach(r => rows.push(r));
   const csv = "\uFEFF" + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -117,36 +143,35 @@ function downloadPdf(s) {
   const w = window.open("", "_blank", "width=880,height=940");
   if (!w) { toast("Please allow pop-ups to generate the PDF", "warn"); return; }
   const money2 = n => (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const body = s.groups.map(([g, items]) =>
-    `<tr class="grp"><td colspan="2">${g}</td></tr>` + items.map(([n, v]) => `<tr><td>${n}</td><td class="r">${money2(v)}</td></tr>`).join("")).join("");
-  const shops = s.byShop.map(x => `<tr><td>${x.name}</td><td class="r">${money2(x.gross)}</td><td class="r">${money2(x.net)}</td></tr>`).join("");
+  const blocks = s.blocks.map(b => `
+    <h2>${b.store} <span class="mut">(${b.nCounted} orders · ${b.ccy}${b.range ? " · " + b.range : ""})</span></h2>
+    <table>${stmtRows(s).filter(r => r[0] === b.store).map(r =>
+      `<tr class="${r[1] === "Net settlement" ? "net" : ""}"><td>${r[1]}</td><td class="r">${r[2] < 0 ? "-" : ""}${money2(Math.abs(r[2])).replace("$", r[3] === "EUR" ? "€" : "$")}</td></tr>`).join("")}</table>`).join("");
   w.document.write(`<!DOCTYPE html><html><head><title>${s.id}</title><style>
     @page { size: A4; margin: 18mm } body { font: 12px/1.6 Georgia, serif; color: #1c1c1a; margin: 0 }
     .head { display:flex; justify-content:space-between; border-bottom: 2px solid #1c1c1a; padding-bottom: 14px; margin-bottom: 22px }
     .head b { font-size: 20px; letter-spacing: .04em } .head .t { color:#777; font-size: 11px; text-transform: uppercase; letter-spacing:.14em }
     h1 { font-size: 15px; margin: 0 0 2px } .meta { color:#777; font-size: 11px; margin-bottom: 18px }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 26px }
-    td { padding: 6px 2px; border-bottom: 1px solid #e4e4df } .r { text-align: right; font-variant-numeric: tabular-nums }
-    tr.grp td { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; color: #8a8a84; border-bottom: 1px solid #1c1c1a; padding-top: 14px }
-    .net td { border: 0; font-weight: 700; font-size: 14px; padding-top: 12px } .net .r { color: #17594a }
-    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: #777 }
-    .foot { color: #999; font-size: 10px; border-top: 1px solid #e4e4df; padding-top: 10px }
-    @media print { .noprint { display: none } }
+    h2 { font-size: 12.5px; margin: 20px 0 6px } .mut { color:#999; font-weight: 400; font-size: 11px }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px }
+    td { padding: 5px 2px; border-bottom: 1px solid #eee } .r { text-align: right; font-variant-numeric: tabular-nums }
+    tr.net td { border: 0; font-weight: 700; padding-top: 8px; color: #17594a }
+    .foot { color: #999; font-size: 10px; border-top: 1px solid #e4e4df; padding-top: 10px; margin-top: 18px }
     .noprint { position: fixed; top: 12px; right: 12px; background: #1c1c1a; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: 12px sans-serif; cursor: pointer }
   </style></head><body>
-    <button class="noprint" onclick="print()">${tr("Download PDF")}</button>
-    <div class="head"><div><b>BESTFULFILL</b><div class="t">Advance · ${tr("Settlement Statement")}</div></div>
-      <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">${tr("Account")} ${ADVANCE.code}</div></div></div>
+    <button class="noprint" onclick="print()">Print / Save as PDF</button>
+    <div class="head"><div><b>BESTFULFILL</b><div class="t">Advance · Settlement Statement</div></div>
+      <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">Account ${ADVANCE.code}</div></div></div>
     <h1>${s.id} · ${s.period}</h1>
-    <div class="meta">${tr("Status:")} ${tr(s.status)} · ${tr("Finalised:")} ${s.updated} · ${tr("amounts converted at settlement rates")} (USD)</div>
-    <table>${body}<tr class="net"><td>Net settlement</td><td class="r">${money2(s.net)}</td></tr></table>
-    <h2>${tr("Revenue by shop")}</h2>
-    <table><tr><td><b>${tr("Shop")}</b></td><td class="r"><b>${tr("Gross")}</b></td><td class="r"><b>${tr("Net")}</b></td></tr>${shops}</table>
-    <div class="foot">${tr("Service fee: 6.5% of net revenue. Reserve: 10%, released on schedule. Settlements run weekly, T+7.")} · ${tr("Generated")} ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
+    <div class="meta">Status: ${s.status} · Finalised ${s.updated} · Service fee ${ADVANCE.servicePct}% · Reserve ${ADVANCE.reservePct}% · T+${ADVANCE.termsDays}</div>
+    ${blocks}
+    <div class="foot">Service fee: ${ADVANCE.servicePct}% of converted receipts. Reserve: ${ADVANCE.reservePct}%, released on schedule. Settlements run weekly, T+${ADVANCE.termsDays}. Generated ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
   </body></html>`);
   w.document.close();
   setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);
 }
+const hid = location.hash.replace("#", "");
+if (STATEMENTS.some(s => s.id === hid)) view = hid;
 render();
 </script>
 </body>

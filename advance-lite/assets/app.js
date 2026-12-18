@@ -76,7 +76,7 @@ function toggleAmts() {
   });
 }
 const PILL = {
-  "Success": "p-green", "Paid": "p-green", "Completed": "p-green", "Posted": "p-green", "Active": "p-green", "Settled": "p-green",
+  "Success": "p-green", "Paid": "p-green", "Completed": "p-green", "Posted": "p-green", "Active": "p-green", "Counted": "p-green", "Unmatched": "p-orange", "Self-collected": "p-grey", "Refund offset": "p-pink", "Settled": "p-green",
   "Processing": "p-purple", "Pending": "p-orange", "Action required": "p-orange", "Reconciling": "p-orange", "Awaiting confirmation": "p-orange",
   "Refunded": "p-pink", "Partially refunded": "p-pink", "Failed": "p-red", "Rejected": "p-red",
 };
@@ -95,7 +95,7 @@ class DataTable {
   constructor(el, cfg) {
     this.el = typeof el === "string" ? document.querySelector(el) : el;
     this.cfg = Object.assign({ size: 10, rows: [], cols: [], chips: [], chipKey: null, searchKeys: [], searchPh: "Search", right: "", onClick: null, empty: "No records" }, cfg);
-    this.page = 1; this.q = ""; this.chip = null;
+    this.page = 1; this.q = cfg.q || ""; this.chip = null;
     this.render();
   }
   filtered() {
@@ -326,3 +326,46 @@ function watchLang() {
   _moQ = true;
   requestAnimationFrame(() => { _moQ = false; applyLang(document.body); });
 }
+
+/* v4 新增词条 */
+Object.assign(DICT, {
+  "Every order from your stores, tagged with its payout. Fields come straight from your Shopify export and the channel statements.":
+    "各店铺的全部订单及其打款情况，字段直接取自 Shopify 导出与渠道流水。",
+  "Counted": "已计入", "Unmatched": "未匹配", "Refund offset": "退款冲抵", "Self-collected": "客户自收",
+  "in current scope": "当前筛选范围", "Order value": "订单金额", "sum of Shopify totals": "Shopify 订单额合计",
+  "per payout": "按笔统计", "Received": "实际收款", "matched payout gross": "已匹配打款毛额",
+  "Product": "商品", "Order amount": "订单金额", "Statement no.": "平台账单号",
+  "Posted": "记账金额", "View in transactions": "在流水中查看",
+  "No transaction yet — payout not matched for this order.": "暂无流水——该订单尚未匹配到打款。",
+  "Payout": "打款", "Payouts": "打款", "Refunds": "退款",
+  "What actually landed in each payment account — payouts in, refunds and fees out. Every row links back to its order.":
+    "各收款账户的实际资金进出——打款入账、退款与费用出账，每行可回溯对应订单。",
+  "payout gross": "打款毛额", "taken by the providers": "由支付渠道收取", "after conversion": "折算后",
+  "Search statement no. / store / order": "搜索账单号 / 店铺 / 订单",
+  "Search statement no. / store / payment ref": "搜索账单号 / 店铺 / 支付参考号",
+  "Conversion": "汇率链", "Received on channels": "渠道实际收款", "channel gross": "渠道毛额",
+  "Order side → channel side": "订单侧 → 渠道侧", "Order revenue": "订单收入",
+  "Unmatched orders": "未匹配订单", "Refund offsets on payouts": "打款端退款冲抵",
+  "Not collected by us": "非我司收款", "Converted to": "折算为", "Deductions": "扣减项",
+  "held as security, released per schedule": "作为担保扣留，按约定释放",
+  "every amount below is clickable — open it to see the exact orders or transactions behind it":
+    "下方每个金额均可点击，可查看对应的订单或流水",
+  "Back to statement": "返回对账单", "from statement": "来自对账单",
+  "Store revenue": "店铺收入", "View all": "查看全部", "Open": "打开",
+  "Advance balance · 15 days": "垫资余额 · 近 15 天", "period scope": "当前周期",
+  "Channel": "渠道", "Type": "类型", "Order": "订单", "Store": "店铺",
+  "Money in": "入账金额", "Latest statement": "最新对账单",
+  "Transactions linked to": "关联流水：", "via payment ref": "通过支付参考号匹配",
+});
+Object.assign(STATUS_ZH, { "Counted": "已计入", "Unmatched": "未匹配", "Self-collected": "客户自收", "Refund offset": "退款冲抵", "Payout": "打款" });
+RULES.push(
+  [/^(\d+) counted orders$/, "已计入 $1 笔"],
+  [/^(\d+) orders, no payout yet$/, "$1 笔暂无打款"],
+  [/^(\d+) orders paid short by channel$/, "$1 笔由渠道直接冲抵"],
+  [/^(\d+) orders on your own gateway — excluded$/, "$1 笔走自有收款渠道，不计入"],
+  [/^(\d+) refund transactions, (.+) before conversion$/, "$1 笔退款流水，折算前 $2"],
+  [/^(\d+) counted · (\d+) total orders$/, "计入 $1 · 共 $2 笔"],
+  [/^(\d+) orders · received (.+)$/, "$1 笔 · 收款 $2"],
+  [/^Net settlement · (.+)$/, "结算净额 · $1"],
+  [/^gross (.+) × ([\d.]+) \(to USD\) × ([\d.]+)$/, "毛额 $1 × $2（转美元）× $3"],
+);

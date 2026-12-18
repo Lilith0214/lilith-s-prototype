@@ -12,7 +12,7 @@
 <script>
 shell("channels", `Transactions`);
 const Q = new URLSearchParams(location.search);
-let pid = Q.get("pid") || "P2";
+let pid = Q.get("pid") || PERIODS[0].id;
 let ch = Q.get("ch") || "all";
 let type = Q.get("type") || "all";
 let q = Q.get("q") || "";
@@ -36,11 +36,13 @@ function render() {
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div class="row"><div><h1>Transactions</h1><p>What actually landed in each payment account — payouts in, refunds and fees out. Every row links back to its order.</p></div>
     <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
-    ${Q.get("b") === "1" ? `<div class="ctx-note">📄 ${st.label}${Q.get("store") ? " · " + Q.get("store") : ""} · from statement
-      <span class="link" onclick="location='statements.html#${pid === "P2" ? "ST-2026-51" : "ST-2026-50"}'">Back to statement</span></div>` : ""}
 
-    <div class="picker">
-      ${PERIODS.map(p => `<button class="pick ${pid === p.id ? "on" : ""}" data-p="${p.id}"><b>${p.label}</b><span>${p.target === "EUR" ? "EUR → USD → EUR" : "USD"}</span></button>`).join("")}
+    <div class="periodbar">
+      <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
+      <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
+      <button class="pnav" data-nav="1" title="Next period">${ICON.chevR}</button>
+      <span class="pcur">${st.label} · ${st.target === "EUR" ? "EUR → USD → EUR" : st.target}</span>
+      <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || {id:""}).id}'">Back to statement</span>
     </div>
     <div class="picker">
       <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${TXNS.filter(t => t.period === pid).length} records</span></button>
@@ -56,7 +58,11 @@ function render() {
 
     <div id="chTable"></div>`;
 
-  document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { pid = b.dataset.p; ch = "all"; render(); }));
+  document.querySelector(".psel").addEventListener("change", e => { pid = e.target.value; ch = "all"; render(); });
+  document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => {
+    const j = PERIODS.findIndex(x => x.id === pid) - (+b.dataset.nav);
+    if (PERIODS[j]) { pid = PERIODS[j].id; ch = "all"; render(); }
+  }));
   document.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { ch = b.dataset.c; render(); }));
 
   new DataTable("#chTable", {

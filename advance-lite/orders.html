@@ -12,14 +12,14 @@
 <script>
 shell("orders", `Orders`);
 const Q = new URLSearchParams(location.search);
-let pid = Q.get("pid") || "P2";
+let pid = Q.get("pid") || PERIODS[0].id;
 let store = Q.get("store") || "all";
 let flag = Q.get("flag") || "all";
 let openId = Q.get("order") || null;
 const FLAG_ZH = { counted: "Counted", unmatched: "Unmatched", self: "Self-collected", gap: "Refund offset" };
 
 const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], total: r[4], m: r[5], gross: r[6], fees: r[7], ch: r[8], ref: r[9], prod: r[10] >= 0 ? PRODUCTS[r[10]] : "", qty: r[11] });
-const pOf = o => o.paid >= "2026-12-09" ? "P2" : "P1";
+const pOf = o => { const x = PERIODS.find(x => o.paid >= x.id && o.paid <= PERIOD_END[x.id]); return x ? x.id : PERIODS[PERIODS.length - 1].id; };
 const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const flagOf = o => o.m === 2 ? "self" : o.m === 0 ? "unmatched" : (Math.abs(o.total - o.gross) > 0.005 ? "gap" : "counted");
 
@@ -34,6 +34,9 @@ function flowsOf(id) { return TXNS.filter(t => t.order === id); }
 function baseList() {
   return ORDERS.map(ordObj).filter(o => pOf(o) === pid && (store === "all" || o.store === store));
 }
+function syncUrl() {
+  history.replaceState(null, "", `?pid=${pid}&store=${encodeURIComponent(store)}&flag=${flag}` + (openId ? `&order=${encodeURIComponent(openId)}` : ""));
+}
 function render() {
   const st = PERIODS.find(p => p.id === pid);
   const rs = scope();
@@ -41,11 +44,13 @@ function render() {
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div class="row"><div><h1>Orders</h1><p>Every store order, tagged with its payout. Fields come straight from your Shopify export and the channel statements.</p></div>
     <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
-    ${Q.get("from") === "stmt" ? `<div class="ctx-note">📄 ${st.label} · ${store === "all" ? "all stores" : store}${flag !== "all" ? " · " + FLAG_ZH[flag] : ""}
-      <span class="link" onclick="location='statements.html#${pid === "P2" ? "ST-2026-51" : "ST-2026-50"}'">Back to statement</span></div>` : ""}
 
-    <div class="picker">
-      ${PERIODS.map(p => `<button class="pick ${pid === p.id ? "on" : ""}" data-p="${p.id}"><b>${p.label}</b><span>${p.stores.length} stores · ${p.target}</span></button>`).join("")}
+    <div class="periodbar">
+      <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
+      <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
+      <button class="pnav" data-nav="1" title="Next period">${ICON.chevR}</button>
+      <span class="pcur">${st.label} · ${st.target}</span>
+      <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || {id:""}).id}'">Back to statement</span>
     </div>
     <div class="picker">
       <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>period scope</span></button>
@@ -65,9 +70,14 @@ function render() {
 
     <div id="ordTable"></div>`;
 
-  document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { pid = b.dataset.p; store = "all"; render(); }));
-  document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => { store = b.dataset.s; render(); }));
-  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { flag = b.dataset.f; render(); }));
+  document.querySelector(".psel").addEventListener("change", e => { pid = e.target.value; store = "all"; flag = "all"; syncUrl(); render(); });
+  document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => {
+    const j = PERIODS.findIndex(x => x.id === pid) - (+b.dataset.nav);
+    if (PERIODS[j]) { pid = PERIODS[j].id; store = "all"; flag = "all"; syncUrl(); render(); }
+  }));
+  document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => { store = b.dataset.s; syncUrl(); render(); }));
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { flag = b.dataset.f; syncUrl(); render(); }));
+
 
   const tbl = new DataTable("#ordTable", {
     rows: rs, size: 12,

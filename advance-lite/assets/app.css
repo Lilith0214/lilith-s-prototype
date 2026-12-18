@@ -497,3 +497,11 @@ tr.subrow td { background: #f8f8f5; padding: 4px 14px 12px; }
 .exp-btn.open svg { transform: rotate(90deg); }
 .ctx-note { display: flex; align-items: center; gap: 10px; background: var(--primary-soft); border-radius: 10px; padding: 10px 16px; margin-bottom: 16px; font-size: 12.8px; color: var(--primary); font-weight: 550; }
 .ctx-note .link { margin-left: auto; }
+
+/* ---------- period stepper ---------- */
+.periodbar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
+.pnav { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 7px; display: grid; place-items: center; color: var(--sub); background: #fff; }
+.pnav:hover { border-color: #c9c9c1; background: var(--grey-soft); }
+.pnav svg { width: 13px; height: 13px; }
+.psel { border: 0; outline: 0; background: transparent; font-weight: 650; font-size: 13.5px; color: var(--text); padding: 4px 6px; cursor: pointer; }
+.pcur { font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); padding-left: 12px; }

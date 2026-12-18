@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Statements</title>
-<link rel="stylesheet" href="assets/app.css?v=7" />
+<link rel="stylesheet" href="assets/app.css?v=8" />
 </head>
 <body>
-<script src="assets/data.js?v=7"></script>
-<script src="assets/app.js?v=7"></script>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
 <script>
 shell("statements", `Statements`);
 let view = null;
@@ -77,38 +77,56 @@ function frow(label, plat, ccy, amt, chain, eur, attrs, cls = "") {
     <td class="r num strong ${eur < 0 ? "neg" : ""}">${eur == null ? "" : (eur < 0 ? "-" : "") + m2(Math.abs(eur), "EUR").replace("-", "")}</td>
     <td class="go">${attrs ? ICON.chevR : ""}</td></tr>`;
 }
-function blockCard(b) {
-  const conv = v => Math.round(v * (b.txCcy === "EUR" ? b.fx1 : 1) * b.fx2 * 100) / 100;
-  const d = (q) => `onclick="location='channels.html?pid=${b.period}&store=${encodeURIComponent(b.store)}&${q}'"`;
-  const dO = (q) => `onclick="location='orders.html?pid=${b.period}&store=${encodeURIComponent(b.store)}&${q}'"`;
-  const dM = (q) => `onclick="location='matching.html?pid=${b.period}&store=${encodeURIComponent(b.store)}${q ? "&" + q : ""}'"`;
+function stmtTable(s) {
+  const B = s.blocks;
+  const convB = (b, v) => Math.round(v * (b.txCcy === "EUR" ? b.fx1 : 1) * b.fx2 * 100) / 100;
+  const mm = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dO = (q) => `onclick="location='orders.html?pid=${s.pid}&${q}'"`;
+  const dM = (q) => `onclick="location='matching.html?pid=${s.pid}${q ? "&" + q : ""}'"`;
+  const dT = (q) => `onclick="location='channels.html?pid=${s.pid}&${q}'"`;
   const rows = [];
-  rows.push(`<tr class="strow" ${dO("flag=all")}><td class="lbl"><b>${b.store}</b><div class="cell-sub">${b.range || b.nOrders + " orders"} · ${b.nCounted} counted</div></td>
-    <td></td><td>${b.txCcy}</td><td class="r num">${m2(b.orderSum, b.txCcy)}</td>
-    <td class="r small muted">order side</td>
-    <td class="r num">${m2(b.gross, b.txCcy)}</td><td class="go">${ICON.chevR}</td></tr>`);
-  rows.push(frow("Total Revenue", "", b.target, null, "", b.posted, dM("")));
-  for (const r of b.recvByCh) rows.push(frow("· receipts", r.ch, r.ccy, r.gross, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, r.eur, dM("ch=" + encodeURIComponent(r.ch))));
-  for (const r of b.refundByCh) rows.push(frow("Refunds", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=refund,refund_cancel&ch=" + encodeURIComponent(r.ch))));
-  for (const r of b.cbByCh) rows.push(frow("Chargebacks", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=chargeback,chargeback_cancel,dispute_fee")));
-  rows.push(frow("Transaction fee", b.channel, b.txCcy, -b.fees, `${b.fx1 !== 1 ? b.fx1 + " → " : ""}${b.fx2}`, -conv(b.fees), d("fees=1")));
-  if (b.feeRefundSum) rows.push(frow("Transaction fee (refunds)", b.channel, b.txCcy, -b.feeRefundSum, `${b.fx2}`, -conv(b.feeRefundSum), d("cats=fee_refund")));
-  if (b.feeCbSum) rows.push(frow("Transaction fee (chargebacks)", b.channel, b.txCcy, -b.feeCbSum, `${b.fx2}`, -conv(b.feeCbSum), d("cats=fee_cb")));
-  if (b.feeTxnSum) rows.push(frow("Transaction fee (abnormal)", b.channel, b.txCcy, -b.feeTxnSum, `${b.fx2}`, -conv(b.feeTxnSum), d("cats=fee_txn")));
-  rows.push(frow(`${ADVANCE.servicePct}% Service fee`, "", b.target, null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.servicePct}%`, -b.svc, `title="base = Total Revenue"`));
-  rows.push(frow(`${ADVANCE.reservePct}% reserve`, "", b.target, null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.reservePct}%`, -b.resv, `title="held as security, released per schedule"`));
-  if (b.fulfillCost) rows.push(frow("fulfillment cost", "", b.target, null, "shipped orders", -b.fulfillCost, ""));
-  rows.push(`<tr class="tot"><td class="lbl"><b>Total</b></td><td colspan="4" class="small muted">= Total Revenue + deductions · ${b.nUn} unmatched & ${b.nGap} paid-short → <u>see matching</u></td>
-    <td class="r num">${m2(b.net, b.target)}</td><td></td></tr>`);
-  return `<div class="card block-card">
-    <table class="stmt">
-      <thead>
-        <tr><th rowspan="2" class="lbl">STORES</th><th colspan="2" class="gc">交易金额 Order side</th><th colspan="5" class="gc">实际收款 → 结算 Settlement (${b.target})</th></tr>
-        <tr><th>币种</th><th class="r">金额</th><th>平台</th><th class="r">金额</th><th class="r">汇率链</th><th class="r">${b.target}</th><th></th></tr>
-      </thead>
-      <tbody>${rows.join("")}</tbody>
-    </table>
-  </div>`;
+  // —— 店铺行（每店 × 每收款平台）——
+  for (const b of B) {
+    const recv = b.recvByCh.length ? b.recvByCh : [{ ch: b.channel, ccy: b.txCcy, gross: 0, fx1: b.fx1, fx2: b.fx2, usd: 0, eur: 0 }];
+    recv.forEach((r, i) => rows.push(`<tr class="${i === 0 ? "strow" : ""}">
+      <td class="lbl">${i === 0 ? `<b>${b.store}</b><div class="cell-sub">${b.range || b.nOrders + " orders"}</div>` : ""}</td>
+      <td>${i === 0 ? b.txCcy : ""}</td>
+      <td class="r num">${i === 0 ? mm(b.orderSum, b.txCcy) : ""}</td>
+      <td><span class="tflag">${r.ch}</span></td>
+      <td>${r.ccy}</td>
+      <td class="r num ${r.gross < 0 ? "neg" : ""}">${mm(r.gross, r.ccy)}</td>
+      <td class="r small muted num">${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}</td>
+      <td class="r num strong">${mm(r.eur, s.target)}</td>
+      <td class="go">${i === 0 ? ICON.chevR : ""}</td></tr>`));
+  }
+  // —— 跨店铺汇总行 ——
+  const sum = (k) => Math.round(B.reduce((a, b) => a + b[k], 0) * 100) / 100;
+  const byCh = (pick) => { const g = {}; B.forEach(b => pick(b).forEach(r => { g[r.ch] = Math.round(((g[r.ch] || 0) + (r.amt ?? r.gross)) * 100) / 100; })); return g; };
+  rows.push(`<tr class="tot"><td class="lbl"><b>Total Revenue</b></td><td colspan="6" class="small muted">sum of receipts · settled in ${s.target}</td><td class="r num"><b>${mm(sum("posted"), s.target)}</b></td><td></td></tr>`);
+  const refG = byCh(b => b.refundByCh);
+  for (const [ch, amt] of Object.entries(refG)) if (amt) rows.push(`<tr ${dT("cats=refund,refund_cancel&ch=" + encodeURIComponent(ch))}>
+    <td class="lbl">Refunds</td><td colspan="2"></td><td><span class="tflag">${ch}</span></td><td colspan="2" class="r num neg">${mm(amt, "EUR")}</td>
+    <td class="r small muted">→ ${s.target}</td><td class="r num neg">${mm(Math.round(amt * (s.target === "EUR" ? 1 : 1.0895) * 100) / 100, s.target)}</td><td class="go">${ICON.chevR}</td></tr>`);
+  const cbG = byCh(b => b.cbByCh);
+  for (const [ch, amt] of Object.entries(cbG)) if (amt) rows.push(`<tr ${dT("cats=chargeback,chargeback_cancel,dispute_fee")}>
+    <td class="lbl">Chargebacks</td><td colspan="2"></td><td><span class="tflag">${ch}</span></td><td colspan="2" class="r num neg">${mm(amt, "EUR")}</td>
+    <td class="r small muted">→ ${s.target}</td><td class="r num neg">${mm(Math.round(amt * 1.0895 * 100) / 100, s.target)}</td><td class="go">${ICON.chevR}</td></tr>`);
+  const feeTot = sum("fees"), feeR = sum("feeRefundSum"), feeC = sum("feeCbSum"), feeX = sum("feeTxnSum");
+  rows.push(`<tr ${dT("fees=1")}><td class="lbl">Transaction fee</td><td colspan="5" class="small muted">per-payment fixed + actual, by channel</td><td></td><td class="r num neg">-${mm(feeTot, s.target).replace("-", "")}</td><td class="go">${ICON.chevR}</td></tr>`);
+  if (feeR) rows.push(`<tr ${dT("cats=fee_refund")}><td class="lbl">Transaction fee (refunds)</td><td colspan="6"></td><td class="r num neg">-${mm(feeR, s.target).replace("-", "")}</td><td></td></tr>`);
+  if (feeC) rows.push(`<tr ${dT("cats=fee_cb")}><td class="lbl">Transaction fee (chargebacks)</td><td colspan="6"></td><td class="r num neg">-${mm(feeC, s.target).replace("-", "")}</td><td></td></tr>`);
+  if (feeX) rows.push(`<tr ${dT("cats=fee_txn")}><td class="lbl">Transaction fee (abnormal)</td><td colspan="6"></td><td class="r num neg">-${mm(feeX, s.target).replace("-", "")}</td><td></td></tr>`);
+  rows.push(`<tr><td class="lbl">${ADVANCE.servicePct}% Service fee</td><td colspan="6" class="small muted">${mm(sum("posted"), s.target)} × ${ADVANCE.servicePct}%</td><td class="r num neg">-${mm(sum("svc"), s.target).replace("-", "")}</td><td></td></tr>`);
+  rows.push(`<tr><td class="lbl">${ADVANCE.reservePct}% reserve</td><td colspan="6" class="small muted">held as security, released per schedule</td><td class="r num neg">-${mm(sum("resv"), s.target).replace("-", "")}</td><td></td></tr>`);
+  const ful = sum("fulfillCost");
+  if (ful) rows.push(`<tr><td class="lbl">Fulfillment cost</td><td colspan="6" class="small muted">charged on shipped orders</td><td class="r num neg">-${mm(ful, s.target).replace("-", "")}</td><td></td></tr>`);
+  rows.push(`<tr class="tot"><td class="lbl"><b>Total</b></td><td colspan="6" class="small muted">= Total Revenue + deductions · unmatched & paid-short → <u ${dM("")}>see matching</u></td><td class="r num"><b>${mm(s.net, s.target)}</b></td><td></td></tr>`);
+  return `<div class="card block-card"><table class="stmt">
+    <thead>
+      <tr><th rowspan="2" class="lbl">STORES</th><th colspan="2" class="gc">交易金额 Order side</th><th colspan="5" class="gc">实际收款 → 结算 Settlement (${s.target})</th><th></th></tr>
+      <tr><th>Ccy</th><th class="r">Amount</th><th>Platform</th><th>Ccy</th><th class="r">Received</th><th class="r">Rate chain</th><th class="r">${s.target}</th><th></th></tr>
+    </thead>
+    <tbody>${rows.join("")}</tbody></table></div>`;
 }
 function detail(id) {
   const s = STATEMENTS.find(x => x.id === id);
@@ -122,7 +140,7 @@ function detail(id) {
       <button class="btn" onclick="downloadCsv(STATEMENTS.find(x=>x.id==='${s.id}'))">${ICON.dl}<span>Download CSV</span></button>
       <button class="btn primary" onclick="downloadPdf(STATEMENTS.find(x=>x.id==='${s.id}'))">${ICON.dl}<span>Download PDF</span></button>
     </div></div></div>
-    ${s.blocks.map(blockCard).join("")}
+    ${stmtTable(s)}
     <div class="card net-card">
       <span>Net settlement · ${s.period}</span>
       <b>${m2(s.net, s.target)}</b>

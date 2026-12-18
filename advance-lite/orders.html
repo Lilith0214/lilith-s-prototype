@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Orders</title>
-<link rel="stylesheet" href="assets/app.css?v=7" />
+<link rel="stylesheet" href="assets/app.css?v=8" />
 </head>
 <body>
-<script src="assets/data.js?v=7"></script>
-<script src="assets/app.js?v=7"></script>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
 <script>
 shell("orders", `Orders`);
 const Q = new URLSearchParams(location.search);
@@ -21,7 +21,7 @@ let store = Q.get("store") || "all";
 let flag = Q.get("flag") || "all";
 const FLAG_ZH = { counted: "Counted", unmatched: "Unmatched", self: "Self-collected", gap: "Refund offset" };
 
-const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], total: r[4], m: r[5], gross: r[6], fees: r[7], ch: r[8], ref: r[9], prod: r[10] >= 0 ? PRODUCTS[r[10]] : "", qty: r[11] });
+const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], subtotal: r[4], ship: r[5], tax: r[6], total: r[7], m: r[8], gross: r[9], fees: r[10], ch: r[11], method: r[12], ref: r[13], prod: r[14] >= 0 ? PRODUCTS[r[14]] : "", qty: r[15] });
 const pOf = o => { const x = PERIODS.find(x => o.paid >= x.id && o.paid <= PERIOD_END[x.id]); return x ? x.id : PERIODS[PERIODS.length - 1].id; };
 const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const flagOf = o => o.m === 2 ? "self" : o.m === 0 ? "unmatched" : (Math.abs(o.total - o.gross) > 0.005 ? "gap" : "counted");
@@ -106,11 +106,12 @@ function render() {
       ...(store === "all" ? [{ t: "Store", render: r => r.store }] : []),
       { t: "Paid", render: r => `<span class="num small muted">${r.paid}</span>` },
       { t: "Product", render: r => `<span>${r.prod || "—"}</span>${r.qty > 1 ? `<span class="cell-sub">× ${r.qty}</span>` : ""}` },
-      { t: "Order amount", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.total, r.ccy)}</span>` },
-      { t: "Channel", render: r => `<span class="tflag">${r.ch}</span>` },
+      { t: "Subtotal", r: "right", render: r => `<span class="num">${m2(r.subtotal, r.ccy)}</span>` },
+      { t: "Shipping", r: "right", render: r => `<span class="num">${r.ship ? m2(r.ship, r.ccy) : "—"}</span>` },
+      { t: "Taxes", r: "right", render: r => `<span class="num">${r.tax ? m2(r.tax, r.ccy) : "—"}</span>` },
+      { t: "Total", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.total, r.ccy)}</span>` },
+      { t: "Payment method", render: r => r.method },
       { t: "Payment ref", render: r => `<span class="num muted small">${r.ref || "—"}</span>` },
-      { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? "-" + m2(r.fees, r.ccy).replace("-", "") : "—"}</span>` },
-      { t: "Received", r: "right", render: r => `<span class="num" data-amt>${r.m === 1 ? m2(r.gross, r.ccy) : "—"}</span>` },
       { t: "Status", render: r => pill(flagOf(r) === "counted" ? "Counted" : flagOf(r) === "self" ? "Self-collected" : flagOf(r) === "unmatched" ? "Unmatched" : "Refund offset") },
       { t: "Action", r: "right", render: r => {
           const n = flowsOf(r.id).length;

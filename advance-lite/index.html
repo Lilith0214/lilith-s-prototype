@@ -16,6 +16,7 @@ const advUsd = WALLETS.find(w => w.line === "Advance" && w.ccy === "USD");
 const advEur = WALLETS.find(w => w.line === "Advance" && w.ccy === "EUR");
 const ads = WALLETS.find(w => w.line === "Ads");
 const ful = WALLETS.find(w => w.line === "Fulfillment");
+const usdOf = w => w.available * (w.ccy === "EUR" ? USD_PER_EUR : 1);
 const advTotal = usdOf(advUsd) + usdOf(advEur);
 const frozenTotal = WALLETS.reduce((a, w) => a + w.frozen, 0);
 const trend = ADV_TREND.map(v => v * (advTotal / 1000) / ADV_TREND[ADV_TREND.length - 1]);

@@ -538,3 +538,26 @@ tr.subrow td { background: #f8f8f5; padding: 4px 14px 12px; }
 .linkrow { display: flex; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
 .linkrow:last-child { border-bottom: 0; }
 .linkrow .num.strong { min-width: 92px; text-align: right; }
+
+/* ---------- customer switcher ---------- */
+.cust-fab {
+  position: fixed; right: 22px; bottom: 22px; z-index: 30;
+  display: flex; align-items: center; gap: 9px; padding: 11px 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(25,25,23,.12); cursor: pointer; font-size: 12.5px;
+}
+.cust-fab:hover { border-color: #c9c9c1; }
+.cust-fab svg { width: 16px; height: 16px; color: var(--primary); }
+.cust-fab b { font-weight: 650; }
+.cust-fab span { color: var(--muted); }
+.cust-pop {
+  position: fixed; right: 22px; bottom: 74px; z-index: 31; width: 260px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(25,25,23,.16); padding: 10px;
+}
+.cp-title { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 650; padding: 6px 10px 8px; }
+.cp-item { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; }
+.cp-item:hover { background: var(--grey-soft); }
+.cp-item.on { background: var(--primary-soft); }
+.cp-item b { font-size: 13px; }
+.cp-item span { font-size: 11px; color: var(--muted); }

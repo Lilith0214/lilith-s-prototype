@@ -13,6 +13,7 @@
 shell("matching", `Matching`);
 const Q = new URLSearchParams(location.search);
 let pid = Q.get("pid") || PERIODS[0].id;
+if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
 let store = Q.get("store") || "all";
 let status = Q.get("status") || "all";
 let openId = Q.get("order") || null;

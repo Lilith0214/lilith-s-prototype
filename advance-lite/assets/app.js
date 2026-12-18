@@ -13,6 +13,7 @@ const ICON_RAW = {
   chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
   dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3 3-4.6 5.5-4.6s4.8 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.6c2.2.2 3.9 1.7 4.5 4.4"/></svg>',
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>',
   eyeoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-2.8 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.5 5-1.3"/></svg>',
@@ -54,6 +55,18 @@ function shell(active, crumb) {
   <div class="toasts" id="toasts"></div>
   <div class="scrim" id="scrim"></div>`);
   document.getElementById("eyeBtn").addEventListener("click", toggleAmts);
+  const custNames = Object.entries(CUSTOMERS).map(([k, c]) =>
+    `<button class="cp-item ${k === ACTIVE ? "on" : ""}" data-c="${k}"><b>${c.ADVANCE.customer}</b><span>${c.SHOPS.length} 店铺 · ${c.PERIODS.length} 期 · 目标 ${c.PERIODS[0].target}${k === ACTIVE ? " ✓" : ""}</span></button>`).join("");
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="cust-fab" id="custFab">${ICON.users}<b id="custNow">${ADVANCE.customer}</b><span>切换演示客户</span></div>
+    <div class="cust-pop" id="custPop" style="display:none"><div class="cp-title">切换演示客户 · Switch demo customer</div>${custNames}</div>`);
+  document.getElementById("custFab").addEventListener("click", () => {
+    const pop = document.getElementById("custPop");
+    pop.style.display = pop.style.display === "none" ? "block" : "none";
+  });
+  document.querySelectorAll(".cp-item").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.c !== ACTIVE) { useCustomer(b.dataset.c); location.reload(); }
+  }));
   document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.l)));
   new MutationObserver(watchLang).observe(document.body, { childList: true, subtree: true });
   setLang(LANG);

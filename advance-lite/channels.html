@@ -13,6 +13,7 @@
 shell("channels", `Transactions`);
 const Q = new URLSearchParams(location.search);
 let pid = Q.get("pid") || PERIODS[0].id;
+if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
 let ch = Q.get("ch") || "all";
 let type = Q.get("type") || "all";
 let catsSel = (Q.get("cats") || "").split(",").filter(Boolean);

@@ -565,3 +565,6 @@ tr.subrow td { background: #f8f8f5; padding: 4px 14px 12px; }
 .mrow.noexp { cursor: default; }
 .mrow.noexp:hover { background: transparent; }
 .exp-btn.ghost { visibility: hidden; }
+
+.btn.sm.act { color: var(--primary); border-color: transparent; background: var(--primary-soft); font-weight: 600; }
+.btn.sm.act:hover { background: #dde8e3; border-color: transparent; }

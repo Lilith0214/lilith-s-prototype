@@ -454,3 +454,7 @@ RULES.push(
   [/^(\d+) txn$/, "$1 笔流水"],
   [/^(\d+) txns$/, "$1 笔流水"],
 );
+
+Object.assign(DICT, {
+  "Action": "操作", "View linked transactions": "查看关联交易明细", "No payouts yet": "暂无关联流水",
+});

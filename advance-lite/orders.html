@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Orders</title>
-<link rel="stylesheet" href="assets/app.css?v=5" />
+<link rel="stylesheet" href="assets/app.css?v=6" />
 </head>
 <body>
-<script src="assets/data.js?v=5"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/data.js?v=6"></script>
+<script src="assets/app.js?v=6"></script>
 <script>
 shell("orders", `Orders`);
 const Q = new URLSearchParams(location.search);
@@ -87,7 +87,6 @@ function render() {
     searchKeys: ["id", "store", "ref", "prod"], searchPh: "Search order no. / store / payment ref",
     onClick: r => { location.href = `channels.html?pid=${pid}&store=${encodeURIComponent(r.store)}&order=${encodeURIComponent(r.id)}`; },
     cols: [
-      { t: "Payouts", r: "right", render: r => { const n = flowsOf(r.id).length; return n ? `<span class="link num">${n} txn${n > 1 ? "s" : ""}</span>` : `<span class="muted">—</span>`; } },
       { t: "Order", render: r => `<span class="cell-title num">${r.id}</span>` },
       ...(store === "all" ? [{ t: "Store", render: r => r.store }] : []),
       { t: "Paid", render: r => `<span class="num small muted">${r.paid}</span>` },
@@ -98,6 +97,10 @@ function render() {
       { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? "-" + m2(r.fees, r.ccy).replace("-", "") : "—"}</span>` },
       { t: "Received", r: "right", render: r => `<span class="num" data-amt>${r.m === 1 ? m2(r.gross, r.ccy) : "—"}</span>` },
       { t: "Status", render: r => pill(flagOf(r) === "counted" ? "Counted" : flagOf(r) === "self" ? "Self-collected" : flagOf(r) === "unmatched" ? "Unmatched" : "Refund offset") },
+      { t: "Action", r: "right", render: r => {
+          const n = flowsOf(r.id).length;
+          return n ? `<button class="btn sm act" onclick="event.stopPropagation();location='channels.html?pid=${pid}&store=${encodeURIComponent(r.store)}&order=${encodeURIComponent(r.id)}'">View linked transactions</button>` : `<span class="muted small">No payouts yet</span>`;
+        } },
     ],
   });
 }

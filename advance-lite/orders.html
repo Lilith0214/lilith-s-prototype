@@ -49,7 +49,7 @@ function render() {
       <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
       <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
       <button class="pnav" data-nav="1" title="Next period">${ICON.chevR}</button>
-      <span class="pcur">${st.label} · ${st.target}</span>
+      <span class="pcur">${Math.round((new Date(st.end) - new Date(st.id)) / 864e5) + 1} days · ${st.ccy} → ${st.target}</span>
       <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || {id:""}).id}'">Back to statement</span>
     </div>
     <div class="picker">

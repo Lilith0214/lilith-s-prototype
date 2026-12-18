@@ -387,3 +387,10 @@ RULES.push(
 
 Object.assign(DICT, { "payouts · per-channel rates": "笔数 × 各渠道费率" });
 RULES.push([/^(\d+) payouts · per-channel rates$/, "$1 笔 × 各渠道费率"]);
+
+RULES.push(
+  [/^(\d+) days · USD → EUR$/, "$1 天 · 美元→欧元"],
+  [/^(\d+) days · EUR → EUR$/, "$1 天 · 欧元→欧元"],
+  [/^gross (.+) × ([\d.]+) \(→ USD\) × ([\d.]+) \(→ EUR\)$/, "毛额 $1 × $2（→美元）× $3（→欧元）"],
+  [/^gross (.+) × ([\d.]+) \(→ EUR\)$/, "毛额 $1 × $2（→欧元）"],
+);

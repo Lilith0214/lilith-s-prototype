@@ -43,7 +43,7 @@ function render() {
       <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
       <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
       <button class="pnav" data-nav="1" title="Next period">${ICON.chevR}</button>
-      <span class="pcur">${st.label} · ${st.target === "EUR" ? "EUR → USD → EUR" : st.target}</span>
+      <span class="pcur">${Math.round((new Date(st.end) - new Date(st.id)) / 864e5) + 1} days · ${st.ccy} → ${st.target}</span>
       <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || {id:""}).id}'">Back to statement</span>
     </div>
     <div class="picker">
@@ -81,7 +81,7 @@ function render() {
       { t: "Type", render: r => `<span class="pill ${CATS[r.cat].sign > 0 ? (r.cat === "normal" ? "p-green" : "p-blue") : "p-pink"}">${CATS[r.cat].en}</span><div class="cell-sub">${r.raw}</div>` },
       { t: "Amount", r: "right", render: r => `<span class="num ${r.gross < 0 ? "neg" : ""}" data-amt>${m2(r.gross, r.ccy)}</span><div class="cell-sub">${r.amtField}</div>` },
       { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? m2(r.fees, r.ccy) : "—"}</span>` },
-      ...(st.target === "EUR" ? [{ t: "Conversion", render: r => `<span class="small muted num">${r.fx1} → ${r.fx2}</span>` }] : []),
+      { t: "Conversion", render: r => `<span class="small muted num">${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}</span>` },
       { t: "Posted", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.posted, st.target)}</span>` },
       { t: "Order", r: "right", render: r => r.order ? `<span class="link" onclick="event.stopPropagation();location='orders.html?pid=${r.period}&store=${encodeURIComponent(r.shop)}&order=${encodeURIComponent(r.order)}'">${r.order}</span>` : "—" },
     ],

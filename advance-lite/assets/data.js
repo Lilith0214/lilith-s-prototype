@@ -229,6 +229,22 @@ function blockOf(store, period) {
     refundOnly, refundCancel, cb, cbCancel, disp, dispCancel, miscFee: miscFeeSum,
     channel: (() => { const c = {}; counted.forEach(o => c[o[8]] = (c[o[8]] || 0) + 1); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || "—"; })(),
     gross, fees, refundSum, cbSum, dispSum, posted, svc, resv, net,
+    recvByCh: (() => {
+      const g = {};
+      tset.filter(t => t.cat === "normal").forEach(t => {
+        const x = g[t.ch] = g[t.ch] || { ch: t.ch, ccy: t.ccy, gross: 0, fx1: t.fx1, fx2: t.fx2 };
+        x.gross = r2(x.gross + t.gross);
+      });
+      return Object.values(g).map(x => ({ ...x, usd: r2(x.gross * x.fx1), eur: r2(x.gross * x.fx1 * x.fx2) }));
+    })(),
+    cbByCh: (() => {
+      const g = {};
+      tset.filter(t => ["chargeback", "chargeback_cancel", "dispute_fee", "dispute_fee_cancel"].includes(t.cat)).forEach(t => {
+        const x = g[t.ch] = g[t.ch] || { ch: t.ch, amt: 0, fx1: t.fx1, fx2: t.fx2 };
+        x.amt = r2(x.amt + t.gross);
+      });
+      return Object.values(g).filter(x => Math.abs(x.amt) > 0.005);
+    })(),
     refundDisp, disputeDisp,
     feeFixed, feeActual, fixedPer: FIXED_FEE[ch] || 0.3, nRef, nFeeUnits, disputeShown, mixedCh, chSet,
     feeRefundSum, feeCbSum, feeTxnSum, feeTotal, refundByCh, fulfillCost,

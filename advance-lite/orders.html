@@ -41,6 +41,9 @@ function render() {
   const st = PERIODS.find(p => p.id === pid);
   const rs = scope();
   const sum = k => rs.reduce((a, o) => a + o[k], 0);
+  const toEur = (v, ccy) => Math.round(v * (ccy === "EUR" ? st.fxEurUsd : 1) * st.fxUsdEur * 100) / 100;
+  const eSum = k => r2E(rs.reduce((a, o) => a + toEur(o[k], o.ccy), 0));
+  function r2E(x) { return Math.round(x * 100) / 100; }
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div class="row"><div><h1>Orders</h1><p>Every store order, tagged with its payout. Fields come straight from your Shopify export and the channel statements.</p></div>
     <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
@@ -54,7 +57,7 @@ function render() {
     </div>
     <div class="picker">
       <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>period scope</span></button>
-      ${st.stores.map(s => `<button class="pick ${store === s ? "on" : ""}" data-s="${s}"><b>${s}</b><span>${ORDERS.filter(o => o[0] === s && periodOf(ordObj(o)) === pid).length} orders</span></button>`).join("")}
+      ${st.stores.map(s => `<button class="pick ${store === s ? "on" : ""}" data-s="${s}"><b>${s}</b><span>${ORDERS.filter(o => o[0] === s && pOf(ordObj(o)) === pid).length} orders</span></button>`).join("")}
     </div>
     <div class="picker">
       ${[["all", "All"], ["counted", "Counted"], ["unmatched", "Unmatched"], ["gap", "Refund offset"], ["self", "Self-collected"]].map(([k, lab]) =>
@@ -63,9 +66,9 @@ function render() {
 
     <div class="sumband">
       <div class="s"><div class="l">Orders</div><div class="v num">${rs.length.toLocaleString()}</div><div class="c">in current scope</div></div>
-      <div class="s"><div class="l">Order value</div><div class="v num" data-amt>${m2(sum("total"), st.ccy)}</div><div class="c">sum of Shopify totals</div></div>
-      <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>-${m2(sum("fees"), st.ccy).replace("-", "")}</div><div class="c">per payout</div></div>
-      <div class="s"><div class="l">Received</div><div class="v num" data-amt>${m2(sum("gross"), st.ccy)}</div><div class="c">matched payout gross</div></div>
+      <div class="s"><div class="l">Order value</div><div class="v num" data-amt>${m2(eSum("total"), "EUR")}</div><div class="c">sum of Shopify totals · EUR</div></div>
+      <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>-${m2(eSum("fees"), "EUR").replace("-", "")}</div><div class="c">per payout · EUR</div></div>
+      <div class="s"><div class="l">Received</div><div class="v num" data-amt>${m2(eSum("gross"), "EUR")}</div><div class="c">matched payout gross · EUR</div></div>
     </div>
 
     <div id="ordTable"></div>`;
@@ -96,13 +99,14 @@ function render() {
       { t: "Status", render: r => pill(flagOf(r) === "counted" ? "Counted" : flagOf(r) === "self" ? "Self-collected" : flagOf(r) === "unmatched" ? "Unmatched" : "Refund offset") },
     ],
   });
-  const wrap = document.querySelector("#ordTable tbody");
-  tbl.el.querySelectorAll("[data-exp]").forEach(b => b.addEventListener("click", ev => {
+  tbl.el.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-exp]");
+    if (!b) return;
     ev.stopPropagation();
     openId = openId === b.dataset.exp ? null : b.dataset.exp;
     tbl.render();
     injectSubs();
-  }));
+  });
   function injectSubs() {
     if (!openId) return;
     const trs = tbl.el.querySelectorAll("tbody tr[data-i]");
@@ -114,14 +118,14 @@ function render() {
       sub.className = "subrow";
       sub.innerHTML = `<td colspan="${tbl.cfg.cols.length}">
         <div class="small muted" style="padding:8px 2px 2px">Transactions linked to <b>${o.id}</b> via payment ref <span class="num">${o.ref || "—"}</span></div>
-        <table class="mini"><thead><tr><th>Type</th><th>Statement no.</th><th>Time</th><th class="r">Amount</th><th class="r">Fees</th><th class="r">Posted</th><th></th></tr></thead>
+        <table class="mini"><thead><tr><th>Type</th><th>Statement no.</th><th>Time</th><th class="r">Amount</th><th class="r">Fees</th><th class="r">Posted EUR</th><th></th></tr></thead>
         <tbody>${fl.length ? fl.map(t => `<tr>
           <td><span class="pill ${t.type === "收款" ? "p-green" : "p-pink"}">${t.type === "收款" ? "Payout" : "Refund"}</span></td>
           <td class="num small">${t.bill}</td><td class="num small muted">${t.time}</td>
           <td class="r num ${t.gross < 0 ? "neg" : ""}">${m2(t.gross, t.ccy)}</td>
           <td class="r num">${t.fees ? m2(t.fees, t.ccy) : "—"}</td>
-          <td class="r num strong">${m2(t.posted, t.ccy)}</td>
-          <td><span class="link" onclick="location='channels.html?pid=${t.period}&q=${encodeURIComponent(t.bill)}'">View in transactions</span></td>
+          <td class="r num strong">${m2(t.posted, "EUR")}</td>
+          <td><span class="link" onclick="location='matching.html?pid=${t.period}&store=${encodeURIComponent(t.shop)}&q=${encodeURIComponent(o.id)}'">View linkage</span></td>
         </tr>`).join("") : `<tr><td colspan="7" class="muted" style="padding:10px 2px">No transaction yet — payout not matched for this order.</td></tr>`}</tbody></table></div>`;
       tr.after(sub);
     });

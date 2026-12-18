@@ -507,3 +507,34 @@ tr.subrow td { background: #f8f8f5; padding: 4px 14px 12px; }
 .pcur { font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); padding-left: 12px; }
 
 .matchkey { font-size: 11px; color: var(--muted); padding: 4px 18px 0; }
+
+/* ---------- finance statement table ---------- */
+.stmt { width: 100%; border-collapse: collapse; }
+.stmt th { font-size: 10.5px; color: var(--muted); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.stmt th.gc { text-align: center; border-left: 1px solid var(--line-soft); }
+.stmt th.r, .stmt td.r { text-align: right; }
+.stmt td { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); font-size: 12.8px; }
+.stmt td.lbl { font-weight: 550; color: var(--sub); }
+.stmt tbody tr { cursor: pointer; }
+.stmt tbody tr:hover { background: #f7f7f3; }
+.stmt tr.strow td { border-top: 1px solid var(--line); background: #fafaf7; }
+.stmt tr.strow:first-child td { border-top: 0; }
+.stmt tr.tot td { background: var(--green-soft); border-bottom: 0; font-weight: 700; color: var(--text); }
+.stmt tr.tot .num { color: var(--green); font-size: 14px; }
+.stmt td.go { width: 26px; color: var(--muted); }
+.stmt td.go svg { width: 13px; height: 13px; }
+.stmt .r { font-variant-numeric: tabular-nums; }
+.block-card { overflow: hidden; }
+
+/* ---------- matching page ---------- */
+.mrow { display: flex; align-items: center; gap: 14px; padding: 11px 18px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.mrow:hover { background: #f8f8f5; }
+.mrow .exp-btn svg { transition: transform .15s; }
+.mrow.open .exp-btn svg { transform: rotate(90deg); }
+.mrow .num.strong { min-width: 86px; text-align: right; }
+.mrow .num.muted { min-width: 150px; }
+.mrow .pill { min-width: 96px; justify-content: center; }
+.linkbox { border-bottom: 1px solid var(--line-soft); background: #f8f8f5; padding: 8px 18px 12px 52px; }
+.linkrow { display: flex; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+.linkrow:last-child { border-bottom: 0; }
+.linkrow .num.strong { min-width: 92px; text-align: right; }

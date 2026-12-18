@@ -13,6 +13,7 @@ const ICON_RAW = {
   chevL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
   dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>',
   eyeoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-2.8 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.5 5-1.3"/></svg>',
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.1"/><path d="M20 5v6h-6"/></svg>',
@@ -23,6 +24,7 @@ const NAV = [
   { id: "dash", label: "Dashboard", icon: ICON.dash, href: "index.html" },
   { id: "orders", label: "Orders", icon: ICON.shop, href: "orders.html" },
   { id: "channels", label: "Transactions", icon: ICON.flow, href: "channels.html" },
+  { id: "matching", label: "Order ↔ Payouts", icon: ICON.link, href: "matching.html" },
   { id: "statements", label: "Statements", icon: ICON.doc, href: "statements.html" },
 ];
 
@@ -405,3 +407,27 @@ Object.assign(DICT, {
   "CB fees": "拒付费", "Refund fees": "退款费", "Txn fees": "交易费",
 });
 RULES.push([/^(× [\d.]+ × [\d.]+)$/, "$1"], [/^([\d.]+) days · USD → EUR$/, "$1 天 · 美元→欧元"]);
+
+Object.assign(DICT, {
+  "Order ↔ Payouts": "订单 ↔ 流水",
+  "How each store order links to channel transactions via payment reference — the same matching finance uses to build the statement.":
+    "订单通过支付参考号与渠道流水建立关联——与财务出具对账单所用的匹配逻辑完全一致。",
+  "matched": "已匹配", "unmatched": "未匹配", "self-collected": "客户自收",
+  "Orders": "订单", "1 : N orders": "一对多订单", "Transactions": "流水",
+  "incl. refunds & fees": "含退款与费用", "Order − received": "订单额 − 收款额",
+  "paid-short gap (EUR)": "渠道冲抵差额（欧元）",
+  "Search order no. or statement no.": "搜索订单号或账单号",
+  "Matched": "已匹配", "Unmatched": "未匹配", "Self-collected": "客户自收",
+  "No payout matched yet — this order will appear in a later statement once the channel settles it.":
+    "暂无匹配流水——渠道结算后该订单将出现在后续对账单中。",
+  "STORES": "店铺", "交易金额 Order side": "交易金额（订单侧）", "实际收款 → 结算 Settlement (EUR)": "实际收款 → 结算（欧元）",
+  "order side": "订单侧", "· receipts": "· 收款", "Refunds": "退款", "Chargebacks": "拒付",
+  "shipped orders": "已发货订单", "base = Total Revenue": "基数 = 实际收款合计",
+  "= Total Revenue + deductions · ": "= 实际收款 + 各扣减项 · ",
+  "see matching": "查看关联", "View details": "查看详情",
+});
+RULES.push(
+  [/^(\d+) matched · (\d+) unmatched · (\d+) self-collected$/, "匹配 $1 · 未匹配 $2 · 自收 $3"],
+  [/^1 : (\d+)$/, "1 对 $1"],
+  [/^(\d+) orders$/, "$1 笔订单"],
+);

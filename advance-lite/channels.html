@@ -69,7 +69,7 @@ function render() {
 
   new DataTable("#chTable", {
     rows: rs, size: 12, q,
-    chips: [["all", "All"], ["normal", "Payouts"], ["refund", "Refunds"], ["refund_cancel", "Refund reversals"], ["chargeback", "Chargebacks"], ["chargeback_cancel", "CB reversals"], ["dispute_fee", "Dispute fees"], ["shopify_fee", "Shopify fees"], ["tds_fee", "3DS fees"]].map(([k, l]) => ({ k: k === "all" ? null : k, label: l })),
+    chips: [["all", "All"], ["normal", "Payouts"], ["refund", "Refunds"], ["refund_cancel", "Refund reversals"], ["chargeback", "Chargebacks"], ["chargeback_cancel", "CB reversals"], ["dispute_fee", "Dispute fees"], ["fee_refund", "Refund fees"], ["fee_cb", "CB fees"], ["fee_txn", "Txn fees"], ["shopify_fee", "Shopify fees"], ["tds_fee", "3DS fees"]].map(([k, l]) => ({ k: k === "all" ? null : k, label: l })),
     chipKey: r => r.cat,
     onChip: (k) => { catsSel = k ? [k] : []; },
     searchKeys: ["bill", "shop", "order", "ch"], searchPh: "Search statement no. / store / order",

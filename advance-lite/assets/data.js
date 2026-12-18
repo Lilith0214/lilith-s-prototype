@@ -46,6 +46,10 @@ const CATS = {
   dispute_fee_cancel:{ en: "Dispute fee reversal", zh: "争议费取消", sign: 1 },
   shopify_fee:       { en: "Shopify fee",       zh: "Shopify费用", sign: -1 },
   tds_fee:           { en: "3DS fee",           zh: "3DS处理费",  sign: -1 },
+  fee_txn:           { en: "Transaction fee",   zh: "交易费用",     sign: -1 },
+  fee_refund:        { en: "Refund fee",        zh: "交易费用（退款）", sign: -1 },
+  fee_cb:            { en: "Chargeback fee",    zh: "交易费用（拒付）", sign: -1 },
+  fee_other:         { en: "Other fee",         zh: "交易费用（异常）", sign: -1 },
 };
 const RAW_TYPE = {
   normal:    { PayPal: "普通付款", Airwallex: "Payment", OceanPayment: "成功", "Shopify Payments": "CHARGE" },
@@ -125,6 +129,35 @@ const SHOP_CH = { CUISAMIX: ["PayPal"], HealRAY: ["Airwallex", "PayPal"], "Hills
   TXNS.sort((a, b) => b.time.localeCompare(a.time));
 })();
 
+
+/* 费用类流水（交易费用大类）：来自渠道账单的独立 fee 行，fee_category 映射真实配置 */
+(function () {
+  const FEE = { Airwallex: 0.3, PayPal: 0.35, OceanPayment: 0.3, "Shopify Payments": 0.3 };
+  const out = [];
+  for (const t of TXNS) {
+    if (["refund", "refund_cancel"].includes(t.cat)) out.push(Object.assign({}, t, {
+      bill: "fee-" + t.bill, cat: "fee_refund", type: "Transaction fee", raw: "交易费用",
+      gross: -FEE[t.ch], fees: 0, net: -FEE[t.ch], posted: r2(-FEE[t.ch] * t.fx2),
+    }));
+    if (["chargeback", "dispute_fee"].includes(t.cat)) out.push(Object.assign({}, t, {
+      bill: "fee-" + t.bill, cat: "fee_cb", type: "Transaction fee", raw: "交易费用",
+      gross: t.ch === "Airwallex" ? -25 : -18, fees: 0, net: t.ch === "Airwallex" ? -25 : -18,
+      posted: r2((t.ch === "Airwallex" ? -25 : -18) * t.fx2),
+    }));
+  }
+  /* OP 失败交易也收交易费（映射表真实规则） */
+  for (const P of PERIODS) {
+    for (let k = 0; k < 2; k++) out.push({
+      time: P.id.slice(0, 8) + String(10 + k * 6).padStart(2, "0") + " 07:1" + k, bill: "fee-op" + P.id.slice(5, 10).replace("-", "") + k,
+      ch: "OceanPayment", shop: "Hills Golf", type: "Transaction fee", cat: "fee_txn", raw: "失败",
+      amtField: "Fees", ccy: "USD", gross: -0.3, fees: 0, net: -0.3,
+      fx1: 1, fx2: P.fxUsdEur, posted: r2(-0.3 * P.fxUsdEur), period: P.id, order: "",
+    });
+  }
+  TXNS.push(...out);
+  TXNS.sort((a, b) => b.time.localeCompare(a.time));
+})();
+
 /* ---- 对账单块 ---- */
 function blockOf(store, period) {
   const os = ORDERS.filter(o => o[0] === store && periodOf(o) === period);
@@ -150,7 +183,6 @@ function blockOf(store, period) {
   const posted = conv(gross);
   const svc = r2(posted * ADVANCE.servicePct / 100);
   const resv = r2(posted * ADVANCE.reservePct / 100);
-  const net = r2(posted + conv(refundSum + cbSum + dispSum) - conv(fees) - svc - resv);
   const chSet = [...new Set(counted.map(o => o[8]))];
   const ch = chSet.sort((a, b) => counted.filter(o => o[8] === b).length - counted.filter(o => o[8] === a).length)[0] || "PayPal";
   const mixedCh = chSet.length > 1;
@@ -167,6 +199,26 @@ function blockOf(store, period) {
   tset.filter(t => ["refund", "refund_cancel"].includes(t.cat) && t.ch === "Airwallex").forEach(() => feeFixed += 0.3);
   feeFixed = r2(Math.min(fees, feeFixed));
   const feeActual = r2(fees - feeFixed);
+  /* 费用大类子行 + 退款分平台 + 履约成本 */
+  const feeRefund = r2(-tset.filter(t => t.cat === "fee_refund").reduce((a, t) => a + t.gross, 0) * -1) * -1;
+  const feeRefundSum = r2(Math.abs(tset.filter(t => t.cat === "fee_refund").reduce((a, t) => a + t.gross, 0)));
+  const feeCbSum = r2(Math.abs(tset.filter(t => t.cat === "fee_cb").reduce((a, t) => a + t.gross, 0)));
+  const feeTxnSum = r2(Math.abs(tset.filter(t => t.cat === "fee_txn").reduce((a, t) => a + t.gross, 0)));
+  const refundByCh = (() => {
+    const g = {};
+    tset.filter(t => ["refund", "refund_cancel"].includes(t.cat)).forEach(t => {
+      const fold = t.ch === "OceanPayment" || t.ch === "Shopify Payments";
+      const key = fold ? t.ch : t.ch;
+      (g[key] = g[key] || { ch: t.ch, amt: 0, fx1: t.fx1, fx2: t.fx2 }).amt = r2(g[key].amt + t.gross);
+    });
+    tset.filter(t => fold(t) && ["chargeback", "chargeback_cancel", "dispute_fee", "dispute_fee_cancel"].includes(t.cat)).forEach(t => {
+      (g[t.ch] = g[t.ch] || { ch: t.ch, amt: 0, fx1: t.fx1, fx2: t.fx2 }).amt = r2(g[t.ch].amt + t.gross);
+    });
+    return Object.values(g).filter(x => Math.abs(x.amt) > 0.005);
+  })();
+  const fulfillCost = ["HealRAY", "Swellfree"].includes(store) ? r2(gross * 0.06) : 0;
+  const feeTotal = r2(fees + feeRefundSum + feeCbSum + feeTxnSum);
+  const net = r2(posted + conv(refundSum + cbSum + dispSum) - conv(feeTotal) - svc - resv - fulfillCost);
   const nFeeUnits = counted.length + tset.filter(t => ["refund", "refund_cancel"].includes(t.cat) && t.ch === "Airwallex").length;
   return {
     store, period, range: P.range, ccy: P.ccy, target: P.target,
@@ -179,6 +231,7 @@ function blockOf(store, period) {
     gross, fees, refundSum, cbSum, dispSum, posted, svc, resv, net,
     refundDisp, disputeDisp,
     feeFixed, feeActual, fixedPer: FIXED_FEE[ch] || 0.3, nRef, nFeeUnits, disputeShown, mixedCh, chSet,
+    feeRefundSum, feeCbSum, feeTxnSum, feeTotal, refundByCh, fulfillCost,
     txCcy, fx1: txCcy === "EUR" ? P.fxEurUsd : 1, fx2: P.fxUsdEur,
   };
 }

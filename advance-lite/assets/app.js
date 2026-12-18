@@ -395,3 +395,13 @@ RULES.push(
   [/^gross (.+) × ([\d.]+) \(→ EUR\)$/, "毛额 $1 × $2（→欧元）"],
 );
 DICT["View details"] = "查看详情";
+
+Object.assign(DICT, {
+  "Transaction fee (refunds)": "交易费用（退款）", "Transaction fee (chargebacks)": "交易费用（拒付）",
+  "Transaction fee (abnormal)": "交易费用（异常）", "Fulfillment cost": "履约成本",
+  "one fee per refund txn": "每笔退款伴随一笔费用", "$18–25 per dispute": "每笔争议 $18–25",
+  "fees on failed attempts": "失败交易同样计费", "charged on shipped orders": "按已发货订单计收",
+  "Transaction fee": "交易费用", "Refund fee": "交易费用（退款）", "Chargeback fee": "交易费用（拒付）", "Other fee": "交易费用（异常）",
+  "CB fees": "拒付费", "Refund fees": "退款费", "Txn fees": "交易费",
+});
+RULES.push([/^(× [\d.]+ × [\d.]+)$/, "$1"], [/^([\d.]+) days · USD → EUR$/, "$1 天 · 美元→欧元"]);

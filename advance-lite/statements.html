@@ -92,12 +92,17 @@ function blockCard(b) {
       ${b.nSelf ? `<div class="brow info" ${drill(b.period, b.store, "flag=self")}><span class="bk">Not collected by us <span class="bh">${b.nSelf} orders on your own gateway — excluded</span></span><span class="bv num muted">${mm(b.selfSum)}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
       <div class="brow fx"><span class="bk">Converted to ${b.target} <span class="bh">gross ${mm(b.gross)}${b.fx1 !== 1 ? ` × ${b.fx1} (→ USD)` : ""} × ${b.fx2} (→ EUR)</span></span><span class="bv num strong">${m2(b.posted, "EUR")}</span></div>
       <div class="bsec">Deductions</div>
-      ${b.refundDisp ? `<div class="brow" ${drillT(b.period, b.store, "cats=refund,refund_cancel" + (b.disputeShown ? "" : ",chargeback,chargeback_cancel,dispute_fee") + "&b=1")}><span class="bk">Refunds <span class="bh">${b.nRef} refund transactions${b.disputeShown ? "" : " (incl. chargebacks)"}</span></span><span class="bv num neg">-${m2(Math.abs(eur ? conv(b.refundDisp) : b.refundDisp), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      ${b.refundByCh.map(r => `<div class="brow" ${drillT(b.period, b.store, "cats=refund,refund_cancel,chargeback,chargeback_cancel,dispute_fee&ch=${encodeURIComponent(r.ch)}&b=1")}>
+        <span class="bk">Refunds <span class="tflag" style="margin-left:6px">${r.ch}</span>${r.fx1 !== 1 ? `<span class="bh">× ${r.fx1} × ${r.fx2}</span>` : `<span class="bh">× ${r.fx2}</span>`}</span>
+        <span class="bv num neg">-${m2(Math.abs(conv(r.amt)), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>`).join("")}
       ${b.disputeShown && b.disputeDisp ? `<div class="brow" ${drillT(b.period, b.store, "cats=chargeback,chargeback_cancel,dispute_fee&b=1")}><span class="bk">Disputes &amp; chargebacks <span class="bh">listed separately for this channel</span></span><span class="bv num neg">-${m2(Math.abs(eur ? conv(b.disputeDisp) : b.disputeDisp), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
       <div class="brow" ${drillT(b.period, b.store, "fees=1&b=1")}>
-        <span class="bk">Channel fees <span class="bformula">${b.mixedCh ? `${b.nFeeUnits} payouts · per-channel rates` : `${b.nFeeUnits} × ${m2(b.fixedPer, b.ccy)}`}${b.feeActual ? ` + ${m2(b.feeActual, b.ccy)} actual` : ""}</span></span>
-        <span class="bv num neg">-${m2(eur ? conv(b.fees) : b.fees, b.target).replace("-", "")}</span>
-        <span class="bgo">${ICON.chevR}</span></div>
+        <span class="bk">Transaction fee <span class="bformula">${b.mixedCh ? `${b.nFeeUnits} payouts · per-channel rates` : `${b.nFeeUnits} × ${m2(b.fixedPer, b.ccy)}`}${b.feeActual ? ` + ${m2(b.feeActual, b.ccy)} actual` : ""}</span></span>
+        <span class="bv num neg">-${m2(conv(b.fees), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>
+      ${b.feeRefundSum ? `<div class="brow" ${drillT(b.period, b.store, "cats=fee_refund&b=1")}><span class="bk">Transaction fee (refunds) <span class="bh">one fee per refund txn</span></span><span class="bv num neg">-${m2(conv(b.feeRefundSum), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      ${b.feeCbSum ? `<div class="brow" ${drillT(b.period, b.store, "cats=fee_cb&b=1")}><span class="bk">Transaction fee (chargebacks) <span class="bh">$18–25 per dispute</span></span><span class="bv num neg">-${m2(conv(b.feeCbSum), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      ${b.feeTxnSum ? `<div class="brow" ${drillT(b.period, b.store, "cats=fee_txn&b=1")}><span class="bk">Transaction fee (abnormal) <span class="bh">fees on failed attempts</span></span><span class="bv num neg">-${m2(conv(b.feeTxnSum), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      ${b.fulfillCost ? `<div class="brow"><span class="bk">Fulfillment cost <span class="bh">charged on shipped orders</span></span><span class="bv num neg">-${m2(b.fulfillCost, b.target).replace("-", "")}</span></div>` : ""}
       ${deductRow("Service fee", `${m2(b.posted, b.target).replace("-", "")} × ${ADVANCE.servicePct}%`, b.svc, `title="${m2(b.posted, b.target)} × ${ADVANCE.servicePct}% = ${m2(b.svc, b.target)}"`)}
       ${deductRow("Reserve", `${m2(b.posted, b.target).replace("-", "")} × ${ADVANCE.reservePct}%`, b.resv, `title="held as security, released per schedule"`)}
       <div class="brow net"><span class="bk">Net settlement</span><span class="bv num">${m2(b.net, b.target)}</span></div>
@@ -137,7 +142,11 @@ function stmtRows(s) {
     if (b.nSelf) rows.push([b.store, "Not collected by us (excluded)", b.selfSum, cur]);
     if (b.target === "EUR") rows.push([b.store, `Converted @ ${b.fx1} x ${b.fx2}`, b.posted, "EUR"]);
     if (b.refundSum) rows.push([b.store, "Refunds", b.refundSum, cur]);
-    rows.push([b.store, "Channel fees", -b.fees, cur]);
+    rows.push([b.store, "Transaction fee", -b.fees, cur]);
+    if (b.feeRefundSum) rows.push([b.store, "Transaction fee (refunds)", -b.feeRefundSum, cur]);
+    if (b.feeCbSum) rows.push([b.store, "Transaction fee (chargebacks)", -b.feeCbSum, cur]);
+    if (b.feeTxnSum) rows.push([b.store, "Transaction fee (abnormal)", -b.feeTxnSum, cur]);
+    if (b.fulfillCost) rows.push([b.store, "Fulfillment cost", -b.fulfillCost, "EUR"]);
     rows.push([b.store, "Service fee 6.4%", -b.svc, cur]);
     rows.push([b.store, "Reserve 10%", -b.resv, cur]);
     rows.push([b.store, "Net settlement", b.net, cur]);

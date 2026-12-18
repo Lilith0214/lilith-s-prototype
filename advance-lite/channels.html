@@ -15,13 +15,15 @@ const Q = new URLSearchParams(location.search);
 let pid = Q.get("pid") || PERIODS[0].id;
 let ch = Q.get("ch") || "all";
 let type = Q.get("type") || "all";
+let catsSel = (Q.get("cats") || "").split(",").filter(Boolean);
 let q = Q.get("q") || "";
 const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function scope() {
   let ts = TXNS.filter(t => t.period === pid && (!Q.get("store") || t.shop === Q.get("store")));
   if (ch !== "all") ts = ts.filter(t => t.ch === ch);
-  if (type !== "all") ts = ts.filter(t => type === "refund" ? t.type === "付款退款" : t.type === "收款");
+  if (catsSel.length) ts = ts.filter(t => catsSel.includes(t.cat));
+  else if (type !== "all") ts = ts.filter(t => type === "refund" ? t.cat === "refund" : t.cat === "normal");
   return ts;
 }
 
@@ -67,16 +69,17 @@ function render() {
 
   new DataTable("#chTable", {
     rows: rs, size: 12, q,
-    chips: [["all", "All"], ["payment", "Payouts"], ["refund", "Refunds"]].map(([k, l]) => ({ k: k === "all" ? null : k, label: l })),
-    chipKey: r => r.type === "收款" ? "payment" : "refund",
+    chips: [["all", "All"], ["normal", "Payouts"], ["refund", "Refunds"], ["refund_cancel", "Refund reversals"], ["chargeback", "Chargebacks"], ["chargeback_cancel", "CB reversals"], ["dispute_fee", "Dispute fees"], ["shopify_fee", "Shopify fees"], ["tds_fee", "3DS fees"]].map(([k, l]) => ({ k: k === "all" ? null : k, label: l })),
+    chipKey: r => r.cat,
+    onChip: (k) => { catsSel = k ? [k] : []; },
     searchKeys: ["bill", "shop", "order", "ch"], searchPh: "Search statement no. / store / order",
     cols: [
       { t: "Time", render: r => `<span class="num small">${r.time}</span>` },
       { t: "Statement no.", render: r => `<span class="num cell-title">${r.bill}</span>` },
       { t: "Channel", render: r => `<span class="tflag">${r.ch}</span>` },
       { t: "Store", render: r => r.shop },
-      { t: "Type", render: r => r.type === "收款" ? `<span class="pill p-green">Payout</span>` : `<span class="pill p-pink">Refund</span>` },
-      { t: "Amount", r: "right", render: r => `<span class="num ${r.gross < 0 ? "neg" : ""}" data-amt>${m2(r.gross, r.ccy)}</span>` },
+      { t: "Type", render: r => `<span class="pill ${CATS[r.cat].sign > 0 ? (r.cat === "normal" ? "p-green" : "p-blue") : "p-pink"}">${CATS[r.cat].en}</span><div class="cell-sub">${r.raw}</div>` },
+      { t: "Amount", r: "right", render: r => `<span class="num ${r.gross < 0 ? "neg" : ""}" data-amt>${m2(r.gross, r.ccy)}</span><div class="cell-sub">${r.amtField}</div>` },
       { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? m2(r.fees, r.ccy) : "—"}</span>` },
       ...(st.target === "EUR" ? [{ t: "Conversion", render: r => `<span class="small muted num">${r.fx1} → ${r.fx2}</span>` }] : []),
       { t: "Posted", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.posted, st.target)}</span>` },

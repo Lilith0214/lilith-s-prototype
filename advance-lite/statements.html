@@ -65,6 +65,7 @@ function deductRow(label, formula, val, attrs) {
 
 function blockCard(b) {
   const eur = b.target === "EUR";
+  const conv = v => Math.round(v * b.fx1 * b.fx2 * 100) / 100;
   const mm = n => m2(n, b.ccy);
   return `<div class="card block-card">
     <div class="card-h" style="display:flex;align-items:center;gap:10px">
@@ -72,6 +73,9 @@ function blockCard(b) {
       <span class="tflag">${b.ccy} → ${b.target}</span>
       ${b.range ? `<span class="small muted">orders ${b.range}</span>` : ""}
       <span class="small muted" style="margin-left:auto">${b.nCounted} counted · ${b.nOrders} total orders</span>
+    </div>
+    <div class="matchkey">${b.channel === "Airwallex" ? "Order payment ref → payout payment_id / request_id (in… / r… codes)" : b.channel === "Shopify Payments" ? "Order no. ↔ Shopify order no. (backend unique ids)" : "Order payment ref ↔ payout statement no."}</div>
+    <div style="padding:0 4px">
     </div>
     <div style="padding:8px 4px 6px">
       <div class="bsec">Order side → channel side</div>
@@ -82,8 +86,12 @@ function blockCard(b) {
       ${b.nSelf ? `<div class="brow info" ${drill(b.period, b.store, "flag=self")}><span class="bk">Not collected by us <span class="bh">${b.nSelf} orders on your own gateway — excluded</span></span><span class="bv num muted">${mm(b.selfSum)}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
       ${eur ? `<div class="brow fx"><span class="bk">Converted to ${b.target} <span class="bh">gross ${mm(b.gross)} × ${b.fx1} (to USD) × ${b.fx2}</span></span><span class="bv num strong">${m2(b.posted, "EUR")}</span></div>` : ""}
       <div class="bsec">Deductions</div>
-      ${b.refundSum ? `<div class="brow" ${drillT(b.period, b.store, "type=refund&b=1")}><span class="bk">Refunds <span class="bh">4 refund transactions, ${mm(-b.refundSum)} before conversion</span></span><span class="bv num neg">-${m2(Math.abs(eur ? b.posted * b.refundSum / b.gross : b.refundSum), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
-      ${deductRow("Channel fees", eur ? `${mm(b.fees)} × ${b.fx1} × ${b.fx2}` : `${b.nCounted} payouts`, eur ? b.posted * b.fees / b.gross : b.fees, drillT(b.period, b.store, "fees=1&b=1"))}
+      ${b.refundDisp ? `<div class="brow" ${drillT(b.period, b.store, "cats=refund,refund_cancel" + (b.disputeShown ? "" : ",chargeback,chargeback_cancel,dispute_fee") + "&b=1")}><span class="bk">Refunds <span class="bh">${b.nRef} refund transactions${b.disputeShown ? "" : " (incl. chargebacks)"}</span></span><span class="bv num neg">-${m2(Math.abs(eur ? conv(b.refundDisp) : b.refundDisp), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      ${b.disputeShown && b.disputeDisp ? `<div class="brow" ${drillT(b.period, b.store, "cats=chargeback,chargeback_cancel,dispute_fee&b=1")}><span class="bk">Disputes &amp; chargebacks <span class="bh">listed separately for this channel</span></span><span class="bv num neg">-${m2(Math.abs(eur ? conv(b.disputeDisp) : b.disputeDisp), b.target).replace("-", "")}</span><span class="bgo">${ICON.chevR}</span></div>` : ""}
+      <div class="brow" ${drillT(b.period, b.store, "fees=1&b=1")}>
+        <span class="bk">Channel fees <span class="bformula">${b.nFeeUnits} × ${m2(b.fixedPer, b.ccy)}${b.feeActual ? ` + ${m2(b.feeActual, b.ccy)} actual` : ""}</span></span>
+        <span class="bv num neg">-${m2(eur ? conv(b.fees) : b.fees, b.target).replace("-", "")}</span>
+        <span class="bgo">${ICON.chevR}</span></div>
       ${deductRow("Service fee", `${m2(b.posted, b.target).replace("-", "")} × ${ADVANCE.servicePct}%`, b.svc, `title="${m2(b.posted, b.target)} × ${ADVANCE.servicePct}% = ${m2(b.svc, b.target)}"`)}
       ${deductRow("Reserve", `${m2(b.posted, b.target).replace("-", "")} × ${ADVANCE.reservePct}%`, b.resv, `title="held as security, released per schedule"`)}
       <div class="brow net"><span class="bk">Net settlement</span><span class="bv num">${m2(b.net, b.target)}</span></div>

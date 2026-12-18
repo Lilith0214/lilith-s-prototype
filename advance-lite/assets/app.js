@@ -128,7 +128,7 @@ class DataTable {
       </div>`;
     this.el.querySelectorAll("[data-chip]").forEach(b => b.addEventListener("click", () => {
       const kk = b.dataset.chip === "null" ? null : b.dataset.chip;
-      this.chip = this.chip === kk ? null : kk; this.page = 1; this.render();
+      this.chip = this.chip === kk ? null : kk; this.page = 1; if (this.cfg.onChip) this.cfg.onChip(this.chip); this.render();
     }));
     const qi = this.el.querySelector("[data-q]");
     if (qi) qi.addEventListener("input", () => { this.q = qi.value; this.page = 1; this.render(); const nn = this.el.querySelector("[data-q]"); nn.focus(); nn.setSelectionRange(nn.value.length, nn.value.length); });
@@ -368,4 +368,19 @@ RULES.push(
   [/^(\d+) orders · received (.+)$/, "$1 笔 · 收款 $2"],
   [/^Net settlement · (.+)$/, "结算净额 · $1"],
   [/^gross (.+) × ([\d.]+) \(to USD\) × ([\d.]+)$/, "毛额 $1 × $2（转美元）× $3"],
+);
+
+/* v5 文档对齐词条 */
+Object.assign(DICT, {
+  "Refund reversals": "退款取消", "CB reversals": "拒付取消", "3DS fees": "3DS处理费",
+  "Refund reversal": "退款取消", "Chargeback reversal": "拒付取消", "Dispute fee": "争议费", "3DS fee": "3DS处理费",
+  "Disputes & chargebacks": "争议与拒付", "listed separately for this channel": "该渠道单独列示",
+  "(incl. chargebacks)": "（含拒付）",
+  "Order payment ref → payout payment_id / request_id (in… / r… codes)": "订单支付参考号 → 流水 payment_id / request_id（in… / r… 编码）",
+  "Order no. ↔ Shopify order no. (backend unique ids)": "订单号 ↔ Shopify 订单号（后台唯一编号）",
+  "Order payment ref ↔ payout statement no.": "订单支付参考号 ↔ 流水账单号",
+});
+RULES.push(
+  [/^(\d+) refund transactions( \(incl\. chargebacks\))?$/, "$1 笔退款流水$2"],
+  [/^(\d+) × (US\$|€)([\d.]+)( \+ (US\$|€)([\d.]+) actual)?$/, "$1 笔 × $2$3$4"],
 );

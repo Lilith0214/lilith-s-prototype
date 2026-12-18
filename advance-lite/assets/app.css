@@ -505,3 +505,5 @@ tr.subrow td { background: #f8f8f5; padding: 4px 14px 12px; }
 .pnav svg { width: 13px; height: 13px; }
 .psel { border: 0; outline: 0; background: transparent; font-weight: 650; font-size: 13.5px; color: var(--text); padding: 4px 6px; cursor: pointer; }
 .pcur { font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); padding-left: 12px; }
+
+.matchkey { font-size: 11px; color: var(--muted); padding: 4px 18px 0; }

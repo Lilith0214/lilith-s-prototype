@@ -453,3 +453,10 @@ svg text { font-family: "Inter", sans-serif; }
 
 .auth-brand { background: #f1efe8; border-right: 1px solid var(--line); }
 .auth-card { background: transparent; }
+
+/* ---------- lang switcher ---------- */
+.langsw { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.langsw button { padding: 4px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 650; color: var(--muted); }
+.langsw button:hover { color: var(--text); }
+.langsw button.on { background: var(--text); color: #fff; }
+.auth-lang { position: fixed; top: 18px; right: 22px; z-index: 5; background: var(--surface); box-shadow: 0 1px 4px rgba(18,20,43,.08); }

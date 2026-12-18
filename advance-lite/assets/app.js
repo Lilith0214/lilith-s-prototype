@@ -42,7 +42,7 @@ function shell(active, crumb) {
           <button class="icon-btn" id="eyeBtn" title="Hide amounts">${ICON.eye}</button>
           <button class="icon-btn" title="Search">${ICON.search}</button>
           <button class="icon-btn" title="Notifications" onclick="toast('No new notifications','ok')">${ICON.bell}<span class="dot">2</span></button>
-          <button class="lang">${ICON.globe}<span>EN</span></button>
+          <div class="langsw"><button data-l="en">EN</button><button data-l="zh">中文</button></div>
           <div class="avatar">NW</div>
         </div>
       </header>
@@ -52,6 +52,9 @@ function shell(active, crumb) {
   <div class="toasts" id="toasts"></div>
   <div class="scrim" id="scrim"></div>`);
   document.getElementById("eyeBtn").addEventListener("click", toggleAmts);
+  document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.l)));
+  new MutationObserver(watchLang).observe(document.body, { childList: true, subtree: true });
+  setLang(LANG);
 }
 
 /* ---------- formatting ---------- */
@@ -156,4 +159,170 @@ function lineChart(svg, series, { color = "#17594a", labels = null, axes = true 
     if (labels) { const step = Math.ceil(series.length / 5); for (let i = 0; i < series.length; i += step) g += `<text x="${x(i)}" y="${H - 3}" text-anchor="middle" font-size="10" fill="#97978f">${labels[i]}</text>`; }
   }
   svg.innerHTML = g;
+}
+
+/* ============================================================
+   i18n — EN ⇄ 中文（词表精确匹配 + 动态句式正则）
+   ============================================================ */
+const STATUS_ZH = {
+  "Paid": "已支付", "Success": "成功", "Processing": "处理中", "Settled": "已结算", "Posted": "已入账",
+  "Completed": "已完成", "Refunded": "已退款", "Partially refunded": "部分退款", "Failed": "失败",
+  "Action required": "需处理", "Active": "正常", "Reconciling": "对账中", "Pending": "待处理",
+};
+const DICT = {
+  /* 导航与框架 */
+  "Dashboard": "看板", "Orders": "订单", "Transactions": "交易", "Statements": "对账单",
+  "Advance": "垫资", "Ads": "广告", "Fulfillment": "代发", "Client Portal": "对客平台",
+  "All caught up — updated 17:42 UTC": "已是最新 · 更新于 17:42 UTC",
+  "Preparing your file — a copy will land in your inbox shortly": "文件准备中，副本稍后发送至您的邮箱",
+  "Welcome back — signing you in": "欢迎回来，正在为您登录",
+  "If that email is registered, a reset link is on its way": "若该邮箱已注册，重置链接已发送（演示）",
+  "We've let your account manager know — they'll email you an invite": "已通知您的客户经理，稍后将向您发送邀请邮件",
+  "Advance · Dashboard": "Advance · 看板", "Advance · Orders": "Advance · 订单",
+  "Advance · Transactions": "Advance · 交易", "Advance · Statements": "Advance · 对账单",
+  "Advance · Sign in": "Advance · 登录",
+  /* 看板 */
+  "Everything you hold with us, across every service. Balances update in real time.":
+    "您在我司的全部资金，覆盖各项服务，余额实时更新。",
+  "Total Balance · USD": "总余额 · 美元",
+  "Across all your wallets · converted at settlement rates · updated 17:42 UTC":
+    "全部钱包合计 · 按结算汇率折算 · 更新于 17:42 UTC",
+  "Advance balance · 30 days": "垫资余额 · 近 30 天",
+  "Your wallets": "您的钱包", "By service": "按服务", "Inside the Advance wallet": "垫资钱包明细", "Detail": "明细",
+  "2 wallets · USD / EUR": "2 个钱包 · 美元 / 欧元", "media buying": "广告投放", "order fulfillment credit": "代发服务额度",
+  "Where your store revenue lands once reconciliation is done": "店铺收入对账完成后的入账钱包",
+  "Top this up from Advance to run your campaigns": "从垫资钱包划入，用于投放广告",
+  "Pays for fulfillment orders as they ship": "订单发货时自动抵扣代发费用",
+  "Available": "可用", "Frozen": "冻结", "Spent this month": "本月消耗",
+  "Advance wallet · USD": "垫资钱包 · 美元", "Advance wallet · EUR": "垫资钱包 · 欧元",
+  "Reserve held (10% of net revenue)": "已扣留准备金（净收入的 10%）",
+  "returned to your balance over time": "按约定逐步返还至余额",
+  "Advance total (USD)": "垫资合计（美元）", "incl. reserve": "含准备金",
+  "Recent activity": "近期动态",
+  "Statement ST-2026-50 settled": "对账单 ST-2026-50 已结算",
+  "Net settled · Dec 06 – Dec 12": "结算净额 · 12月06日–12月12日",
+  "Moved to Ads": "划转至广告", "Moved to Fulfillment": "划转至代发",
+  "PayPal payout landed": "PayPal 打款到账", "Settlement received": "结算入账",
+  /* 订单 */
+  "Every order from your stores, tagged with the settlement period it landed in. Pick a store to focus on one at a time.":
+    "各店铺的全部订单，并标注归属的结算周期；点击店铺可单独查看。",
+  "All stores": "全部店铺", "Download All": "全部下载",
+  "Order value · 30 days": "订单金额 · 30 天", "Average order value": "客单价", "Refunds": "退款",
+  "paid orders in view": "当前范围内已支付订单", "in USD terms": "以美元计", "refunded in full or part": "全额或部分退款",
+  "Order": "订单号", "Paid": "支付时间", "Method": "支付方式", "Payment ref": "支付参考号",
+  "Amount": "金额", "Settlement period": "结算周期", "Status": "状态", "Shop": "店铺",
+  "Search order no. / store / payment ref": "搜索订单号 / 店铺 / 支付参考号", "All": "全部",
+  "Partially refunded": "部分退款",
+  /* 交易 */
+  "What actually landed in each of your payment accounts — payouts in, refunds and fees out.":
+    "各收款账户的实际资金进出——打款入账、退款与手续费出账。",
+  "Money in": "入账金额", "credits before fees": "未扣费的入账", "Channel fees": "渠道手续费",
+  "taken by the payment providers": "由支付渠道收取", "Net movement": "净变动",
+  "our service fee comes out at settlement": "我方服务费在结算时扣除", "Records": "记录",
+  "last 30 days": "近 30 天", "Time": "时间", "Reference": "参考号", "Channel": "渠道",
+  "Type": "类型", "Gross": "毛额", "Fees": "费用", "Net": "净额", "Settles in": "归属周期",
+  "Search reference / store / channel": "搜索参考号 / 店铺 / 渠道",
+  "Payment": "收款", "Payout": "打款", "Refund": "退款", "Chargeback": "拒付", "Fee": "手续费",
+  /* 对账单 */
+  "Once our finance team signs off a week, it shows up here. Open a statement to see every line, or download it as a PDF or spreadsheet.":
+    "财务确认某一周期的对账后，对账单即出现在这里。点开可查看每一行明细，也可下载 PDF 或表格。",
+  "Latest statement": "最新对账单", "Settled this quarter": "本季度已结算",
+  "Reserve balance": "准备金余额", "10% accrual · released on schedule": "按 10% 计提 · 按约定释放",
+  "Next settlement": "下次结算日", "Statement": "对账单", "Gross revenue": "毛收入",
+  "Deductions": "扣减", "Net settlement": "结算净额", "Finalised": "定稿时间", "Download": "下载", "View": "查看",
+  "Search statement no. or period": "搜索对账单号或周期", "December": "12 月", "November": "11 月",
+  "All statements": "全部对账单", "Statement breakdown": "对账单明细",
+  "Every line traces back to the transactions in this period": "每一行都可追溯到本期的交易流水",
+  "Income": "收入", "Service": "服务", "Reserve": "准备金", "Business lines": "业务线",
+  "Transaction fees": "交易手续费", "Shopify fees": "Shopify 费用", "Dispute fees": "争议费",
+  "Service fee (6.5%)": "服务费（6.5%）", "Reserve deduction (10%)": "准备金计提（10%）",
+  "Reserve release": "准备金释放", "Transfer to Ads": "划转至广告", "Transfer to Fulfillment": "划转至代发",
+  "Previously settled": "此前已结算",
+  "Summary": "汇总", "Refunds & chargebacks": "退款与拒付", "Service fee & reserve": "服务费与准备金",
+  "Business lines & settled": "业务线及已结算", "Revenue by shop": "分店铺收入", "Terms": "条款",
+  "Service fee": "服务费", "6.5% of net revenue": "净收入的 6.5%",
+  "10% held back, returned over time": "扣留 10%，按约定逐步返还",
+  "Settlement": "结算", "Weekly, T+7": "每周结算 · T+7",
+  "Download CSV": "下载 CSV", "Download PDF": "下载 PDF",
+  "amounts converted at settlement rates": "金额按结算汇率折算",
+  /* 打印件 / CSV */
+  "Bestfulfill": "Bestfulfill", "Settlement Statement": "结算对账单", "Customer": "客户", "Account": "账户",
+  "Period": "周期", "Status:": "状态：", "Finalised:": "定稿：", "Line": "项目", "Group": "分组",
+  "Amount USD": "金额（美元）", "Generated": "生成日期", "Shop": "店铺",
+  "Service fee: 6.5% of net revenue. Reserve: 10%, released on schedule. Settlements run weekly, T+7.":
+    "服务费：净收入的 6.5%。准备金：10%，按约定释放。结算周期：每周，T+7。",
+  /* 登录 */
+  "Sign in": "登录", "Signing in…": "登录中…",
+  "Use the email your account manager set up for you.": "请使用客户经理为您开通的邮箱登录。",
+  "Email": "邮箱", "Password": "密码", "Forgot?": "忘记密码？", "Remember this device": "记住此设备",
+  "Prototype demo: enter anything — you'll be signed in.": "演示原型：任意输入均可登录。",
+  "New here?": "首次使用？", "Request access": "申请开通",
+  "Everything you hold with us, in one calm place.": "您与我司的全部资金往来，尽在一处，从容查看。",
+  "Real-time balances across Advance, Ads and Fulfillment": "垫资、广告、代发余额实时更新",
+  "Orders and payouts, per store and per payment account": "订单与打款，按店铺、按收款账户分列",
+  "Weekly settlement statements, yours to download anytime": "每周对账单，随时自助下载",
+};
+const RULES = [
+  [/^Total (\d+) items$/, "共 $1 条"],
+  [/^Page (\d+) of (\d+)$/, "第 $1 / $2 页"],
+  [/^Rows per page (\d+)$/, "每页 $1 行"],
+  [/^(\d+) orders$/, "$1 笔订单"],
+  [/^(\d+) records$/, "$1 笔记录"],
+  [/^(\d+) shops$/, "$1 家店铺"],
+  [/^(\d+) stores$/, "$1 家店铺"],
+  [/^across (\d+) stores$/, "覆盖 $1 家店铺"],
+  [/^(\d+) statements posted to your wallet$/, "已入账 $1 期对账单"],
+  [/^([A-Z]{2}-\d+) · approved$/, "$1 · 已审批"],
+  [/^([A-Z]{2}-\d+) · completed$/, "$1 · 已完成"],
+  [/^(ST-\d+-\d+)\.csv downloaded$/, "$1.csv 已下载"],
+  [/^(\w{3} \d{2} – \w{3} \d{2}, \d{4}) · settled (\d{4}-\d{2}-\d{2})$/, "$1 · 已于 $2 结算"],
+  [/^(\d+) stores · amounts converted at settlement rates · finalised (.+)$/, "$1 家店铺 · 金额按结算汇率折算 · 定稿于 $2"],
+];
+
+let LANG = "en";
+try { LANG = localStorage.getItem("adv-lang") === "zh" ? "zh" : "en"; } catch (e) {}
+const ORIG_EN = new WeakMap();
+
+function trLine(text, inPill) {
+  const t = text.trim();
+  if (!t || LANG !== "zh") return null;
+  if (inPill && STATUS_ZH[t]) return STATUS_ZH[t];
+  if (DICT[t]) return DICT[t];
+  for (const [re, rep] of RULES) { const m = t.match(re); if (m) return t.replace(re, rep); }
+  return null;
+}
+function tr(s) { return trLine(s, false) || s; }
+
+function applyLang(root) {
+  const walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const p = n.parentElement;
+    if (!p || p.closest("script, style, svg, .num")) continue;
+    if (LANG === "en") {
+      if (ORIG_EN.has(n) && n.data !== ORIG_EN.get(n)) n.data = ORIG_EN.get(n);
+      continue;
+    }
+    const out = trLine(n.data, !!p.closest(".pill"));
+    if (!out) continue;
+    if (!ORIG_EN.has(n)) ORIG_EN.set(n, n.data);
+    const lead = (n.data.match(/^\s*/) || [""])[0], tail = (n.data.match(/\s*$/) || [""])[0];
+    n.data = lead + out + tail;
+  }
+}
+function setLang(l) {
+  LANG = l === "zh" ? "zh" : "en";
+  try { localStorage.setItem("adv-lang", LANG); } catch (e) {}
+  document.querySelectorAll(".langsw button").forEach(b => b.classList.toggle("on", b.dataset.l === LANG));
+  applyLang(document.body);
+  const t = document.title.trim(), hit = LANG === "zh" ? DICT[t] : null;
+  if (hit) document.title = hit; else if (LANG === "en") {
+    for (const [k, v] of Object.entries(DICT)) if (v === t && k.startsWith("Advance ·")) { document.title = k; break; }
+  }
+}
+let _moQ = false;
+function watchLang() {
+  if (_moQ || LANG !== "zh") return;
+  _moQ = true;
+  requestAnimationFrame(() => { _moQ = false; applyLang(document.body); });
 }

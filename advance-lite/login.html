@@ -4,9 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Sign in</title>
-<link rel="stylesheet" href="assets/app.css?v=2" />
+<link rel="stylesheet" href="assets/app.css?v=3" />
 </head>
 <body class="auth-page">
+<div class="langsw auth-lang"><button data-l="en">EN</button><button data-l="zh">中文</button></div>
 <div class="auth">
   <aside class="auth-brand">
     <div class="wordmark">Advance<span>Client Portal</span></div>
@@ -48,8 +49,11 @@
   </main>
 </div>
 
-<script src="assets/app.js?v=2"></script>
+<script src="assets/app.js?v=3"></script>
 <script>
+document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.l)));
+new MutationObserver(watchLang).observe(document.body, { childList: true, subtree: true });
+setLang(LANG);
 document.getElementById("eyePw").innerHTML = ICON.eye;
 let shown = false;
 document.getElementById("eyePw").addEventListener("click", () => {

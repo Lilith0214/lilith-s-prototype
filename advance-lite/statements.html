@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Statements</title>
-<link rel="stylesheet" href="assets/app.css" />
+<link rel="stylesheet" href="assets/app.css?v=3" />
 </head>
 <body>
-<script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/data.js?v=3"></script>
+<script src="assets/app.js?v=3"></script>
 <script>
 shell("statements", `Statements`);
 let view = null;
@@ -104,9 +104,9 @@ function detail(id) {
 
 /* ---------- downloads ---------- */
 function downloadCsv(s) {
-  const rows = [["Bestfulfill Advance - Settlement Statement"], ["Statement", s.id], ["Period", s.period], ["Customer", ADVANCE.customer], [], ["Group", "Line", "Amount USD"]];
+  const rows = [["Bestfulfill Advance - " + tr("Settlement Statement")], [tr("Statement"), s.id], [tr("Period"), s.period], [tr("Customer"), ADVANCE.customer], [], [tr("Group"), tr("Line"), tr("Amount USD")]];
   s.groups.forEach(([g, items]) => items.forEach(([n, v]) => rows.push([g, n, v.toFixed(2)])));
-  rows.push([], ["", "Net settlement", s.net.toFixed(2)]);
+  rows.push([], [tr("Net settlement"), "", s.net.toFixed(2)]);
   const csv = "\uFEFF" + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -134,15 +134,15 @@ function downloadPdf(s) {
     @media print { .noprint { display: none } }
     .noprint { position: fixed; top: 12px; right: 12px; background: #1c1c1a; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: 12px sans-serif; cursor: pointer }
   </style></head><body>
-    <button class="noprint" onclick="print()">Print / Save as PDF</button>
-    <div class="head"><div><b>BESTFULFILL</b><div class="t">Advance · Settlement Statement</div></div>
-      <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">Account ${ADVANCE.code}</div></div></div>
+    <button class="noprint" onclick="print()">${tr("Download PDF")}</button>
+    <div class="head"><div><b>BESTFULFILL</b><div class="t">Advance · ${tr("Settlement Statement")}</div></div>
+      <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">${tr("Account")} ${ADVANCE.code}</div></div></div>
     <h1>${s.id} · ${s.period}</h1>
-    <div class="meta">Status: ${s.status} · Updated ${s.updated} · Converted at settlement rates (USD)</div>
+    <div class="meta">${tr("Status:")} ${tr(s.status)} · ${tr("Finalised:")} ${s.updated} · ${tr("amounts converted at settlement rates")} (USD)</div>
     <table>${body}<tr class="net"><td>Net settlement</td><td class="r">${money2(s.net)}</td></tr></table>
-    <h2>Revenue by shop</h2>
-    <table><tr><td><b>Shop</b></td><td class="r"><b>Gross</b></td><td class="r"><b>Net</b></td></tr>${shops}</table>
-    <div class="foot">Service fee: 6.5% of net revenue. Reserve: 10%, released on schedule. Settlements run weekly, T+${ADVANCE.termsDays}. Generated ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
+    <h2>${tr("Revenue by shop")}</h2>
+    <table><tr><td><b>${tr("Shop")}</b></td><td class="r"><b>${tr("Gross")}</b></td><td class="r"><b>${tr("Net")}</b></td></tr>${shops}</table>
+    <div class="foot">${tr("Service fee: 6.5% of net revenue. Reserve: 10%, released on schedule. Settlements run weekly, T+7.")} · ${tr("Generated")} ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
   </body></html>`);
   w.document.close();
   setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);

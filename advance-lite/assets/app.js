@@ -384,3 +384,6 @@ RULES.push(
   [/^(\d+) refund transactions( \(incl\. chargebacks\))?$/, "$1 笔退款流水$2"],
   [/^(\d+) × (US\$|€)([\d.]+)( \+ (US\$|€)([\d.]+) actual)?$/, "$1 笔 × $2$3$4"],
 );
+
+Object.assign(DICT, { "payouts · per-channel rates": "笔数 × 各渠道费率" });
+RULES.push([/^(\d+) payouts · per-channel rates$/, "$1 笔 × 各渠道费率"]);

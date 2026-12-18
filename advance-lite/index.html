@@ -79,13 +79,17 @@ document.getElementById("content").innerHTML = `
       </div>
     </div>
     <div class="card">
-      <div class="card-h" style="display:flex;align-items:center"><div><h3>Store revenue</h3><p>Received · ${PERIODS[1].label}</p></div><span class="link" style="margin-left:auto" onclick="location='orders.html?pid=P1'">View all</span></div>
+      <div class="card-h" style="display:flex;align-items:center"><div><h3>Store revenue</h3><p>Received · ${PERIODS[0].label}</p></div><span class="link" style="margin-left:auto" onclick="location='orders.html?pid=${PERIODS[0].id}'">View all</span></div>
       <div style="margin-top:4px">
-        ${SHOPS.filter(s => s.name !== "CUISAMIX").map(s => `
-          <div class="list-row" onclick="location='orders.html?pid=P1&store=${encodeURIComponent(s.name)}'">
-            <div><div class="ltitle">${s.name}</div><div class="lsub">${s.channel} · ${s.n.toLocaleString()} orders</div></div>
-            <div class="lright"><div class="num" style="font-weight:650" data-amt>${m2l(s.gross, s.ccy)}</div></div>
-          </div>`).join("")}
+        ${SHOPS.map(sh => {
+          const tx = TXNS.filter(t => t.shop === sh.name && t.period === PERIODS[0].id && t.cat === "normal");
+          const g = tx.reduce((a, t) => a + t.gross, 0);
+          const chs = [...new Set(tx.map(t => t.ch))].join(" + ") || sh.channel;
+          return `<div class="list-row" onclick="location='orders.html?pid=${PERIODS[0].id}&store=${encodeURIComponent(sh.name)}'">
+            <div><div class="ltitle">${sh.name}</div><div class="lsub">${chs} · ${tx.length} payouts</div></div>
+            <div class="lright"><div class="num" style="font-weight:650" data-amt>${m2l(g, sh.ccy)}</div></div>
+          </div>`;
+        }).join("")}
       </div>
     </div>
   </div>

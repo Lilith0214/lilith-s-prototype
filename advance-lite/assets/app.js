@@ -315,7 +315,7 @@ function setLang(l) {
   try { localStorage.setItem("adv-lang", LANG); } catch (e) {}
   document.querySelectorAll(".langsw button").forEach(b => b.classList.toggle("on", b.dataset.l === LANG));
   applyLang(document.body);
-  const t = document.title.trim(), hit = LANG === "zh" ? DICT[t] : null;
+  const t = (document.title || "").trim(), hit = LANG === "zh" ? DICT[t] : null;
   if (hit) document.title = hit; else if (LANG === "en") {
     for (const [k, v] of Object.entries(DICT)) if (v === t && k.startsWith("Advance ·")) { document.title = k; break; }
   }

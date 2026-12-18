@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Statements</title>
-<link rel="stylesheet" href="assets/app.css?v=6" />
+<link rel="stylesheet" href="assets/app.css?v=7" />
 </head>
 <body>
-<script src="assets/data.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/data.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 <script>
 shell("statements", `Statements`);
 let view = null;
@@ -89,12 +89,12 @@ function blockCard(b) {
     <td class="r num">${m2(b.gross, b.txCcy)}</td><td class="go">${ICON.chevR}</td></tr>`);
   rows.push(frow("Total Revenue", "", b.target, null, "", b.posted, dM("")));
   for (const r of b.recvByCh) rows.push(frow("· receipts", r.ch, r.ccy, r.gross, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, r.eur, dM("ch=" + encodeURIComponent(r.ch))));
-  for (const r of b.refundByCh) rows.push(frow("退款 Refunds", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=refund,refund_cancel&ch=" + encodeURIComponent(r.ch))));
-  for (const r of b.cbByCh) rows.push(frow("拒付 Chargebacks", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=chargeback,chargeback_cancel,dispute_fee")));
-  rows.push(frow("transaction fee", b.channel, b.txCcy, -b.fees, `${b.fx1 !== 1 ? b.fx1 + " → " : ""}${b.fx2}`, -conv(b.fees), d("fees=1")));
-  if (b.feeRefundSum) rows.push(frow("transaction fee (退款)", b.channel, b.txCcy, -b.feeRefundSum, `${b.fx2}`, -conv(b.feeRefundSum), d("cats=fee_refund")));
-  if (b.feeCbSum) rows.push(frow("transaction fee (拒付)", b.channel, b.txCcy, -b.feeCbSum, `${b.fx2}`, -conv(b.feeCbSum), d("cats=fee_cb")));
-  if (b.feeTxnSum) rows.push(frow("transaction fee (异常)", b.channel, b.txCcy, -b.feeTxnSum, `${b.fx2}`, -conv(b.feeTxnSum), d("cats=fee_txn")));
+  for (const r of b.refundByCh) rows.push(frow("Refunds", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=refund,refund_cancel&ch=" + encodeURIComponent(r.ch))));
+  for (const r of b.cbByCh) rows.push(frow("Chargebacks", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=chargeback,chargeback_cancel,dispute_fee")));
+  rows.push(frow("Transaction fee", b.channel, b.txCcy, -b.fees, `${b.fx1 !== 1 ? b.fx1 + " → " : ""}${b.fx2}`, -conv(b.fees), d("fees=1")));
+  if (b.feeRefundSum) rows.push(frow("Transaction fee (refunds)", b.channel, b.txCcy, -b.feeRefundSum, `${b.fx2}`, -conv(b.feeRefundSum), d("cats=fee_refund")));
+  if (b.feeCbSum) rows.push(frow("Transaction fee (chargebacks)", b.channel, b.txCcy, -b.feeCbSum, `${b.fx2}`, -conv(b.feeCbSum), d("cats=fee_cb")));
+  if (b.feeTxnSum) rows.push(frow("Transaction fee (abnormal)", b.channel, b.txCcy, -b.feeTxnSum, `${b.fx2}`, -conv(b.feeTxnSum), d("cats=fee_txn")));
   rows.push(frow(`${ADVANCE.servicePct}% Service fee`, "", b.target, null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.servicePct}%`, -b.svc, `title="base = Total Revenue"`));
   rows.push(frow(`${ADVANCE.reservePct}% reserve`, "", b.target, null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.reservePct}%`, -b.resv, `title="held as security, released per schedule"`));
   if (b.fulfillCost) rows.push(frow("fulfillment cost", "", b.target, null, "shipped orders", -b.fulfillCost, ""));
@@ -138,12 +138,12 @@ function stmtRows(s) {
     rows.push([b.store + (b.range ? " " + b.range : ""), b.txCcy, b.orderSum, "", "", "", "", "", "", ""]);
     for (const r of b.recvByCh) rows.push(["", "", "", r.ch, r.ccy, r.gross, r.fx1 !== 1 ? r.fx1 : "", r.usd, r.fx2, r.eur]);
     rows.push(["Total Revenue", "", "", "", "", "", "", "", "", b.posted]);
-    for (const r of b.refundByCh) rows.push(["退款", "", "", r.ch, "EUR", r.amt, r.fx1 !== 1 ? r.fx1 : "", Math.round(r.amt * r.fx1 * 100) / 100, r.fx2, conv(r.amt)]);
-    for (const r of b.cbByCh) rows.push(["拒付", "", "", r.ch, "EUR", r.amt, r.fx1 !== 1 ? r.fx1 : "", Math.round(r.amt * r.fx1 * 100) / 100, r.fx2, conv(r.amt)]);
+    for (const r of b.refundByCh) rows.push(["Refunds", "", "", r.ch, "EUR", r.amt, r.fx1 !== 1 ? r.fx1 : "", Math.round(r.amt * r.fx1 * 100) / 100, r.fx2, conv(r.amt)]);
+    for (const r of b.cbByCh) rows.push(["Chargebacks", "", "", r.ch, "EUR", r.amt, r.fx1 !== 1 ? r.fx1 : "", Math.round(r.amt * r.fx1 * 100) / 100, r.fx2, conv(r.amt)]);
     rows.push(["transaction fee", "", "", b.channel, b.txCcy, -b.fees, b.fx1 !== 1 ? b.fx1 : "", "", b.fx2, -conv(b.fees)]);
-    if (b.feeRefundSum) rows.push(["transaction fee (退款)", "", "", b.channel, b.txCcy, -b.feeRefundSum, "", "", b.fx2, -conv(b.feeRefundSum)]);
-    if (b.feeCbSum) rows.push(["transaction fee (拒付)", "", "", b.channel, b.txCcy, -b.feeCbSum, "", "", b.fx2, -conv(b.feeCbSum)]);
-    if (b.feeTxnSum) rows.push(["transaction fee (异常)", "", "", b.channel, b.txCcy, -b.feeTxnSum, "", "", b.fx2, -conv(b.feeTxnSum)]);
+    if (b.feeRefundSum) rows.push(["Transaction fee (refunds)", "", "", b.channel, b.txCcy, -b.feeRefundSum, "", "", b.fx2, -conv(b.feeRefundSum)]);
+    if (b.feeCbSum) rows.push(["Transaction fee (chargebacks)", "", "", b.channel, b.txCcy, -b.feeCbSum, "", "", b.fx2, -conv(b.feeCbSum)]);
+    if (b.feeTxnSum) rows.push(["Transaction fee (abnormal)", "", "", b.channel, b.txCcy, -b.feeTxnSum, "", "", b.fx2, -conv(b.feeTxnSum)]);
     rows.push([ADVANCE.servicePct + "% Service fee", "", "", "", "", "", "", "", "", -b.svc]);
     rows.push([ADVANCE.reservePct + "% reserve", "", "", "", "", "", "", "", "", -b.resv]);
     if (b.fulfillCost) rows.push(["fulfillment cost", "", "", "", "", "", "", "", "", -b.fulfillCost]);
@@ -166,7 +166,7 @@ function downloadPdf(s) {
   if (!w) { toast("Please allow pop-ups to generate the PDF", "warn"); return; }
   const n2 = v => v === "" || v == null ? "" : (typeof v === "number" ? (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v);
   const body = stmtRows(s).map(r => {
-    const isStore = r[0] && !["Total Revenue", "Total"].includes(r[0]) && !r[0].startsWith("transaction") && !r[0].includes("Service") && !r[0].includes("reserve") && !r[0].includes("fulfillment") && !r[0].startsWith("退款") && !r[0].startsWith("拒付");
+    const isStore = r[0] && !["Total Revenue", "Total"].includes(r[0]) && !r[0].startsWith("transaction") && !r[0].includes("Service") && !r[0].includes("reserve") && !r[0].includes("fulfillment") && !r[0].startsWith("Refunds") && !r[0].startsWith("Chargebacks");
     const isTot = r[0] === "Total" || r[0] === "Total Revenue";
     return `<tr class="${isStore ? "st" : ""}${isTot ? " tot" : ""}">${r.map((c, i) => `<td class="${i >= 2 ? "r" : ""}">${i === 0 ? (c || "") : n2(c)}</td>`).join("")}</tr>`;
   }).join("");
@@ -188,7 +188,7 @@ function downloadPdf(s) {
       <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">Account ${ADVANCE.code}</div></div></div>
     <h1>${s.id} · ${s.period}</h1>
     <div class="meta">Status: ${s.status} · Finalised ${s.updated} · Service fee ${ADVANCE.servicePct}% · Reserve ${ADVANCE.reservePct}% · T+${ADVANCE.termsDays} · rates locked at statement finalisation</div>
-    <table><thead><tr><th>STORES</th><th>交易金额币种</th><th class="r">交易金额</th><th>平台</th><th>收款币种</th><th class="r">收款</th><th class="r">paypal汇率</th><th class="r">金额(USD)</th><th class="r">汇率</th><th class="r">收款(${s.target})</th></tr></thead>
+    <table><thead><tr><th>STORES</th><th>Order ccy</th><th class="r">Order amount</th><th>Platform</th><th>Payout ccy</th><th class="r">Received</th><th class="r">PayPal rate</th><th class="r">Amount (USD)</th><th class="r">Rate</th><th class="r">Settled (${s.target})</th></tr></thead>
     <tbody>${body}</tbody></table>
     <div class="foot">Service fee: ${ADVANCE.servicePct}% of Total Revenue. Reserve: ${ADVANCE.reservePct}%, released on schedule. Settlements run weekly, T+${ADVANCE.termsDays}. Generated ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
   </body></html>`);

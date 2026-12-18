@@ -5,7 +5,7 @@ const PRODUCTS = ["Antifungal Foot Soap Bar", "Barra de Jabón Antifúngico Lora
 /* 对账类别（后台类型映射真实配置）：raw 类型 → 类别 → 金额字段 */
 const CCY_OF_STORE = { CUISAMIX: "EUR", HealRAY: "USD", "Hills Golf": "USD", Loravey: "USD", Swellfree: "USD" };
 const CATS = {
-  normal:            { en: "Payout",            zh: "正常收款",   sign: 1 },
+  normal:            { en: "Payment",           zh: "正常收款",   sign: 1 },
   refund:            { en: "Refund",            zh: "退款",       sign: -1 },
   refund_cancel:     { en: "Refund reversal",   zh: "退款取消",   sign: 1 },
   chargeback:        { en: "Chargeback",        zh: "拒付",       sign: -1 },
@@ -35,6 +35,15 @@ const CAT_RULES = {
   "Shopify Payments": { REFUND: "refund", CHARGEBACK: "refund", CHARGEBACK_WON: "refund", ADJUSTMENT: "refund", "MARKETPLACE SALES TAX": "refund" },
 };
 const FIXED_FEE = { Airwallex: 0.3, PayPal: 0.35, OceanPayment: 0.3, "Shopify Payments": 0.3 };
+const RAW_EN = {
+  "普通付款": "Regular payment", "定期付款": "Recurring payment", "快速结账付款": "Express checkout payment",
+  "预先批准付款账单用户付款": "Preapproved payment", "记账": "Booked", "成功": "Success", "失败": "Failed",
+  "付款退款": "Payment refund", "付款撤销": "Payment reversal", "退单": "Chargeback", "退款": "Refund",
+  "退单撤销": "Chargeback reversal", "调单取消": "Retrieval cancelled", "拒付扣款": "Chargeback debit",
+  "拒付(Ethoca)": "Chargeback (Ethoca)", "申诉成功": "Dispute won", "争议费": "Dispute fee", "退单费用": "Chargeback fee",
+  "费用撤销": "Fee reversal", "即时付款审查（IPR）撤销": "IPR reversal", "3DS处理费": "3DS processing fee",
+  "预先批准付款账单用户付款_shopify费用": "Preapproved payment · Shopify fee", "交易费用": "Transaction fee",
+};
 const AMT_FIELD = { PayPal: "总额", Airwallex: "Gross amount", OceanPayment: "记账金额", "Shopify Payments": "Settlement" };
 
 
@@ -327,7 +336,7 @@ const CUSTOMERS = {
       { date: "Dec 14, 02:44", title: "Moved to Ads", sub: "TR-7721 · approved", amt: -5000.00, dir: "out" },
       { date: "Dec 08, 11:32", title: "Statement ST-2026-50 settled", sub: "Net settled · Nov 29 – Dec 06", amt: 109467.08, dir: "in" },
       { date: "Dec 12, 08:30", title: "Moved to Fulfillment", sub: "TR-7718 · completed", amt: -2000.00, dir: "out" },
-      { date: "Dec 10, 11:41", title: "PayPal payout landed", sub: "CUISAMIX · €7,850.28", amt: 7653.03, dir: "in" },
+      { date: "Dec 10, 11:41", title: "PayPal payment landed", sub: "CUISAMIX · €7,850.28", amt: 7653.03, dir: "in" },
     ],
     trend: [41.2, 40.8, 42.1, 43.0, 42.6, 44.2, 45.1, 44.8, 46.3, 47.0, 46.5, 48.2, 49.1, 48.6, 50.3],
     shops: [

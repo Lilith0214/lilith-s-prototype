@@ -25,7 +25,7 @@ const NAV = [
   { id: "dash", label: "Dashboard", icon: ICON.dash, href: "index.html" },
   { id: "orders", label: "Orders", icon: ICON.shop, href: "orders.html" },
   { id: "channels", label: "Transactions", icon: ICON.flow, href: "channels.html" },
-  { id: "matching", label: "Order ↔ Payouts", icon: ICON.link, href: "matching.html" },
+  { id: "matching", label: "Order ↔ Payments", icon: ICON.link, href: "matching.html" },
   { id: "statements", label: "Statements", icon: ICON.doc, href: "statements.html" },
 ];
 
@@ -308,21 +308,25 @@ function trLine(text, inPill) {
 }
 function tr(s) { return trLine(s, false) || s; }
 
+const RAW_ZH = typeof RAW_EN !== "undefined" ? Object.fromEntries(Object.entries(RAW_EN).map(([z, e]) => [e, z])) : {};
 function applyLang(root) {
   const walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = walker.nextNode())) {
     const p = n.parentElement;
     if (!p || p.closest("script, style, svg, .num")) continue;
+    const t = n.data.trim();
     if (LANG === "en") {
-      if (ORIG_EN.has(n) && n.data !== ORIG_EN.get(n)) n.data = ORIG_EN.get(n);
+      if (ORIG_EN.has(n)) { n.data = ORIG_EN.get(n); continue; }
+      const en = RAW_EN[t];
+      if (en) { ORIG_EN.set(n, n.data); n.data = n.data.replace(t, en); }
       continue;
     }
-    const out = trLine(n.data, !!p.closest(".pill"));
-    if (!out) continue;
+    const hit = trLine(n.data, !!p.closest(".pill")) || RAW_ZH[t];
+    if (!hit) continue;
     if (!ORIG_EN.has(n)) ORIG_EN.set(n, n.data);
     const lead = (n.data.match(/^\s*/) || [""])[0], tail = (n.data.match(/\s*$/) || [""])[0];
-    n.data = lead + out + tail;
+    n.data = lead + hit + tail;
   }
 }
 function setLang(l) {
@@ -400,7 +404,7 @@ RULES.push(
   [/^(\d+) × (US\$|€)([\d.]+)( \+ (US\$|€)([\d.]+) actual)?$/, "$1 笔 × $2$3$4"],
 );
 
-Object.assign(DICT, { "payouts · per-channel rates": "笔数 × 各渠道费率" });
+Object.assign(DICT, { "payouts · per-channel rates": "笔数 × 各渠道费率", "payments · per-channel rates": "笔数 × 各渠道费率" });
 RULES.push([/^(\d+) payouts · per-channel rates$/, "$1 笔 × 各渠道费率"]);
 
 RULES.push(
@@ -458,3 +462,29 @@ RULES.push(
 Object.assign(DICT, {
   "Action": "操作", "View linked transactions": "查看关联交易明细", "No payouts yet": "暂无关联流水",
 });
+
+Object.assign(DICT, {
+  "Order ↔ Payouts": "订单 ↔ 流水", "Order ↔ Payments": "订单 ↔ 流水",
+  "Time range": "时间范围", "All time": "全部时间", "Last 30 days": "近 30 天", "Last 90 days": "近 90 天",
+  "Statements by period →": "按周期查看对账单 →",
+  "from statement period": "来自对账周期", "Clear range": "清除范围",
+  "multiple payouts per order": "每单多笔入账", "matched payout gross": "已匹配入账毛额",
+  "payout gross": "入账毛额", "Payouts": "流水", "Payout": "入账",
+  "1 : N orders": "一对多订单", "Order − received": "订单额 − 收款额",
+  "paid-short gap (EUR)": "渠道冲抵差额（欧元）",
+  "· receipts": "· 入账", "receipts": "入账",
+  "Refunds": "退款", "Chargebacks": "拒付",
+  "Transaction fee (refunds)": "交易费用（退款）", "Transaction fee (chargebacks)": "交易费用（拒付）",
+  "Transaction fee (abnormal)": "交易费用（异常）",
+});
+RULES.push(
+  [/^(\d+) payouts$/, "$1 笔入账"],
+  [/^(\d+) payouts · per-channel rates$/, "$1 笔 × 各渠道费率"],
+  [/^(\d+) payments · per-channel rates$/, "$1 笔 × 各渠道费率"],
+  [/^from statement period (.+)$/, "来自对账周期 $1"],
+);
+
+Object.assign(DICT, {
+  "Transaction fee": "交易费用", "10% reserve": "10% 准备金",
+});
+RULES.push([/^(\d+)% reserve$/, "$1% 准备金"], [/^(\d+)% Service fee$/, "服务费 $1%"]);

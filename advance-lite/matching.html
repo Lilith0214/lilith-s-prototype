@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Advance · Order ↔ Payouts</title>
-<link rel="stylesheet" href="assets/app.css?v=6" />
+<title>Advance · Order ↔ Payments</title>
+<link rel="stylesheet" href="assets/app.css?v=7" />
 </head>
 <body>
-<script src="assets/data.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/data.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 <script>
 shell("matching", `Matching`);
 const Q = new URLSearchParams(location.search);
@@ -46,7 +46,7 @@ function render() {
   else if (status === "self") rows = self;
 
   document.getElementById("content").innerHTML = `
-    <div class="page-head"><div class="row"><div><h1>Order ↔ payouts</h1><p>How each store order links to channel transactions via payment reference — the same matching finance uses to build the statement.</p></div></div></div>
+    <div class="page-head"><div class="row"><div><h1>Order ↔ payments</h1><p>How each store order links to channel transactions via payment reference — the same matching finance uses to build the statement.</p></div></div></div>
     <div class="periodbar">
       <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
       <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
@@ -60,7 +60,7 @@ function render() {
     </div>
     <div class="sumband">
       <div class="s"><div class="l">Orders</div><div class="v num">${base.length.toLocaleString()}</div><div class="c">${matched.length} matched · ${unmatched.length} unmatched · ${self.length} self-collected</div></div>
-      <div class="s"><div class="l">1 : N orders</div><div class="v num">${multi.length}</div><div class="c">multiple payouts per order</div></div>
+      <div class="s"><div class="l">1 : N orders</div><div class="v num">${multi.length}</div><div class="c">multiple payments per order</div></div>
       <div class="s"><div class="l">Transactions</div><div class="v num">${withTx.reduce((a, x) => a + x.tx.length, 0).toLocaleString()}</div><div class="c">incl. refunds & fees</div></div>
       <div class="s"><div class="l">Order − received</div><div class="v num ${gapEur > 0.01 ? "neg" : ""}" data-amt>${m2(gapEur, "EUR")}</div><div class="c">paid-short gap (EUR)</div></div>
     </div>

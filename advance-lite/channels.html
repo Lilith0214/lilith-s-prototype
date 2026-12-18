@@ -4,16 +4,18 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Transactions</title>
-<link rel="stylesheet" href="assets/app.css?v=6" />
+<link rel="stylesheet" href="assets/app.css?v=7" />
 </head>
 <body>
-<script src="assets/data.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/data.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 <script>
 shell("channels", `Transactions`);
 const Q = new URLSearchParams(location.search);
-let pid = Q.get("pid") || PERIODS[0].id;
-if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
+let from = Q.get("from") || "";
+let to = Q.get("to") || "";
+const pid = Q.get("pid") || "";
+if (pid && PERIODS.some(x => x.id === pid) && !from && !to) { from = pid; to = PERIOD_END[pid]; }
 let ch = Q.get("ch") || "all";
 let type = Q.get("type") || "all";
 let catsSel = (Q.get("cats") || "").split(",").filter(Boolean);
@@ -22,7 +24,7 @@ let q = Q.get("q") || "";
 const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function scope() {
-  let ts = TXNS.filter(t => t.period === pid && (!Q.get("store") || t.shop === Q.get("store")));
+  let ts = TXNS.filter(t => (!from || t.time.slice(0, 10) >= from) && (!to || t.time.slice(0, 10) <= to) && (!Q.get("store") || t.shop === Q.get("store")));
   if (orderF) ts = ts.filter(t => t.order === orderF);
   if (ch !== "all") ts = ts.filter(t => t.ch === ch);
   if (catsSel.length) ts = ts.filter(t => catsSel.includes(t.cat));
@@ -31,7 +33,7 @@ function scope() {
 }
 
 function render() {
-  const st = PERIODS.find(p => p.id === pid);
+  const st = PERIODS[0];
   const rs = scope();
   const inSum = rs.filter(t => t.gross > 0).reduce((a, t) => a + t.gross, 0);
   const feeSum = rs.reduce((a, t) => a + Math.abs(t.fees), 0);
@@ -43,19 +45,25 @@ function render() {
     <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
 
     <div class="periodbar">
-      <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
-      <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
-      <button class="pnav" data-nav="1" title="Next period">${ICON.chevR}</button>
-      <span class="pcur">${Math.round((new Date(st.end) - new Date(st.id)) / 864e5) + 1} days · ${st.ccy} → ${st.target}</span>
-      <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || {id:""}).id}'">Back to statement</span>
+      <span class="pcur" style="border:0;padding:0;font-weight:650;color:var(--sub)">Time range</span>
+      <input type="date" class="dr" id="dFrom" value="${from}">
+      <span class="muted">→</span>
+      <input type="date" class="dr" id="dTo" value="${to}">
+      <div class="chips" style="margin-left:6px">
+        <button class="chip-btn ${!from && !to ? "on" : ""}" data-rg="all">All time</button>
+        <button class="chip-btn ${from === "2026-11-18" ? "on" : ""}" data-rg="30">Last 30 days</button>
+        <button class="chip-btn ${from === "2026-09-19" ? "on" : ""}" data-rg="90">Last 90 days</button>
+      </div>
+      ${pid ? `<span class="pcur">from statement period ${PERIODS.find(x => x.id === pid).label}</span>` : ""}
+      <span class="link" style="margin-left:auto" onclick="location='statements.html'">Statements by period →</span>
     </div>
     <div class="picker">
-      <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${TXNS.filter(t => t.period === pid).length} records</span></button>
-      ${[...new Set(TXNS.filter(t => t.period === pid).map(t => t.ch))].map(c => `<button class="pick ${ch === c ? "on" : ""}" data-c="${c}"><b>${c}</b><span>${TXNS.filter(t => t.period === pid && t.ch === c).length} records</span></button>`).join("")}
+      <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${TXNS.length} records</span></button>
+      ${[...new Set(TXNS.map(t => t.ch))].map(c => `<button class="pick ${ch === c ? "on" : ""}" data-c="${c}"><b>${c}</b><span>${TXNS.filter(t => t.ch === c).length} records</span></button>`).join("")}
     </div>
 
     <div class="sumband">
-      <div class="s"><div class="l">Money in</div><div class="v num" data-amt>${m2(inSum, st.ccy)}</div><div class="c">payout gross</div></div>
+      <div class="s"><div class="l">Money in</div><div class="v num" data-amt>${m2(inSum, st.ccy)}</div><div class="c">payment gross</div></div>
       <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>-${m2(feeSum, st.ccy).replace("-", "")}</div><div class="c">taken by the providers</div></div>
       <div class="s"><div class="l">Net movement</div><div class="v num" data-amt>${m2(netSum, st.ccy)}</div><div class="c">our service fee comes out at settlement</div></div>
       <div class="s"><div class="l">Posted ${st.target}</div><div class="v num" data-amt>${m2(postedSum, st.target)}</div><div class="c">after conversion</div></div>
@@ -63,16 +71,19 @@ function render() {
 
     <div id="chTable"></div>`;
 
-  document.querySelector(".psel").addEventListener("change", e => { pid = e.target.value; ch = "all"; render(); });
-  document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => {
-    const j = PERIODS.findIndex(x => x.id === pid) - (+b.dataset.nav);
-    if (PERIODS[j]) { pid = PERIODS[j].id; ch = "all"; render(); }
+  document.getElementById("dFrom").addEventListener("change", e => { from = e.target.value; render(); });
+  document.getElementById("dTo").addEventListener("change", e => { to = e.target.value; render(); });
+  document.querySelectorAll("[data-rg]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.rg === "all") { from = ""; to = ""; }
+    if (b.dataset.rg === "30") { from = "2026-11-18"; to = "2026-12-17"; }
+    if (b.dataset.rg === "90") { from = "2026-09-19"; to = "2026-12-17"; }
+    render();
   }));
   document.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { ch = b.dataset.c; render(); }));
 
   new DataTable("#chTable", {
     rows: rs, size: 12, q,
-    chips: [["all", "All"], ["normal", "Payouts"], ["refund", "Refunds"], ["refund_cancel", "Refund reversals"], ["chargeback", "Chargebacks"], ["chargeback_cancel", "CB reversals"], ["dispute_fee", "Dispute fees"], ["fee_refund", "Refund fees"], ["fee_cb", "CB fees"], ["fee_txn", "Txn fees"], ["shopify_fee", "Shopify fees"], ["tds_fee", "3DS fees"]].map(([k, l]) => ({ k: k === "all" ? null : k, label: l })),
+    chips: [["all", "All"], ["normal", "Payments"], ["refund", "Refunds"], ["refund_cancel", "Refund reversals"], ["chargeback", "Chargebacks"], ["chargeback_cancel", "CB reversals"], ["dispute_fee", "Dispute fees"], ["fee_refund", "Refund fees"], ["fee_cb", "CB fees"], ["fee_txn", "Txn fees"], ["shopify_fee", "Shopify fees"], ["tds_fee", "3DS fees"]].map(([k, l]) => ({ k: k === "all" ? null : k, label: l })),
     chipKey: r => r.cat,
     onChip: (k) => { catsSel = k ? [k] : []; },
     searchKeys: ["bill", "shop", "order", "ch"], searchPh: "Search statement no. / store / order",

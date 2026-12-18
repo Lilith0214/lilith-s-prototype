@@ -4,16 +4,19 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Orders</title>
-<link rel="stylesheet" href="assets/app.css?v=6" />
+<link rel="stylesheet" href="assets/app.css?v=7" />
 </head>
 <body>
-<script src="assets/data.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/data.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
 <script>
 shell("orders", `Orders`);
 const Q = new URLSearchParams(location.search);
-let pid = Q.get("pid") || PERIODS[0].id;
-if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
+let from = Q.get("from") || "";
+let to = Q.get("to") || "";
+const pid = Q.get("pid") || "";
+if (pid && PERIODS.some(x => x.id === pid) && !from && !to) { from = pid; to = PERIOD_END[pid]; }
+let onlyOrder = Q.get("order") || "";
 let store = Q.get("store") || "all";
 let flag = Q.get("flag") || "all";
 const FLAG_ZH = { counted: "Counted", unmatched: "Unmatched", self: "Self-collected", gap: "Refund offset" };
@@ -24,7 +27,7 @@ const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.a
 const flagOf = o => o.m === 2 ? "self" : o.m === 0 ? "unmatched" : (Math.abs(o.total - o.gross) > 0.005 ? "gap" : "counted");
 
 function scope() {
-  let os = ORDERS.map(ordObj).filter(o => pOf(o) === pid);
+  let os = baseList();
   if (store !== "all") os = os.filter(o => o.store === store);
   if (flag !== "all") os = os.filter(o => flagOf(o) === flag);
   return os;
@@ -32,13 +35,14 @@ function scope() {
 function flowsOf(id) { return TXNS.filter(t => t.order === id); }
 
 function baseList() {
-  return ORDERS.map(ordObj).filter(o => pOf(o) === pid && (store === "all" || o.store === store));
+  return ORDERS.map(ordObj).filter(o =>
+    (!from || o.paid >= from) && (!to || o.paid <= to) && (store === "all" || o.store === store) && (!onlyOrder || o.id === onlyOrder));
 }
 function syncUrl() {
-  history.replaceState(null, "", `?pid=${pid}&store=${encodeURIComponent(store)}&flag=${flag}`);
+  history.replaceState(null, "", `?from=${from}&to=${to}&store=${encodeURIComponent(store)}&flag=${flag}` + (onlyOrder ? `&order=${encodeURIComponent(onlyOrder)}` : ""));
 }
 function render() {
-  const st = PERIODS.find(p => p.id === pid);
+  const st = PERIODS[0];
   const rs = scope();
   const sum = k => rs.reduce((a, o) => a + o[k], 0);
   const toEur = (v, ccy) => Math.round(v * (ccy === "EUR" ? st.fxEurUsd : 1) * st.fxUsdEur * 100) / 100;
@@ -49,15 +53,23 @@ function render() {
     <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
 
     <div class="periodbar">
-      <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
-      <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
-      <button class="pnav" data-nav="1" title="Next period">${ICON.chevR}</button>
-      <span class="pcur">${Math.round((new Date(st.end) - new Date(st.id)) / 864e5) + 1} days · ${st.ccy} → ${st.target}</span>
-      <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || {id:""}).id}'">Back to statement</span>
+      <span class="pcur" style="border:0;padding:0;font-weight:650;color:var(--sub)">Time range</span>
+      <input type="date" class="dr" id="dFrom" value="${from}">
+      <span class="muted">→</span>
+      <input type="date" class="dr" id="dTo" value="${to}">
+      <div class="chips" style="margin-left:6px">
+        <button class="chip-btn ${!from && !to ? "on" : ""}" data-rg="all">All time</button>
+        <button class="chip-btn ${from === "2026-11-18" ? "on" : ""}" data-rg="30">Last 30 days</button>
+        <button class="chip-btn ${from === "2026-09-19" ? "on" : ""}" data-rg="90">Last 90 days</button>
+      </div>
+      ${pid ? `<span class="pcur">from statement period ${PERIODS.find(x => x.id === pid).label}</span>` : ""}
+      <span class="link" style="margin-left:auto" onclick="location='statements.html'">Statements by period →</span>
     </div>
+    ${onlyOrder ? `<div class="ctx-note">🔍 Showing only order <b class="num">${onlyOrder}</b>
+      <span class="link" onclick="onlyOrder='';syncUrl();render()">Clear</span></div>` : ""}
     <div class="picker">
-      <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>period scope</span></button>
-      ${st.stores.map(s => `<button class="pick ${store === s ? "on" : ""}" data-s="${s}"><b>${s}</b><span>${ORDERS.filter(o => o[0] === s && pOf(ordObj(o)) === pid).length} orders</span></button>`).join("")}
+      <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>all time</span></button>
+      ${SHOPS.map(sh => `<button class="pick ${store === sh.name ? "on" : ""}" data-s="${sh.name}"><b>${sh.name}</b><span>${ORDERS.filter(o => o[0] === sh.name).length} orders</span></button>`).join("")}
     </div>
     <div class="picker">
       ${[["all", "All"], ["counted", "Counted"], ["unmatched", "Unmatched"], ["gap", "Refund offset"], ["self", "Self-collected"]].map(([k, lab]) =>
@@ -68,15 +80,18 @@ function render() {
       <div class="s"><div class="l">Orders</div><div class="v num">${rs.length.toLocaleString()}</div><div class="c">in current scope</div></div>
       <div class="s"><div class="l">Order value</div><div class="v num" data-amt>${m2(eSum("total"), "EUR")}</div><div class="c">sum of Shopify totals · EUR</div></div>
       <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>-${m2(eSum("fees"), "EUR").replace("-", "")}</div><div class="c">per payout · EUR</div></div>
-      <div class="s"><div class="l">Received</div><div class="v num" data-amt>${m2(eSum("gross"), "EUR")}</div><div class="c">matched payout gross · EUR</div></div>
+      <div class="s"><div class="l">Received</div><div class="v num" data-amt>${m2(eSum("gross"), "EUR")}</div><div class="c">matched payment gross · EUR</div></div>
     </div>
 
     <div id="ordTable"></div>`;
 
-  document.querySelector(".psel").addEventListener("change", e => { pid = e.target.value; store = "all"; flag = "all"; syncUrl(); render(); });
-  document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => {
-    const j = PERIODS.findIndex(x => x.id === pid) - (+b.dataset.nav);
-    if (PERIODS[j]) { pid = PERIODS[j].id; store = "all"; flag = "all"; syncUrl(); render(); }
+  document.getElementById("dFrom").addEventListener("change", e => { from = e.target.value; syncUrl(); render(); });
+  document.getElementById("dTo").addEventListener("change", e => { to = e.target.value; syncUrl(); render(); });
+  document.querySelectorAll("[data-rg]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.rg === "all") { from = ""; to = ""; }
+    if (b.dataset.rg === "30") { from = "2026-11-18"; to = "2026-12-17"; }
+    if (b.dataset.rg === "90") { from = "2026-09-19"; to = "2026-12-17"; }
+    syncUrl(); render();
   }));
   document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => { store = b.dataset.s; syncUrl(); render(); }));
   document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { flag = b.dataset.f; syncUrl(); render(); }));

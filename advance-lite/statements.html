@@ -41,7 +41,7 @@ function list() {
       { t: "Finalised", render: r => `<span class="num small muted">${r.updated}</span>` },
       { t: "Download", r: "right", render: r => `<button class="btn sm" onclick="event.stopPropagation();downloadPdf(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>PDF</span></button>
         <button class="btn sm" onclick="event.stopPropagation();downloadCsv(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>CSV</span></button>` },
-      { t: "", r: "right", render: r => `<span class="link" onclick="event.stopPropagation();view='${r.id}';render()">View</span>` },
+      { t: "", r: "right", render: r => `<span class="link" onclick="event.stopPropagation();view='${r.id}';render()">View details</span>` },
     ],
   });
 }

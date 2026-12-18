@@ -17,11 +17,13 @@ if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
 let ch = Q.get("ch") || "all";
 let type = Q.get("type") || "all";
 let catsSel = (Q.get("cats") || "").split(",").filter(Boolean);
+let orderF = Q.get("order") || "";
 let q = Q.get("q") || "";
 const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function scope() {
   let ts = TXNS.filter(t => t.period === pid && (!Q.get("store") || t.shop === Q.get("store")));
+  if (orderF) ts = ts.filter(t => t.order === orderF);
   if (ch !== "all") ts = ts.filter(t => t.ch === ch);
   if (catsSel.length) ts = ts.filter(t => catsSel.includes(t.cat));
   else if (type !== "all") ts = ts.filter(t => type === "refund" ? t.cat === "refund" : t.cat === "normal");

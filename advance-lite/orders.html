@@ -16,7 +16,6 @@ let pid = Q.get("pid") || PERIODS[0].id;
 if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
 let store = Q.get("store") || "all";
 let flag = Q.get("flag") || "all";
-let openId = Q.get("order") || null;
 const FLAG_ZH = { counted: "Counted", unmatched: "Unmatched", self: "Self-collected", gap: "Refund offset" };
 
 const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], total: r[4], m: r[5], gross: r[6], fees: r[7], ch: r[8], ref: r[9], prod: r[10] >= 0 ? PRODUCTS[r[10]] : "", qty: r[11] });
@@ -36,7 +35,7 @@ function baseList() {
   return ORDERS.map(ordObj).filter(o => pOf(o) === pid && (store === "all" || o.store === store));
 }
 function syncUrl() {
-  history.replaceState(null, "", `?pid=${pid}&store=${encodeURIComponent(store)}&flag=${flag}` + (openId ? `&order=${encodeURIComponent(openId)}` : ""));
+  history.replaceState(null, "", `?pid=${pid}&store=${encodeURIComponent(store)}&flag=${flag}`);
 }
 function render() {
   const st = PERIODS.find(p => p.id === pid);
@@ -86,8 +85,9 @@ function render() {
   const tbl = new DataTable("#ordTable", {
     rows: rs, size: 12,
     searchKeys: ["id", "store", "ref", "prod"], searchPh: "Search order no. / store / payment ref",
+    onClick: r => { location.href = `channels.html?pid=${pid}&store=${encodeURIComponent(r.store)}&order=${encodeURIComponent(r.id)}`; },
     cols: [
-      { t: "", render: r => `<button class="exp-btn ${openId === r.id ? "open" : ""}" data-exp="${r.id}">${ICON.chevR}</button>` },
+      { t: "Payouts", r: "right", render: r => { const n = flowsOf(r.id).length; return n ? `<span class="link num">${n} txn${n > 1 ? "s" : ""}</span>` : `<span class="muted">—</span>`; } },
       { t: "Order", render: r => `<span class="cell-title num">${r.id}</span>` },
       ...(store === "all" ? [{ t: "Store", render: r => r.store }] : []),
       { t: "Paid", render: r => `<span class="num small muted">${r.paid}</span>` },
@@ -100,42 +100,6 @@ function render() {
       { t: "Status", render: r => pill(flagOf(r) === "counted" ? "Counted" : flagOf(r) === "self" ? "Self-collected" : flagOf(r) === "unmatched" ? "Unmatched" : "Refund offset") },
     ],
   });
-  tbl.el.addEventListener("click", ev => {
-    const b = ev.target.closest("[data-exp]");
-    if (!b) return;
-    ev.stopPropagation();
-    openId = openId === b.dataset.exp ? null : b.dataset.exp;
-    tbl.render();
-    injectSubs();
-  });
-  function injectSubs() {
-    if (!openId) return;
-    const trs = tbl.el.querySelectorAll("tbody tr[data-i]");
-    trs.forEach(tr => {
-      const o = tbl.filtered()[+tr.dataset.i];
-      if (!o || o.id !== openId) return;
-      const fl = flowsOf(o.id);
-      const sub = document.createElement("tr");
-      sub.className = "subrow";
-      sub.innerHTML = `<td colspan="${tbl.cfg.cols.length}">
-        <div class="small muted" style="padding:8px 2px 2px">Transactions linked to <b>${o.id}</b> via payment ref <span class="num">${o.ref || "—"}</span></div>
-        <table class="mini"><thead><tr><th>Type</th><th>Statement no.</th><th>Time</th><th class="r">Amount</th><th class="r">Fees</th><th class="r">Posted EUR</th><th></th></tr></thead>
-        <tbody>${fl.length ? fl.map(t => `<tr>
-          <td><span class="pill ${t.type === "收款" ? "p-green" : "p-pink"}">${t.type === "收款" ? "Payout" : "Refund"}</span></td>
-          <td class="num small">${t.bill}</td><td class="num small muted">${t.time}</td>
-          <td class="r num ${t.gross < 0 ? "neg" : ""}">${m2(t.gross, t.ccy)}</td>
-          <td class="r num">${t.fees ? m2(t.fees, t.ccy) : "—"}</td>
-          <td class="r num strong">${m2(t.posted, "EUR")}</td>
-          <td><span class="link" onclick="location='matching.html?pid=${t.period}&store=${encodeURIComponent(t.shop)}&q=${encodeURIComponent(o.id)}'">View linkage</span></td>
-        </tr>`).join("") : `<tr><td colspan="7" class="muted" style="padding:10px 2px">No transaction yet — payout not matched for this order.</td></tr>`}</tbody></table></div>`;
-      tr.after(sub);
-    });
-  }
-  injectSubs();
-  if (openId) {
-    const hit = tbl.el.querySelector(`[data-exp="${CSS.escape(openId)}"]`);
-    if (hit) hit.closest("tr").scrollIntoView({ block: "center" });
-  }
 }
 render();
 </script>

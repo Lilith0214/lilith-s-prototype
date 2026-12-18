@@ -444,3 +444,13 @@ RULES.push(
   [/^1 : (\d+)$/, "1 对 $1"],
   [/^(\d+) orders$/, "$1 笔订单"],
 );
+
+Object.assign(DICT, {
+  "Payouts": "流水", "Show all": "查看全部", "Back to orders": "返回订单",
+  "txn": "笔流水", "txns": "笔流水",
+});
+RULES.push(
+  [/^All transactions for$/, "该订单的全部流水"],
+  [/^(\d+) txn$/, "$1 笔流水"],
+  [/^(\d+) txns$/, "$1 笔流水"],
+);

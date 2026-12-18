@@ -44,7 +44,6 @@ function render() {
   if (status === "matched") rows = matched;
   else if (status === "unmatched") rows = unmatched;
   else if (status === "self") rows = self;
-  else if (status === "multi") rows = multi;
 
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div class="row"><div><h1>Order ↔ payouts</h1><p>How each store order links to channel transactions via payment reference — the same matching finance uses to build the statement.</p></div></div></div>
@@ -68,7 +67,7 @@ function render() {
 
     <div class="card">
       <div class="toolbar">
-        <div class="chips">${[["all", "All"], ["matched", "Matched"], ["unmatched", "Unmatched"], ["multi", "1 : N"], ["self", "Self-collected"]].map(([k, l]) => `<button class="chip-btn ${status === k ? "on" : ""}" data-st="${k}">${l}</button>`).join("")}</div>
+        <div class="chips">${[["all", "All"], ["matched", "Matched"], ["unmatched", "Unmatched"], ["self", "Self-collected"]].map(([k, l]) => `<button class="chip-btn ${status === k ? "on" : ""}" data-st="${k}">${l}</button>`).join("")}</div>
         <div class="search">${ICON.search}<input placeholder="Search order no. or statement no." value="${q}" id="mq"></div>
       </div>
       <div id="mList"></div>

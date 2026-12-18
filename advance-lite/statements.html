@@ -87,7 +87,7 @@ function blockCard(b) {
     <td></td><td>${b.txCcy}</td><td class="r num">${m2(b.orderSum, b.txCcy)}</td>
     <td class="r small muted">order side</td>
     <td class="r num">${m2(b.gross, b.txCcy)}</td><td class="go">${ICON.chevR}</td></tr>`);
-  rows.push(frow("Total Revenue", "", "EUR", null, "", b.posted, dM("")));
+  rows.push(frow("Total Revenue", "", b.target, null, "", b.posted, dM("")));
   for (const r of b.recvByCh) rows.push(frow("· receipts", r.ch, r.ccy, r.gross, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, r.eur, dM("ch=" + encodeURIComponent(r.ch))));
   for (const r of b.refundByCh) rows.push(frow("退款 Refunds", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=refund,refund_cancel&ch=" + encodeURIComponent(r.ch))));
   for (const r of b.cbByCh) rows.push(frow("拒付 Chargebacks", r.ch, "USD/EUR", r.amt, `${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}`, conv(r.amt), d("cats=chargeback,chargeback_cancel,dispute_fee")));
@@ -95,16 +95,16 @@ function blockCard(b) {
   if (b.feeRefundSum) rows.push(frow("transaction fee (退款)", b.channel, b.txCcy, -b.feeRefundSum, `${b.fx2}`, -conv(b.feeRefundSum), d("cats=fee_refund")));
   if (b.feeCbSum) rows.push(frow("transaction fee (拒付)", b.channel, b.txCcy, -b.feeCbSum, `${b.fx2}`, -conv(b.feeCbSum), d("cats=fee_cb")));
   if (b.feeTxnSum) rows.push(frow("transaction fee (异常)", b.channel, b.txCcy, -b.feeTxnSum, `${b.fx2}`, -conv(b.feeTxnSum), d("cats=fee_txn")));
-  rows.push(frow(`${ADVANCE.servicePct}% Service fee`, "", "EUR", null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.servicePct}%`, -b.svc, `title="base = Total Revenue"`));
-  rows.push(frow(`${ADVANCE.reservePct}% reserve`, "", "EUR", null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.reservePct}%`, -b.resv, `title="held as security, released per schedule"`));
-  if (b.fulfillCost) rows.push(frow("fulfillment cost", "", "EUR", null, "shipped orders", -b.fulfillCost, ""));
+  rows.push(frow(`${ADVANCE.servicePct}% Service fee`, "", b.target, null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.servicePct}%`, -b.svc, `title="base = Total Revenue"`));
+  rows.push(frow(`${ADVANCE.reservePct}% reserve`, "", b.target, null, `${m2(b.posted).replace("-", "")} × ${ADVANCE.reservePct}%`, -b.resv, `title="held as security, released per schedule"`));
+  if (b.fulfillCost) rows.push(frow("fulfillment cost", "", b.target, null, "shipped orders", -b.fulfillCost, ""));
   rows.push(`<tr class="tot"><td class="lbl"><b>Total</b></td><td colspan="4" class="small muted">= Total Revenue + deductions · ${b.nUn} unmatched & ${b.nGap} paid-short → <u>see matching</u></td>
-    <td class="r num">${m2(b.net, "EUR")}</td><td></td></tr>`);
+    <td class="r num">${m2(b.net, b.target)}</td><td></td></tr>`);
   return `<div class="card block-card">
     <table class="stmt">
       <thead>
-        <tr><th rowspan="2" class="lbl">STORES</th><th colspan="2" class="gc">交易金额 Order side</th><th colspan="5" class="gc">实际收款 → 结算 Settlement (EUR)</th></tr>
-        <tr><th>币种</th><th class="r">金额</th><th>平台</th><th class="r">金额</th><th class="r">汇率链</th><th class="r">EUR</th><th></th></tr>
+        <tr><th rowspan="2" class="lbl">STORES</th><th colspan="2" class="gc">交易金额 Order side</th><th colspan="5" class="gc">实际收款 → 结算 Settlement (${b.target})</th></tr>
+        <tr><th>币种</th><th class="r">金额</th><th>平台</th><th class="r">金额</th><th class="r">汇率链</th><th class="r">${b.target}</th><th></th></tr>
       </thead>
       <tbody>${rows.join("")}</tbody>
     </table>
@@ -188,7 +188,7 @@ function downloadPdf(s) {
       <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">Account ${ADVANCE.code}</div></div></div>
     <h1>${s.id} · ${s.period}</h1>
     <div class="meta">Status: ${s.status} · Finalised ${s.updated} · Service fee ${ADVANCE.servicePct}% · Reserve ${ADVANCE.reservePct}% · T+${ADVANCE.termsDays} · rates locked at statement finalisation</div>
-    <table><thead><tr><th>STORES</th><th>交易金额币种</th><th class="r">交易金额</th><th>平台</th><th>收款币种</th><th class="r">收款</th><th class="r">paypal汇率</th><th class="r">金额(USD)</th><th class="r">汇率</th><th class="r">收款(EUR)</th></tr></thead>
+    <table><thead><tr><th>STORES</th><th>交易金额币种</th><th class="r">交易金额</th><th>平台</th><th>收款币种</th><th class="r">收款</th><th class="r">paypal汇率</th><th class="r">金额(USD)</th><th class="r">汇率</th><th class="r">收款(${s.target})</th></tr></thead>
     <tbody>${body}</tbody></table>
     <div class="foot">Service fee: ${ADVANCE.servicePct}% of Total Revenue. Reserve: ${ADVANCE.reservePct}%, released on schedule. Settlements run weekly, T+${ADVANCE.termsDays}. Generated ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
   </body></html>`);

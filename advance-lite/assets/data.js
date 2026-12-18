@@ -221,7 +221,13 @@ function blockOf(store, period) {
   const net = r2(posted + conv(refundSum + cbSum + dispSum) - conv(feeTotal) - svc - resv - fulfillCost);
   const nFeeUnits = counted.length + tset.filter(t => ["refund", "refund_cancel"].includes(t.cat) && t.ch === "Airwallex").length;
   return {
-    store, period, range: P.range, ccy: P.ccy, target: P.target,
+    store, period, ccy: P.ccy, target: P.target,
+    range: (() => {
+      const nums = os.map(o => parseInt(String(o[1]).replace(/\D/g, ""), 10)).filter(n => !isNaN(n));
+      if (!nums.length) return "";
+      const pfx = String(os[0][1]).match(/^\D*/)[0];
+      return pfx + Math.min(...nums) + "-" + pfx + Math.max(...nums);
+    })(),
     nOrders: os.length, nCounted: counted.length, nUn: un.length, nSelf: self.length, nGap: gap.length,
     orderSum, unSum: r2(un.reduce((a, o) => a + o[4], 0)),
     selfSum: r2(self.reduce((a, o) => a + o[4], 0)),

@@ -561,3 +561,7 @@ tr.subrow td { background: #f8f8f5; padding: 4px 14px 12px; }
 .cp-item.on { background: var(--primary-soft); }
 .cp-item b { font-size: 13px; }
 .cp-item span { font-size: 11px; color: var(--muted); }
+
+.mrow.noexp { cursor: default; }
+.mrow.noexp:hover { background: transparent; }
+.exp-btn.ghost { visibility: hidden; }

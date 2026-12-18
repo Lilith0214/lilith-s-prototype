@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Order ↔ Payouts</title>
-<link rel="stylesheet" href="assets/app.css?v=4" />
+<link rel="stylesheet" href="assets/app.css?v=5" />
 </head>
 <body>
-<script src="assets/data.js?v=4"></script>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/app.js?v=5"></script>
 <script>
 shell("matching", `Matching`);
 const Q = new URLSearchParams(location.search);
@@ -97,8 +97,9 @@ function render() {
           <span class="num ${t.gross < 0 ? "neg" : ""}" style="margin-left:auto">${m2(t.gross, t.ccy)}</span>
           <span class="num muted small">fee ${t.fees ? m2(t.fees, t.ccy) : "—"}</span>
           <span class="num strong">${m2(t.posted, "EUR")}</span></div>`).join("") : `<div class="linkrow muted">No payout matched yet — this order will appear in a later statement once the channel settles it.</div>`}</div>` : "";
-      return `<div class="mrow ${openId === o.id ? "open" : ""}" data-mo="${o.id}">
-        <span class="exp-btn">${ICON.chevR}</span>
+      const canOpen = tx.length > 0;
+      return `<div class="mrow ${openId === o.id ? "open" : ""}${canOpen ? "" : " noexp"}" ${canOpen ? `data-mo="${o.id}"` : ""}>
+        ${canOpen ? `<span class="exp-btn">${ICON.chevR}</span>` : `<span class="exp-btn ghost">${''}</span>`}
         <span class="num cell-title">${o.id}</span>
         <span class="small muted">${o.store} · ${o.paid}</span>
         <span class="small muted" style="flex:1">${o.prod} ×${o.qty}</span>

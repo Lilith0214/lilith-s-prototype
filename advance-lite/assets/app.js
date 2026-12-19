@@ -500,3 +500,7 @@ Object.assign(DICT, {
   "Show everything": "显示全部",
 });
 RULES.push([/^From statement · (.+)$/, "来自对账单 · $1"], [/^rows: (.+)$/, "科目：$1"]);
+
+Object.assign(DICT, {
+  "Reserve held": "准备金余额", "Cumulative withdrawn": "累计已提现金额", "paid out to your bank account": "已提现至银行账户累计",
+});

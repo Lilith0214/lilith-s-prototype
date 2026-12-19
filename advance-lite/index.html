@@ -63,7 +63,8 @@ document.getElementById("content").innerHTML = `
   <div class="card bd2">
     <div class="row"><span class="k"><span class="cur">USD</span>Advance wallet · USD</span><span class="x muted">Frozen ${money(advUsd.frozen)}</span><span class="v num" data-amt>${money(advUsd.available)}</span></div>
     <div class="row"><span class="k"><span class="cur">EUR</span>Advance wallet · EUR</span><span class="x muted">≈ ${money(usdOf(advEur))} @ 1.10</span><span class="v num" data-amt>€${advEur.available.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span></div>
-    <div class="row"><span class="k">🛡 Reserve held (10% of net revenue)</span><span class="x muted">returned to your balance over time</span><span class="v num" data-amt>${money(RESERVE.balance)}</span></div>
+    <div class="row"><span class="k">🛡 Reserve held</span><span class="x muted">returned to your balance over time</span><span class="v num" data-amt>${money(RESERVE.balance)}</span></div>
+    <div class="row"><span class="k">↗ Cumulative withdrawn</span><span class="x muted">paid out to your bank account</span><span class="v num" data-amt>${money(ACTIVE === "giochi" ? 12500 : 20000)}</span></div>
     <div class="row total"><span class="k"><b>Advance total (USD)</b></span><span class="x muted">incl. reserve</span><span class="v num" data-amt>${money(advTotal)}</span></div>
   </div>
 

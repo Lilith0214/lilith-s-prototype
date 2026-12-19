@@ -170,7 +170,7 @@ function stmtRows(s) {
 }
 function downloadCsv(s) {
   const head = [["Bestfulfill Advance - Settlement Statement"], ["Statement", s.id], ["Period", s.period], ["Customer", ADVANCE.customer], [],
-    ["STORES", "交易金额币种", "交易金额", "平台", "收款币种", "收款", "paypal汇率", "金额(USD)", "汇率", "收款(EUR)"]];
+    ["STORES", "Order currency", "Order amount", "Platform", "Payout currency", "Received", "PayPal rate", "Amount (USD)", "Rate", "Settled (" + s.target + ")"]];
   const rows = head.concat(stmtRows(s));
   const csv = "\uFEFF" + rows.map(r => r.map(c => '"' + String(c ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
   const a = document.createElement("a");

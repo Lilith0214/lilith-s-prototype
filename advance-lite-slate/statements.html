@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Statements</title>
+<link rel="stylesheet" href="assets/app.css?v=8" />
+</head>
+<body>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
+<script>
+shell("statements", `Statements`);
+let view = null;
+const fmt = n => (n < 0 ? "-" : "") + "US$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function render() { view ? detail(view) : list(); }
+
+/* ---------- list ---------- */
+function list() {
+  document.getElementById("content").innerHTML = `
+    <div class="page-head"><div><h1>Statements</h1><p>Once our finance team signs off a week, it shows up here. Open a statement to see every line, or download it as a PDF or spreadsheet.</p></div></div>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+      <div class="card kpi"><div><div class="lbl">Latest statement</div><div class="val num" data-amt>${m2(STATEMENTS[0].net, STATEMENTS[0].target)}</div><div class="cap">${STATEMENTS[0].period} · settled ${STATEMENTS[0].updated.slice(0, 10)}</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Settled this quarter</div><div class="val num">${m2(STATEMENTS.reduce((a, s) => a + s.posted, 0))}</div><div class="cap">${STATEMENTS.length} statements posted to your wallet</div></div></div>
+      <div class="card kpi"><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${m2(RESERVE.balance)}</div><div class="cap">10% accrual · released on schedule</div></div></div>
+    </div>
+    <div id="stTable"></div>`;
+  new DataTable("#stTable", {
+    rows: STATEMENTS, size: 8,
+    searchKeys: ["id", "period"], searchPh: "Search statement no. or period",
+    onClick: r => { view = r.id; render(); },
+    cols: [
+      { t: "Statement", render: r => `<div class="cell-title num">${r.id}</div><div class="cell-sub">${r.blocks.length} stores</div>` },
+      { t: "Settlement period", render: r => r.period },
+      { t: "Received", r: "right", render: r => `<span class="num" data-amt>${m2(r.posted, r.target)}</span>` },
+      { t: "Net settlement", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.net, r.target)}</span>` },
+      { t: "Status", render: r => pill(r.status) },
+      { t: "Finalised", render: r => `<span class="num small muted">${r.updated}</span>` },
+      { t: "Download", r: "right", render: r => `<button class="btn sm" onclick="event.stopPropagation();downloadPdf(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>PDF</span></button>
+        <button class="btn sm" onclick="event.stopPropagation();downloadCsv(STATEMENTS.find(x=>x.id==='${r.id}'))">${ICON.dl}<span>CSV</span></button>` },
+      { t: "", r: "right", render: r => `<span class="link" onclick="event.stopPropagation();view='${r.id}';render()">View details</span>` },
+    ],
+  });
+}
+
+/* ---------- detail ---------- */
+const drill = (pid, store, q) => `onclick="location='orders.html?pid=${pid}&store=${encodeURIComponent(store)}${q ? "&" + q : ""}'"`;
+const drillT = (pid, store, q) => `onclick="location='channels.html?pid=${pid}&store=${encodeURIComponent(store)}${q ? "&" + q : ""}'"`;
+
+function bridgeRow(label, val, hint, attrs, cls = "") {
+  return `<div class="brow ${cls}" ${attrs}>
+    <span class="bk">${label}${hint ? ` <span class="bh">${hint}</span>` : ""}</span>
+    <span class="bv num ${val < 0 ? "neg" : val > 0 ? "pos" : "muted"}">${val === 0 ? "—" : (val > 0 ? "" : "-") + m2(Math.abs(val)).replace("-", "")}</span>
+    <span class="bgo">${ICON.chevR}</span></div>`;
+}
+function deductRow(label, formula, val, attrs) {
+  return `<div class="brow" ${attrs}>
+    <span class="bk">${label} <span class="bformula">${formula}</span></span>
+    <span class="bv num neg">-${m2(Math.abs(val)).replace("-", "")}</span>
+    <span class="bgo">${ICON.chevR}</span></div>`;
+}
+
+function keyText(ch) {
+  return ch === "Airwallex" ? "Airwallex: order payment ref → payment_id / request_id (in… / r…)"
+    : ch === "Shopify Payments" ? "Shopify Payments: order no. ↔ Shopify order no. (unique backend ids)"
+    : ch === "PayPal" ? "PayPal: order payment ref ↔ statement no."
+    : "OceanPayment: order payment ref ↔ statement no.";
+}
+function frow(label, plat, ccy, amt, chain, eur, attrs, cls = "") {
+  return `<tr class="${cls}" ${attrs || ""}>
+    <td class="lbl">${label}</td><td>${plat || ""}</td><td>${ccy || ""}</td>
+    <td class="r num ${amt < 0 ? "neg" : ""}">${amt === "" || amt == null ? "" : m2(Math.abs(amt), ccy === "EUR" ? "€" : "US$").replace("-", "") + (amt < 0 ? "" : "")}</td>
+    <td class="r small muted num">${chain || ""}</td>
+    <td class="r num strong ${eur < 0 ? "neg" : ""}">${eur == null ? "" : (eur < 0 ? "-" : "") + m2(Math.abs(eur), "EUR").replace("-", "")}</td>
+    <td class="go">${attrs ? ICON.chevR : ""}</td></tr>`;
+}
+function stmtTable(s) {
+  const B = s.blocks;
+  const convB = (b, v) => Math.round(v * (b.txCcy === "EUR" ? b.fx1 : 1) * b.fx2 * 100) / 100;
+  const mm = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dO = (q) => `onclick="location='orders.html?pid=${s.pid}&${q}'"`;
+  const dM = (q) => `onclick="location='matching.html?pid=${s.pid}${q ? "&" + q : ""}'"`;
+  const dT = (q) => `onclick="location='channels.html?pid=${s.pid}&${q}'"`;
+  const rows = [];
+  // —— 店铺行（每店 × 每收款平台）——
+  for (const b of B) {
+    const recv = b.recvByCh.length ? b.recvByCh : [{ ch: b.channel, ccy: b.txCcy, gross: 0, fx1: b.fx1, fx2: b.fx2, usd: 0, eur: 0 }];
+    recv.forEach((r, i) => rows.push(`<tr class="${i === 0 ? "strow" : ""}" ${i === 0 ? dM("store=" + encodeURIComponent(b.store) + "&status=matched&focus=payment") : ""}>
+      <td class="lbl">${i === 0 ? `<b>${b.store}</b><div class="cell-sub">${b.range || b.nOrders + " orders"}</div>` : ""}</td>
+      <td>${i === 0 ? b.txCcy : ""}</td>
+      <td class="r num">${i === 0 ? mm(b.orderSum, b.txCcy) : ""}</td>
+      <td><span class="tflag">${r.ch}</span></td>
+      <td>${r.ccy}</td>
+      <td class="r num ${r.gross < 0 ? "neg" : ""}">${mm(r.gross, r.ccy)}</td>
+      <td class="r small muted num">${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}</td>
+      <td class="r num strong">${mm(r.eur, s.target)}</td>
+      <td class="go">${i === 0 ? ICON.chevR : ""}</td></tr>`));
+  }
+  // —— 跨店铺汇总行 ——
+  const sum = (k) => Math.round(B.reduce((a, b) => a + b[k], 0) * 100) / 100;
+  const byCh = (pick) => { const g = {}; B.forEach(b => pick(b).forEach(r => { g[r.ch] = Math.round(((g[r.ch] || 0) + (r.amt ?? r.gross)) * 100) / 100; })); return g; };
+  rows.push(`<tr class="tot"><td class="lbl"><b>Total Revenue</b></td><td colspan="6" class="small muted">sum of receipts · settled in ${s.target}</td><td class="r num"><b>${mm(sum("posted"), s.target)}</b></td><td></td></tr>`);
+  const refG = byCh(b => b.refundByCh);
+  for (const [ch, amt] of Object.entries(refG)) if (amt) rows.push(`<tr ${dM("store=all&ch=" + encodeURIComponent(ch) + "&focus=refund")}>
+    <td class="lbl">Refunds</td><td colspan="2"></td><td><span class="tflag">${ch}</span></td><td colspan="2" class="r num neg">${mm(amt, "EUR")}</td>
+    <td class="r small muted">→ ${s.target}</td><td class="r num neg">${mm(Math.round(amt * (s.target === "EUR" ? 1 : 1.0895) * 100) / 100, s.target)}</td><td class="go">${ICON.chevR}</td></tr>`);
+  const cbG = byCh(b => b.cbByCh);
+  for (const [ch, amt] of Object.entries(cbG)) if (amt) rows.push(`<tr ${dM("store=all&ch=" + encodeURIComponent(ch) + "&focus=chargeback")}>
+    <td class="lbl">Chargebacks</td><td colspan="2"></td><td><span class="tflag">${ch}</span></td><td colspan="2" class="r num neg">${mm(amt, "EUR")}</td>
+    <td class="r small muted">→ ${s.target}</td><td class="r num neg">${mm(Math.round(amt * 1.0895 * 100) / 100, s.target)}</td><td class="go">${ICON.chevR}</td></tr>`);
+  const feeTot = sum("fees"), feeR = sum("feeRefundSum"), feeC = sum("feeCbSum"), feeX = sum("feeTxnSum");
+  rows.push(`<tr ${dM("store=all&focus=fee")}><td class="lbl">Transaction fee</td><td colspan="5" class="small muted">per-payment fixed + actual, by channel</td><td></td><td class="r num neg">-${mm(feeTot, s.target).replace("-", "")}</td><td class="go">${ICON.chevR}</td></tr>`);
+  if (feeR) rows.push(`<tr ${dM("store=all&focus=fee_refund")}><td class="lbl">Transaction fee (refunds)</td><td colspan="6"></td><td class="r num neg">-${mm(feeR, s.target).replace("-", "")}</td><td></td></tr>`);
+  if (feeC) rows.push(`<tr ${dM("store=all&focus=fee_cb")}><td class="lbl">Transaction fee (chargebacks)</td><td colspan="6"></td><td class="r num neg">-${mm(feeC, s.target).replace("-", "")}</td><td></td></tr>`);
+  if (feeX) rows.push(`<tr ${dM("store=all&focus=fee_txn")}><td class="lbl">Transaction fee (abnormal)</td><td colspan="6"></td><td class="r num neg">-${mm(feeX, s.target).replace("-", "")}</td><td></td></tr>`);
+  rows.push(`<tr><td class="lbl">${ADVANCE.servicePct}% Service fee</td><td colspan="6" class="small muted">${mm(sum("posted"), s.target)} × ${ADVANCE.servicePct}%</td><td class="r num neg">-${mm(sum("svc"), s.target).replace("-", "")}</td><td></td></tr>`);
+  rows.push(`<tr><td class="lbl">${ADVANCE.reservePct}% reserve</td><td colspan="6" class="small muted">held as security, released per schedule</td><td class="r num neg">-${mm(sum("resv"), s.target).replace("-", "")}</td><td></td></tr>`);
+  const ful = sum("fulfillCost");
+  if (ful) rows.push(`<tr><td class="lbl">Fulfillment cost</td><td colspan="6" class="small muted">charged on shipped orders</td><td class="r num neg">-${mm(ful, s.target).replace("-", "")}</td><td></td></tr>`);
+  rows.push(`<tr class="tot"><td class="lbl"><b>Total</b></td><td colspan="6" class="small muted">= Total Revenue + deductions · unmatched & paid-short → <u ${dM("")}>see matching</u></td><td class="r num"><b>${mm(s.net, s.target)}</b></td><td></td></tr>`);
+  return `<div class="card block-card"><table class="stmt">
+    <thead>
+      <tr><th rowspan="2" class="lbl">STORES</th><th colspan="2" class="gc">Order side</th><th colspan="5" class="gc">Settlement (${s.target})</th><th></th></tr>
+      <tr><th>Ccy</th><th class="r">Amount</th><th>Platform</th><th>Ccy</th><th class="r">Received</th><th class="r">Rate chain</th><th class="r">${s.target}</th><th></th></tr>
+    </thead>
+    <tbody>${rows.join("")}</tbody></table></div>`;
+}
+function detail(id) {
+  const s = STATEMENTS.find(x => x.id === id);
+  document.getElementById("content").innerHTML = `
+    <div class="page-head"><div class="row"><div>
+      <span class="backlink" onclick="view=null;render()">${ICON.chevL}All statements</span>
+      <h1>${s.id} · ${s.period}</h1>
+      <p>${s.blocks.length} stores · every amount below is clickable — open it to see the exact orders or transactions behind it</p>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="downloadCsv(STATEMENTS.find(x=>x.id==='${s.id}'))">${ICON.dl}<span>Download CSV</span></button>
+      <button class="btn primary" onclick="downloadPdf(STATEMENTS.find(x=>x.id==='${s.id}'))">${ICON.dl}<span>Download PDF</span></button>
+    </div></div></div>
+    ${stmtTable(s)}
+    <div class="card net-card">
+      <span>Net settlement · ${s.period}</span>
+      <b>${m2(s.net, s.target)}</b>
+    </div>`;
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+}
+
+/* ---------- downloads (finance xlsx layout) ---------- */
+function stmtRows(s) {
+  const rows = [];
+  for (const b of s.blocks) {
+    const conv = v => Math.round(v * (b.txCcy === "EUR" ? b.fx1 : 1) * b.fx2 * 100) / 100;
+    rows.push([b.store + (b.range ? " " + b.range : ""), b.txCcy, b.orderSum, "", "", "", "", "", "", ""]);
+    for (const r of b.recvByCh) rows.push(["", "", "", r.ch, r.ccy, r.gross, r.fx1 !== 1 ? r.fx1 : "", r.usd, r.fx2, r.eur]);
+    rows.push(["Total Revenue", "", "", "", "", "", "", "", "", b.posted]);
+    for (const r of b.refundByCh) rows.push(["Refunds", "", "", r.ch, "EUR", r.amt, r.fx1 !== 1 ? r.fx1 : "", Math.round(r.amt * r.fx1 * 100) / 100, r.fx2, conv(r.amt)]);
+    for (const r of b.cbByCh) rows.push(["Chargebacks", "", "", r.ch, "EUR", r.amt, r.fx1 !== 1 ? r.fx1 : "", Math.round(r.amt * r.fx1 * 100) / 100, r.fx2, conv(r.amt)]);
+    rows.push(["transaction fee", "", "", b.channel, b.txCcy, -b.fees, b.fx1 !== 1 ? b.fx1 : "", "", b.fx2, -conv(b.fees)]);
+    if (b.feeRefundSum) rows.push(["Transaction fee (refunds)", "", "", b.channel, b.txCcy, -b.feeRefundSum, "", "", b.fx2, -conv(b.feeRefundSum)]);
+    if (b.feeCbSum) rows.push(["Transaction fee (chargebacks)", "", "", b.channel, b.txCcy, -b.feeCbSum, "", "", b.fx2, -conv(b.feeCbSum)]);
+    if (b.feeTxnSum) rows.push(["Transaction fee (abnormal)", "", "", b.channel, b.txCcy, -b.feeTxnSum, "", "", b.fx2, -conv(b.feeTxnSum)]);
+    rows.push([ADVANCE.servicePct + "% Service fee", "", "", "", "", "", "", "", "", -b.svc]);
+    rows.push([ADVANCE.reservePct + "% reserve", "", "", "", "", "", "", "", "", -b.resv]);
+    if (b.fulfillCost) rows.push(["fulfillment cost", "", "", "", "", "", "", "", "", -b.fulfillCost]);
+    rows.push(["Total", "", "", "", "", "", "", "", "", b.net]);
+  }
+  return rows;
+}
+function downloadCsv(s) {
+  const head = [["Bestfulfill Advance - Settlement Statement"], ["Statement", s.id], ["Period", s.period], ["Customer", ADVANCE.customer], [],
+    ["STORES", "Order currency", "Order amount", "Platform", "Payout currency", "Received", "PayPal rate", "Amount (USD)", "Rate", "Settled (" + s.target + ")"]];
+  const rows = head.concat(stmtRows(s));
+  const csv = "\uFEFF" + rows.map(r => r.map(c => '"' + String(c ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = s.id + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+  toast(s.id + ".csv downloaded", "ok");
+}
+function downloadPdf(s) {
+  const w = window.open("", "_blank", "width=980,height=940");
+  if (!w) { toast("Please allow pop-ups to generate the PDF", "warn"); return; }
+  const n2 = v => v === "" || v == null ? "" : (typeof v === "number" ? (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v);
+  const body = stmtRows(s).map(r => {
+    const isStore = r[0] && !["Total Revenue", "Total"].includes(r[0]) && !r[0].startsWith("transaction") && !r[0].includes("Service") && !r[0].includes("reserve") && !r[0].includes("fulfillment") && !r[0].startsWith("Refunds") && !r[0].startsWith("Chargebacks");
+    const isTot = r[0] === "Total" || r[0] === "Total Revenue";
+    return `<tr class="${isStore ? "st" : ""}${isTot ? " tot" : ""}">${r.map((c, i) => `<td class="${i >= 2 ? "r" : ""}">${i === 0 ? (c || "") : n2(c)}</td>`).join("")}</tr>`;
+  }).join("");
+  w.document.write(`<!DOCTYPE html><html><head><title>${s.id}</title><style>
+    @page { size: A4 landscape; margin: 12mm } body { font: 11px/1.5 Georgia, serif; color: #1c1c1a; margin: 0 }
+    .head { display:flex; justify-content:space-between; border-bottom: 2px solid #1c1c1a; padding-bottom: 12px; margin-bottom: 16px }
+    .head b { font-size: 18px; letter-spacing: .04em } .head .t { color:#777; font-size: 10px; text-transform: uppercase; letter-spacing:.14em }
+    h1 { font-size: 14px; margin: 0 0 2px } .meta { color:#777; font-size: 10.5px; margin-bottom: 14px }
+    table { width: 100%; border-collapse: collapse }
+    th { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: #666; border-bottom: 1.5px solid #1c1c1a; padding: 6px 4px; text-align: left }
+    td { padding: 5px 4px; border-bottom: 1px solid #eee } .r { text-align: right; font-variant-numeric: tabular-nums }
+    tr.st td { border-top: 1px solid #bbb; font-weight: 700; background: #fafaf7 }
+    tr.tot td { background: #cdeacb; font-weight: 700; border-bottom: 1px solid #9dbf9d }
+    .foot { color: #999; font-size: 9.5px; border-top: 1px solid #e4e4df; padding-top: 8px; margin-top: 14px }
+    .noprint { position: fixed; top: 10px; right: 10px; background: #1c1c1a; color: #fff; border: 0; border-radius: 8px; padding: 7px 13px; font: 11px sans-serif; cursor: pointer }
+  </style></head><body>
+    <button class="noprint" onclick="print()">Print / Save as PDF</button>
+    <div class="head"><div><b>BESTFULFILL</b><div class="t">Advance · Settlement Statement</div></div>
+      <div style="text-align:right"><div>${ADVANCE.customer}</div><div class="t">Account ${ADVANCE.code}</div></div></div>
+    <h1>${s.id} · ${s.period}</h1>
+    <div class="meta">Status: ${s.status} · Finalised ${s.updated} · Service fee ${ADVANCE.servicePct}% · Reserve ${ADVANCE.reservePct}% · T+${ADVANCE.termsDays} · rates locked at statement finalisation</div>
+    <table><thead><tr><th>STORES</th><th>Order ccy</th><th class="r">Order amount</th><th>Platform</th><th>Payout ccy</th><th class="r">Received</th><th class="r">PayPal rate</th><th class="r">Amount (USD)</th><th class="r">Rate</th><th class="r">Settled (${s.target})</th></tr></thead>
+    <tbody>${body}</tbody></table>
+    <div class="foot">Service fee: ${ADVANCE.servicePct}% of Total Revenue. Reserve: ${ADVANCE.reservePct}%, released on schedule. Settlements run weekly, T+${ADVANCE.termsDays}. Generated ${new Date().toISOString().slice(0, 10)} · Bestfulfill Advance</div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);
+}
+const hid = location.hash.replace("#", "");
+if (STATEMENTS.some(s => s.id === hid)) view = hid;
+render();
+</script>
+</body>
+</html>

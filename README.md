@@ -133,3 +133,11 @@ node server.js
 每页左下角 Styles 可互切对比。
 
 Mono 与 Soft 版已加 Statements 页（查看 + 下载 PDF/CSV）。
+
+## advance-lite 风格扩展（同内容 6 页，3 个新皮肤）
+
+- Onyx 暗色精密（Linear/Vercel 系，等宽数字）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-onyx/>
+- Azure 亲和现代（Mercury/Wise 系，青绿大圆角药丸）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-azure/>
+- Slate 务实高密度（Ramp/Stripe 企业向）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-slate/>
+
+数据/交互与 advance-lite 完全同源（含双演示客户、中英切换、对账单钻取）。

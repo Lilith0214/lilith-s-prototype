@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Dashboard</title>
-<link rel="stylesheet" href="assets/app.css" />
+<link rel="stylesheet" href="assets/app.css?v=8" />
 </head>
 <body>
-<script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
 <script>
 shell("dash", "Dashboard");
 
@@ -16,40 +16,42 @@ const advUsd = WALLETS.find(w => w.line === "Advance" && w.ccy === "USD");
 const advEur = WALLETS.find(w => w.line === "Advance" && w.ccy === "EUR");
 const ads = WALLETS.find(w => w.line === "Ads");
 const ful = WALLETS.find(w => w.line === "Fulfillment");
+const usdOf = w => w.available * (w.ccy === "EUR" ? USD_PER_EUR : 1);
 const advTotal = usdOf(advUsd) + usdOf(advEur);
-const frozenTotal = WALLETS.reduce((a, w) => a + w.frozen * FX[w.ccy], 0);
+const frozenTotal = WALLETS.reduce((a, w) => a + w.frozen, 0);
 const trend = ADV_TREND.map(v => v * (advTotal / 1000) / ADV_TREND[ADV_TREND.length - 1]);
+const latest = STATEMENTS[0];
 
 document.getElementById("content").innerHTML = `
   <div class="page-head"><div><h1>Dashboard</h1><p>Everything you hold with us, across every service. Balances update in real time.</p></div></div>
 
   <div class="card hero">
     <div class="left">
-      <div class="eyebrow">Total Balance · USD ${'' /* eye lives in topbar */}</div>
+      <div class="eyebrow">Total Balance · USD</div>
       <div class="big num" data-amt>${money(TOTAL_USD)}</div>
       <div class="cap">Across all your wallets · converted at settlement rates · updated 17:42 UTC</div>
     </div>
     <div class="right">
-      <div class="h"><b>Advance balance · 30 days</b><span class="num" data-amt>${money(trend[0] * 1000, "US$")} → ${money(trend[trend.length - 1] * 1000, "US$")}</span></div>
+      <div class="h"><b>Settlement balance · 15 days</b><span class="num" data-amt>${money(trend[0] * 1000, "US$")} → ${money(trend[trend.length - 1] * 1000, "US$")}</span></div>
       <svg class="trend" id="advTrend"></svg>
     </div>
   </div>
 
   <div class="tier-label"><b>Your wallets</b><i>By service</i><span class="rule"></span></div>
   <div class="tcards">
-    <div class="card tcard hl" onclick="document.getElementById('layer2').scrollIntoView({behavior:'smooth'})">
-      <div class="th"><span class="dot" style="background:var(--primary)"></span><h4>Advance</h4><span class="cnt">2 wallets · USD / EUR</span></div>
+    <div class="card tcard hl" onclick="location='statements.html'">
+      <div class="th"><span class="dot" style="background:var(--primary)"></span><h4>Settlement wallet</h4><span class="cnt">2 wallets · USD / EUR</span></div>
       <div class="amt num" data-amt>${money(advTotal)}</div>
       <div class="sub">Where your store revenue lands once reconciliation is done</div>
       <div class="foot"><span>Available <b class="num">${money(advTotal - frozenTotal)}</b></span><span>Frozen <b class="num">${money(frozenTotal)}</b></span></div>
     </div>
-    <div class="card tcard">
+    <div class="card tcard" onclick="location='channels.html'">
       <div class="th"><span class="dot" style="background:var(--purple)"></span><h4>Ads</h4><span class="cnt">media buying</span></div>
       <div class="amt num" data-amt>${money(ads.available)}</div>
-      <div class="sub">Top this up from Advance to run your campaigns</div>
+      <div class="sub">Top this up from your settlement wallet to run campaigns</div>
       <div class="foot"><span>Available <b class="num">${money(ads.available)}</b></span><span>Spent this month <b class="num">${money(8000)}</b></span></div>
     </div>
-    <div class="card tcard">
+    <div class="card tcard" onclick="location='orders.html'">
       <div class="th"><span class="dot" style="background:var(--orange)"></span><h4>Fulfillment</h4><span class="cnt">order fulfillment credit</span></div>
       <div class="amt num" data-amt>${money(ful.available)}</div>
       <div class="sub">Pays for fulfillment orders as they ship</div>
@@ -57,27 +59,40 @@ document.getElementById("content").innerHTML = `
     </div>
   </div>
 
-  <div class="tier-label" id="layer2"><b>Inside the Advance wallet</b><i>Detail</i><span class="rule"></span></div>
+  <div class="tier-label"><b>Inside the settlement wallet</b><i>Detail</i><span class="rule"></span></div>
   <div class="card bd2">
-    <div class="row">
-      <span class="k"><span class="cur">USD</span>Advance wallet · USD</span>
-      <span class="x muted">Frozen ${money(advUsd.frozen)}</span>
-      <span class="v num" data-amt>${money(advUsd.available)}</span>
+    <div class="row"><span class="k"><span class="cur">USD</span>Settlement wallet · USD</span><span class="x muted">Frozen ${money(advUsd.frozen)}</span><span class="v num" data-amt>${money(advUsd.available)}</span></div>
+    <div class="row"><span class="k"><span class="cur">EUR</span>Settlement wallet · EUR</span><span class="x muted">≈ ${money(usdOf(advEur))} @ 1.10</span><span class="v num" data-amt>€${advEur.available.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span></div>
+    <div class="row"><span class="k">🛡 Reserve held</span><span class="x muted">returned to your balance over time</span><span class="v num" data-amt>${money(RESERVE.balance)}</span></div>
+    <div class="row"><span class="k">↗ Cumulative withdrawn</span><span class="x muted">paid out to your bank account</span><span class="v num" data-amt>${money(ACTIVE === "giochi" ? 12500 : 20000)}</span></div>
+    <div class="row total"><span class="k"><b>Settlement total (USD)</b></span><span class="x muted">incl. reserve</span><span class="v num" data-amt>${money(advTotal)}</span></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:26px">
+    <div class="card">
+      <div class="card-h" style="display:flex;align-items:center"><div><h3>Latest statement</h3><p>${latest.period} · settled ${latest.updated.slice(0, 10)}</p></div>
+        <span class="link" style="margin-left:auto" onclick="location='statements.html#${latest.id}'">Open ${ICON.chevR}</span></div>
+      <div style="padding:10px 18px 16px">
+        ${latest.blocks.map(b => `
+          <div class="list-row" style="padding-left:0;padding-right:0" onclick="location='statements.html#${latest.id}'">
+            <div><div class="ltitle">${b.store}</div><div class="lsub">${b.nCounted} orders · received ${m2l(b.gross, b.ccy)}</div></div>
+            <div class="lright"><div class="num" style="font-weight:650" data-amt>${m2l(b.net, b.target)}</div><div class="lsub">net settled</div></div>
+          </div>`).join("")}
+      </div>
     </div>
-    <div class="row">
-      <span class="k"><span class="cur">EUR</span>Advance wallet · EUR</span>
-      <span class="x muted">≈ ${money(usdOf(advEur))} @ 1.10</span>
-      <span class="v num" data-amt>€${advEur.available.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
-    </div>
-    <div class="row">
-      <span class="k">🛡 Reserve held (10% of net revenue)</span>
-      <span class="x muted">returned to your balance over time</span>
-      <span class="v num" data-amt>${money(RESERVE.balance)}</span>
-    </div>
-    <div class="row total">
-      <span class="k"><b>Advance total (USD)</b></span>
-      <span class="x muted">incl. reserve</span>
-      <span class="v num" data-amt>${money(advTotal)}</span>
+    <div class="card">
+      <div class="card-h" style="display:flex;align-items:center"><div><h3>Store revenue</h3><p>Received · ${PERIODS[0].label}</p></div><span class="link" style="margin-left:auto" onclick="location='orders.html?pid=${PERIODS[0].id}'">View all</span></div>
+      <div style="margin-top:4px">
+        ${SHOPS.map(sh => {
+          const tx = TXNS.filter(t => t.shop === sh.name && t.period === PERIODS[0].id && t.cat === "normal");
+          const g = tx.reduce((a, t) => a + t.gross, 0);
+          const chs = [...new Set(tx.map(t => t.ch))].join(" + ") || sh.channel;
+          return `<div class="list-row" onclick="location='orders.html?pid=${PERIODS[0].id}&store=${encodeURIComponent(sh.name)}'">
+            <div><div class="ltitle">${sh.name}</div><div class="lsub">${chs} · ${tx.length} payouts</div></div>
+            <div class="lright"><div class="num" style="font-weight:650" data-amt>${m2l(g, sh.ccy)}</div></div>
+          </div>`;
+        }).join("")}
+      </div>
     </div>
   </div>
 
@@ -91,6 +106,7 @@ document.getElementById("content").innerHTML = `
       </div>`).join("")}
   </div>`;
 
+function m2l(n, c) { return (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 lineChart(document.getElementById("advTrend"), trend, { axes: false });
 </script>
 </body>

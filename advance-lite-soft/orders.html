@@ -4,60 +4,134 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Orders</title>
-<link rel="stylesheet" href="assets/app.css" />
+<link rel="stylesheet" href="assets/app.css?v=8" />
 </head>
 <body>
-<script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
 <script>
 shell("orders", `Orders`);
-let shop = "all";
-const ccyOf = id => SHOPS.find(s => s.id === id)?.ccy || "USD";
-const sym = c => c === "EUR" ? "€" : "US$";
+const Q = new URLSearchParams(location.search);
+let from = Q.get("from") || "";
+let to = Q.get("to") || "";
+const pid = Q.get("pid") || "";
+if (pid && PERIODS.some(x => x.id === pid) && !from && !to) { from = pid; to = PERIOD_END[pid]; }
+let onlyOrder = Q.get("order") || "";
+let spF = Q.get("sp") || "";
+let refF = Q.get("ref") || "";
+let amtF = Q.get("amt") || "";
+let store = Q.get("store") || "all";
+let flag = Q.get("flag") || "all";
+const FLAG_ZH = { counted: "Counted", unmatched: "Unmatched", self: "Self-collected", gap: "Refund offset" };
 
-function scopeOrders() { return shop === "all" ? ORDERS : ORDERS.filter(o => o.shopId === shop); }
+const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], subtotal: r[4], ship: r[5], tax: r[6], total: r[7], m: r[8], gross: r[9], fees: r[10], ch: r[11], method: r[12], ref: r[13], prod: r[14] >= 0 ? PRODUCTS[r[14]] : "", qty: r[15] });
+const pOf = o => { const x = PERIODS.find(x => o.paid >= x.id && o.paid <= PERIOD_END[x.id]); return x ? x.id : PERIODS[PERIODS.length - 1].id; };
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const flagOf = o => o.m === 2 ? "self" : o.m === 0 ? "unmatched" : (Math.abs(o.total - o.gross) > 0.005 ? "gap" : "counted");
 
+function scope() {
+  let os = baseList();
+  if (store !== "all") os = os.filter(o => o.store === store);
+  if (flag !== "all") os = os.filter(o => flagOf(o) === flag);
+  return os;
+}
+function flowsOf(id) { return TXNS.filter(t => t.order === id); }
+
+function baseList() {
+  return ORDERS.map(ordObj).filter(o =>
+    (!from || o.paid >= from) && (!to || o.paid <= to) && (store === "all" || o.store === store) && (!onlyOrder || o.id === onlyOrder)
+    && (!spF || pOf(o) === spF)
+    && (!refF || (o.ref || "").toLowerCase().includes(refF.toLowerCase()))
+    && (!amtF || Math.abs(o.total - parseFloat(amtF)) < 0.005));
+}
+function syncUrl() {
+  history.replaceState(null, "", `?from=${from}&to=${to}&store=${encodeURIComponent(store)}&flag=${flag}` + (spF ? `&sp=${spF}` : "") + (refF ? `&ref=${encodeURIComponent(refF)}` : "") + (amtF ? `&amt=${amtF}` : "") + (onlyOrder ? `&order=${encodeURIComponent(onlyOrder)}` : ""));
+}
 function render() {
-  const usd = o => o.total * FX[o.ccy];
-  const rs = scopeOrders();
-  const tot = rs.reduce((a, o) => a + usd(o), 0);
-  const avg = rs.length ? tot / rs.length : 0;
-  const refunded = rs.filter(o => o.status !== "Paid").length;
-
+  const st = PERIODS[0];
+  const rs = scope();
+  const sum = k => rs.reduce((a, o) => a + o[k], 0);
+  const toEur = (v, ccy) => Math.round(v * (ccy === "EUR" ? st.fxEurUsd : 1) * st.fxUsdEur * 100) / 100;
+  const eSum = k => r2E(rs.reduce((a, o) => a + toEur(o[k], o.ccy), 0));
+  function r2E(x) { return Math.round(x * 100) / 100; }
   document.getElementById("content").innerHTML = `
-    <div class="page-head"><div class="row"><div><h1>Orders</h1><p>Every order from your stores, tagged with the settlement period it landed in. Pick a store to focus on one at a time.</p></div>
+    <div class="page-head"><div class="row"><div><h1>Orders</h1><p>Every store order, tagged with its payout. Fields come straight from your Shopify export and the channel statements.</p></div>
     <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
 
+    <div class="periodbar">
+      <span class="pcur" style="border:0;padding:0;font-weight:650;color:var(--sub)">Time range</span>
+      <input type="date" class="dr" id="dFrom" value="${from}">
+      <span class="muted">→</span>
+      <input type="date" class="dr" id="dTo" value="${to}">
+      <div class="chips" style="margin-left:6px">
+        <button class="chip-btn ${!from && !to ? "on" : ""}" data-rg="all">All time</button>
+        <button class="chip-btn ${from === "2026-11-18" ? "on" : ""}" data-rg="30">Last 30 days</button>
+        <button class="chip-btn ${from === "2026-09-19" ? "on" : ""}" data-rg="90">Last 90 days</button>
+      </div>
+      ${pid ? `<span class="pcur">from statement period ${PERIODS.find(x => x.id === pid).label}</span>` : ""}
+    </div>
+    ${onlyOrder ? `<div class="ctx-note">🔍 Showing only order <b class="num">${onlyOrder}</b>
+      <span class="link" onclick="onlyOrder='';syncUrl();render()">Clear</span></div>` : ""}
     <div class="picker">
-      <button class="pick ${shop === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>${ORDERS.length} orders</span></button>
-      ${SHOPS.map(s => `<button class="pick ${shop === s.id ? "on" : ""}" data-s="${s.id}"><b>${s.name}</b><span>${s.channel} · ${ORDERS.filter(o => o.shopId === s.id).length} orders</span></button>`).join("")}
+      <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>all time</span></button>
+      ${SHOPS.map(sh => `<button class="pick ${store === sh.name ? "on" : ""}" data-s="${sh.name}"><b>${sh.name}</b><span>${ORDERS.filter(o => o[0] === sh.name).length} orders</span></button>`).join("")}
+    </div>
+    <div class="fbar">
+      <div class="f"><label>Settlement period</label>
+        <select id="fSp"><option value="">All periods</option>${PERIODS.map(p => `<option value="${p.id}" ${spF === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select></div>
+      <div class="f"><label>Payment ref</label><input id="fRef" placeholder="Match payment refs" value="${refF}"></div>
+      <div class="f"><label>Amount (exact)</label><input id="fAmt" placeholder="e.g. 99.00" value="${amtF}"></div>
+      ${(spF || refF || amtF) ? `<span class="fclear" onclick="spF='';refF='';amtF='';syncUrl();render()">Clear filters</span>` : ""}
+    </div>
+    <div class="picker">
+      ${[["all", "All"], ["counted", "Counted"], ["unmatched", "Unmatched"]].map(([k, lab]) =>
+        `<button class="pick ${flag === k ? "on" : ""}" data-f="${k}"><b>${lab}</b><span>${k === "all" ? rs.length + " shown" : baseList().filter(o => flagOf(o) === k).length}</span></button>`).join("")}
     </div>
 
     <div class="sumband">
-      <div class="s"><div class="l">Order value · 30 days</div><div class="v num" data-amt>${money(tot)}</div><div class="c">${shop === "all" ? "across " + SHOPS.length + " shops" : SHOPS.find(x => x.id === shop).domain}</div></div>
-      <div class="s"><div class="l">Orders</div><div class="v num">${rs.length}</div><div class="c">paid store orders</div></div>
-      <div class="s"><div class="l">Average order value</div><div class="v num" data-amt>${money(avg)}</div><div class="c">in USD terms</div></div>
-      <div class="s"><div class="l">Refunds</div><div class="v num">${refunded}</div><div class="c">refunded in full or part</div></div>
+      <div class="s"><div class="l">Orders</div><div class="v num">${rs.length.toLocaleString()}</div><div class="c">in current scope</div></div>
+      <div class="s"><div class="l">Order value</div><div class="v num" data-amt>${m2(eSum("total"), "EUR")}</div><div class="c">sum of Shopify totals · EUR</div></div>
+      <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>-${m2(eSum("fees"), "EUR").replace("-", "")}</div><div class="c">per payout · EUR</div></div>
+      <div class="s"><div class="l">Received</div><div class="v num" data-amt>${m2(eSum("gross"), "EUR")}</div><div class="c">matched payment gross · EUR</div></div>
     </div>
 
     <div id="ordTable"></div>`;
 
-  document.querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => { shop = b.dataset.s; render(); }));
+  document.getElementById("dFrom").addEventListener("change", e => { from = e.target.value; syncUrl(); render(); });
+  document.getElementById("dTo").addEventListener("change", e => { to = e.target.value; syncUrl(); render(); });
+  document.querySelectorAll("[data-rg]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.rg === "all") { from = ""; to = ""; }
+    if (b.dataset.rg === "30") { from = "2026-11-18"; to = "2026-12-17"; }
+    if (b.dataset.rg === "90") { from = "2026-09-19"; to = "2026-12-17"; }
+    syncUrl(); render();
+  }));
+  document.getElementById("fSp").addEventListener("change", e => { spF = e.target.value; syncUrl(); render(); });
+  document.getElementById("fRef").addEventListener("input", e => { refF = e.target.value; syncUrl(); const el = document.getElementById("fRef"); render(); const n = document.getElementById("fRef"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  document.getElementById("fAmt").addEventListener("input", e => { amtF = e.target.value; syncUrl(); render(); const n = document.getElementById("fAmt"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => { store = b.dataset.s; syncUrl(); render(); }));
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { flag = b.dataset.f; syncUrl(); render(); }));
 
-  new DataTable("#ordTable", {
-    rows: scopeOrders(), size: 10,
-    chips: ["All", "Paid", "Partially refunded", "Refunded"].map(k => ({ k: k === "All" ? null : k, label: k })),
-    chipKey: r => r.status,
-    searchKeys: ["id", "shop", "ref"], searchPh: "Search order no. / shop / payment ref",
+
+  const tbl = new DataTable("#ordTable", {
+    rows: rs, size: 12,
+    searchKeys: ["id", "store", "ref", "prod"], searchPh: "Search order no. / store / payment ref",
+    onClick: r => { location.href = `channels.html?pid=${pid}&store=${encodeURIComponent(r.store)}&order=${encodeURIComponent(r.id)}`; },
     cols: [
       { t: "Order", render: r => `<span class="cell-title num">${r.id}</span>` },
-      ...(shop === "all" ? [{ t: "Shop", render: r => r.shop }] : []),
+      ...(store === "all" ? [{ t: "Store", render: r => r.store }] : []),
       { t: "Paid", render: r => `<span class="num small muted">${r.paid}</span>` },
-      { t: "Method", render: r => r.method },
-      { t: "Payment ref", render: r => `<span class="num muted">${r.ref}</span>` },
-      { t: "Amount", r: "right", render: r => `<span class="num strong" data-amt>${money(r.total, sym(r.ccy))}</span>` },
-      { t: "Settlement period", render: r => `<span class="small">${r.period}</span>` },
-      { t: "Status", render: r => pill(r.status) },
+      { t: "Product", render: r => `<span>${r.prod || "—"}</span>${r.qty > 1 ? `<span class="cell-sub">× ${r.qty}</span>` : ""}` },
+      { t: "Subtotal", r: "right", render: r => `<span class="num">${m2(r.subtotal, r.ccy)}</span>` },
+      { t: "Shipping", r: "right", render: r => `<span class="num">${r.ship ? m2(r.ship, r.ccy) : "—"}</span>` },
+      { t: "Taxes", r: "right", render: r => `<span class="num">${r.tax ? m2(r.tax, r.ccy) : "—"}</span>` },
+      { t: "Total", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.total, r.ccy)}</span>` },
+      { t: "Payment method", render: r => r.method },
+      { t: "Payment ref", render: r => `<span class="num muted small">${r.ref || "—"}</span>` },
+      { t: "Status", render: r => pill(flagOf(r) === "counted" ? "Counted" : flagOf(r) === "self" ? "Self-collected" : flagOf(r) === "unmatched" ? "Unmatched" : "Refund offset") },
+      { t: "Action", r: "right", render: r => {
+          const n = flowsOf(r.id).length;
+          return n ? `<button class="btn sm act" onclick="event.stopPropagation();location='channels.html?pid=${pid}&store=${encodeURIComponent(r.store)}&order=${encodeURIComponent(r.id)}'">View linked transactions</button>` : `<span class="muted small">No payouts yet</span>`;
+        } },
     ],
   });
 }

@@ -55,7 +55,6 @@ function render() {
         <button class="chip-btn ${from === "2026-09-19" ? "on" : ""}" data-rg="90">Last 90 days</button>
       </div>
       ${pid ? `<span class="pcur">from statement period ${PERIODS.find(x => x.id === pid).label}</span>` : ""}
-      <span class="link" style="margin-left:auto" onclick="location='statements.html'">Statements by period →</span>
     </div>
     <div class="picker">
       <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${TXNS.length} records</span></button>

@@ -522,3 +522,5 @@ Object.assign(DICT, {
   "Top this up from your settlement wallet to run campaigns": "从垫资钱包划入，用于投放广告",
   "Real-time balances across your settlement, ads and fulfillment wallets": "垫资、广告、代发余额实时更新",
 });
+
+DICT["Orders and payments, matched line by line"] = "订单与资金，逐笔对齐";

@@ -33,16 +33,9 @@
 .auth-points { position: relative; z-index: 1; }
 .auth-points li::before { background: #cfe8d9; }
 /* floating balance preview */
-.auth-preview {
-  position: relative; z-index: 1; margin: 34px 0 0; width: 320px;
-  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22);
-  backdrop-filter: blur(8px); border-radius: 18px; padding: 16px 18px;
-  box-shadow: 0 18px 44px rgba(20,40,30,.28); transform: rotate(-1.2deg);
-}
-.auth-preview .pv-l { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.75); font-weight: 600; }
-.auth-preview .pv-v { font-family: var(--serif); font-size: 26px; font-weight: 600; margin: 4px 0 2px; }
-.auth-preview .pv-c { font-size: 11px; color: rgba(255,255,255,.65); }
-.auth-preview svg { display: block; margin-top: 10px; width: 100%; height: 44px; }
+.auth-art { position: relative; z-index: 1; margin: 40px 0 0; max-width: 380px; }
+.auth-art svg { display: block; width: 100%; height: auto; }
+.art-cap { margin-top: 14px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }
 .auth-brand .fine { position: relative; z-index: 1; }
 /* form side */
 .auth-panel { background: var(--bg); }
@@ -83,14 +76,32 @@
       <li>Orders and payouts, per store and per payment account</li>
       <li>Weekly settlement statements, yours to download anytime</li>
     </ul>
-    <div class="auth-preview">
-      <div class="pv-l">Total balance</div>
-      <div class="pv-v">US$50,379.49</div>
-      <div class="pv-c">3 wallets · updated just now</div>
-      <svg viewBox="0 0 280 44" preserveAspectRatio="none">
-        <path d="M4 34 L24 30 L44 32 L64 26 L84 28 L104 20 L124 23 L144 16 L164 18 L184 12 L204 15 L224 9 L244 12 L264 6 L276 8"
-          fill="none" stroke="#cfe8d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <div class="auth-art" aria-hidden="true">
+      <svg viewBox="0 0 340 150" fill="none">
+        <!-- connectors -->
+        <g stroke="rgba(255,255,255,.28)" stroke-width="1.2" stroke-dasharray="3 4">
+          <line x1="52" y1="42" x2="52" y2="104"/><line x1="122" y1="34" x2="122" y2="98"/>
+          <line x1="196" y1="52" x2="196" y2="112"/><line x1="268" y1="40" x2="268" y2="102"/>
+        </g>
+        <!-- orders line -->
+        <path d="M18 46 C 40 38, 66 48, 92 40 S 150 26, 176 44 S 240 52, 268 40 S 316 34, 326 38"
+          stroke="rgba(255,255,255,.85)" stroke-width="2" stroke-linecap="round"/>
+        <!-- payments line -->
+        <path d="M18 100 C 44 108, 70 96, 96 104 S 154 112, 180 98 S 244 92, 270 104 S 314 108, 326 102"
+          stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-linecap="round"/>
+        <!-- nodes -->
+        <g fill="#fff">
+          <circle cx="52" cy="42" r="4.5"/><circle cx="122" cy="34" r="4.5"/><circle cx="196" cy="52" r="4.5"/><circle cx="268" cy="40" r="4.5"/>
+        </g>
+        <g fill="rgba(255,255,255,.55)">
+          <circle cx="52" cy="104" r="4.5"/><circle cx="122" cy="98" r="4.5"/><circle cx="196" cy="112" r="4.5"/><circle cx="268" cy="102" r="4.5"/>
+        </g>
+        <!-- matched rings -->
+        <g stroke="#cfe8d9" stroke-width="1.6" fill="none" opacity=".9">
+          <circle cx="122" cy="34" r="8"/><circle cx="196" cy="112" r="8"/>
+        </g>
       </svg>
+      <div class="art-cap">Orders and payments, matched line by line</div>
     </div>
     <div class="fine" style="margin-top:auto">Bestfulfill · Advance</div>
   </aside>

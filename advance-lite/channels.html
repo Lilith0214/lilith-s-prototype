@@ -20,12 +20,19 @@ let ch = Q.get("ch") || "all";
 let type = Q.get("type") || "all";
 let catsSel = (Q.get("cats") || "").split(",").filter(Boolean);
 let orderF = Q.get("order") || "";
+let spF = Q.get("sp") || "";
+let billF = Q.get("bill") || "";
+let matchF = Q.get("match") || "";
 let q = Q.get("q") || "";
 const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function scope() {
   let ts = TXNS.filter(t => (!from || t.time.slice(0, 10) >= from) && (!to || t.time.slice(0, 10) <= to) && (!Q.get("store") || t.shop === Q.get("store")));
   if (orderF) ts = ts.filter(t => t.order === orderF);
+  if (spF) ts = ts.filter(t => t.period === spF);
+  if (billF) ts = ts.filter(t => t.bill.toLowerCase().includes(billF.toLowerCase()));
+  if (matchF === "matched") ts = ts.filter(t => t.order);
+  else if (matchF === "unmatched") ts = ts.filter(t => !t.order);
   if (ch !== "all") ts = ts.filter(t => t.ch === ch);
   if (catsSel.length) ts = ts.filter(t => catsSel.includes(t.cat));
   else if (type !== "all") ts = ts.filter(t => type === "refund" ? t.cat === "refund" : t.cat === "normal");
@@ -56,6 +63,14 @@ function render() {
       </div>
       ${pid ? `<span class="pcur">from statement period ${PERIODS.find(x => x.id === pid).label}</span>` : ""}
     </div>
+    <div class="fbar">
+      <div class="f"><label>Settlement period</label>
+        <select id="fSp"><option value="">All periods</option>${PERIODS.map(p => `<option value="${p.id}" ${spF === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select></div>
+      <div class="f"><label>Statement no.</label><input id="fBill" placeholder="Fuzzy match" value="${billF}"></div>
+      <div class="f"><label>Match status</label>
+        <select id="fMatch"><option value="">All</option><option value="matched" ${matchF === "matched" ? "selected" : ""}>Matched to order</option><option value="unmatched" ${matchF === "unmatched" ? "selected" : ""}>Unmatched</option></select></div>
+      ${(spF || billF || matchF) ? `<span class="fclear" onclick="spF='';billF='';matchF='';render()">Clear filters</span>` : ""}
+    </div>
     <div class="picker">
       <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${TXNS.length} records</span></button>
       ${[...new Set(TXNS.map(t => t.ch))].map(c => `<button class="pick ${ch === c ? "on" : ""}" data-c="${c}"><b>${c}</b><span>${TXNS.filter(t => t.ch === c).length} records</span></button>`).join("")}
@@ -78,6 +93,9 @@ function render() {
     if (b.dataset.rg === "90") { from = "2026-09-19"; to = "2026-12-17"; }
     render();
   }));
+  document.getElementById("fSp").addEventListener("change", e => { spF = e.target.value; render(); });
+  document.getElementById("fBill").addEventListener("input", e => { billF = e.target.value; render(); const n = document.getElementById("fBill"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  document.getElementById("fMatch").addEventListener("change", e => { matchF = e.target.value; render(); });
   document.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { ch = b.dataset.c; render(); }));
 
   new DataTable("#chTable", {

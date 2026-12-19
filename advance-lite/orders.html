@@ -17,6 +17,9 @@ let to = Q.get("to") || "";
 const pid = Q.get("pid") || "";
 if (pid && PERIODS.some(x => x.id === pid) && !from && !to) { from = pid; to = PERIOD_END[pid]; }
 let onlyOrder = Q.get("order") || "";
+let spF = Q.get("sp") || "";
+let refF = Q.get("ref") || "";
+let amtF = Q.get("amt") || "";
 let store = Q.get("store") || "all";
 let flag = Q.get("flag") || "all";
 const FLAG_ZH = { counted: "Counted", unmatched: "Unmatched", self: "Self-collected", gap: "Refund offset" };
@@ -36,10 +39,13 @@ function flowsOf(id) { return TXNS.filter(t => t.order === id); }
 
 function baseList() {
   return ORDERS.map(ordObj).filter(o =>
-    (!from || o.paid >= from) && (!to || o.paid <= to) && (store === "all" || o.store === store) && (!onlyOrder || o.id === onlyOrder));
+    (!from || o.paid >= from) && (!to || o.paid <= to) && (store === "all" || o.store === store) && (!onlyOrder || o.id === onlyOrder)
+    && (!spF || pOf(o) === spF)
+    && (!refF || (o.ref || "").toLowerCase().includes(refF.toLowerCase()))
+    && (!amtF || Math.abs(o.total - parseFloat(amtF)) < 0.005));
 }
 function syncUrl() {
-  history.replaceState(null, "", `?from=${from}&to=${to}&store=${encodeURIComponent(store)}&flag=${flag}` + (onlyOrder ? `&order=${encodeURIComponent(onlyOrder)}` : ""));
+  history.replaceState(null, "", `?from=${from}&to=${to}&store=${encodeURIComponent(store)}&flag=${flag}` + (spF ? `&sp=${spF}` : "") + (refF ? `&ref=${encodeURIComponent(refF)}` : "") + (amtF ? `&amt=${amtF}` : "") + (onlyOrder ? `&order=${encodeURIComponent(onlyOrder)}` : ""));
 }
 function render() {
   const st = PERIODS[0];
@@ -70,6 +76,13 @@ function render() {
       <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>all time</span></button>
       ${SHOPS.map(sh => `<button class="pick ${store === sh.name ? "on" : ""}" data-s="${sh.name}"><b>${sh.name}</b><span>${ORDERS.filter(o => o[0] === sh.name).length} orders</span></button>`).join("")}
     </div>
+    <div class="fbar">
+      <div class="f"><label>Settlement period</label>
+        <select id="fSp"><option value="">All periods</option>${PERIODS.map(p => `<option value="${p.id}" ${spF === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select></div>
+      <div class="f"><label>Payment ref</label><input id="fRef" placeholder="Match payment refs" value="${refF}"></div>
+      <div class="f"><label>Amount (exact)</label><input id="fAmt" placeholder="e.g. 99.00" value="${amtF}"></div>
+      ${(spF || refF || amtF) ? `<span class="fclear" onclick="spF='';refF='';amtF='';syncUrl();render()">Clear filters</span>` : ""}
+    </div>
     <div class="picker">
       ${[["all", "All"], ["counted", "Counted"], ["unmatched", "Unmatched"]].map(([k, lab]) =>
         `<button class="pick ${flag === k ? "on" : ""}" data-f="${k}"><b>${lab}</b><span>${k === "all" ? rs.length + " shown" : baseList().filter(o => flagOf(o) === k).length}</span></button>`).join("")}
@@ -92,6 +105,9 @@ function render() {
     if (b.dataset.rg === "90") { from = "2026-09-19"; to = "2026-12-17"; }
     syncUrl(); render();
   }));
+  document.getElementById("fSp").addEventListener("change", e => { spF = e.target.value; syncUrl(); render(); });
+  document.getElementById("fRef").addEventListener("input", e => { refF = e.target.value; syncUrl(); const el = document.getElementById("fRef"); render(); const n = document.getElementById("fRef"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  document.getElementById("fAmt").addEventListener("input", e => { amtF = e.target.value; syncUrl(); render(); const n = document.getElementById("fAmt"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
   document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => { store = b.dataset.s; syncUrl(); render(); }));
   document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { flag = b.dataset.f; syncUrl(); render(); }));
 

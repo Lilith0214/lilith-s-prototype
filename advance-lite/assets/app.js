@@ -488,3 +488,10 @@ Object.assign(DICT, {
   "Transaction fee": "交易费用", "10% reserve": "10% 准备金",
 });
 RULES.push([/^(\d+)% reserve$/, "$1% 准备金"], [/^(\d+)% Service fee$/, "服务费 $1%"]);
+
+Object.assign(DICT, {
+  "Settlement period": "结算周期", "All periods": "全部周期", "Payment ref": "支付参考号",
+  "Amount (exact)": "金额（精确）", "Match payment refs": "匹配支付参考号",
+  "Statement no.": "账单号", "Fuzzy match": "模糊匹配", "Match status": "匹配状态",
+  "Matched to order": "已匹配订单", "Unmatched": "未匹配", "Clear filters": "清除筛选",
+});

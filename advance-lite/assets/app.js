@@ -514,3 +514,11 @@ Object.assign(DICT, {
   "sum of Shopify totals": "Shopify 订单额合计",
 });
 RULES.push([/^Settlement \((USD|EUR)\)$/, "实际收款 → 结算（$1）"]);
+
+Object.assign(DICT, {
+  "Settlement wallet": "垫资", "Settlement balance · 15 days": "垫资余额 · 近 15 天",
+  "Inside the settlement wallet": "垫资钱包明细", "Settlement wallet · USD": "垫资钱包 · 美元",
+  "Settlement wallet · EUR": "垫资钱包 · 欧元", "Settlement total (USD)": "垫资合计（美元）",
+  "Top this up from your settlement wallet to run campaigns": "从垫资钱包划入，用于投放广告",
+  "Real-time balances across your settlement, ads and fulfillment wallets": "垫资、广告、代发余额实时更新",
+});

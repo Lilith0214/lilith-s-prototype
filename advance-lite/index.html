@@ -32,7 +32,7 @@ document.getElementById("content").innerHTML = `
       <div class="cap">Across all your wallets · converted at settlement rates · updated 17:42 UTC</div>
     </div>
     <div class="right">
-      <div class="h"><b>Advance balance · 15 days</b><span class="num" data-amt>${money(trend[0] * 1000, "US$")} → ${money(trend[trend.length - 1] * 1000, "US$")}</span></div>
+      <div class="h"><b>Settlement balance · 15 days</b><span class="num" data-amt>${money(trend[0] * 1000, "US$")} → ${money(trend[trend.length - 1] * 1000, "US$")}</span></div>
       <svg class="trend" id="advTrend"></svg>
     </div>
   </div>
@@ -40,7 +40,7 @@ document.getElementById("content").innerHTML = `
   <div class="tier-label"><b>Your wallets</b><i>By service</i><span class="rule"></span></div>
   <div class="tcards">
     <div class="card tcard hl" onclick="location='statements.html'">
-      <div class="th"><span class="dot" style="background:var(--primary)"></span><h4>Advance</h4><span class="cnt">2 wallets · USD / EUR</span></div>
+      <div class="th"><span class="dot" style="background:var(--primary)"></span><h4>Settlement wallet</h4><span class="cnt">2 wallets · USD / EUR</span></div>
       <div class="amt num" data-amt>${money(advTotal)}</div>
       <div class="sub">Where your store revenue lands once reconciliation is done</div>
       <div class="foot"><span>Available <b class="num">${money(advTotal - frozenTotal)}</b></span><span>Frozen <b class="num">${money(frozenTotal)}</b></span></div>
@@ -48,7 +48,7 @@ document.getElementById("content").innerHTML = `
     <div class="card tcard" onclick="location='channels.html'">
       <div class="th"><span class="dot" style="background:var(--purple)"></span><h4>Ads</h4><span class="cnt">media buying</span></div>
       <div class="amt num" data-amt>${money(ads.available)}</div>
-      <div class="sub">Top this up from Advance to run your campaigns</div>
+      <div class="sub">Top this up from your settlement wallet to run campaigns</div>
       <div class="foot"><span>Available <b class="num">${money(ads.available)}</b></span><span>Spent this month <b class="num">${money(8000)}</b></span></div>
     </div>
     <div class="card tcard" onclick="location='orders.html'">
@@ -59,13 +59,13 @@ document.getElementById("content").innerHTML = `
     </div>
   </div>
 
-  <div class="tier-label"><b>Inside the Advance wallet</b><i>Detail</i><span class="rule"></span></div>
+  <div class="tier-label"><b>Inside the settlement wallet</b><i>Detail</i><span class="rule"></span></div>
   <div class="card bd2">
-    <div class="row"><span class="k"><span class="cur">USD</span>Advance wallet · USD</span><span class="x muted">Frozen ${money(advUsd.frozen)}</span><span class="v num" data-amt>${money(advUsd.available)}</span></div>
-    <div class="row"><span class="k"><span class="cur">EUR</span>Advance wallet · EUR</span><span class="x muted">≈ ${money(usdOf(advEur))} @ 1.10</span><span class="v num" data-amt>€${advEur.available.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span></div>
+    <div class="row"><span class="k"><span class="cur">USD</span>Settlement wallet · USD</span><span class="x muted">Frozen ${money(advUsd.frozen)}</span><span class="v num" data-amt>${money(advUsd.available)}</span></div>
+    <div class="row"><span class="k"><span class="cur">EUR</span>Settlement wallet · EUR</span><span class="x muted">≈ ${money(usdOf(advEur))} @ 1.10</span><span class="v num" data-amt>€${advEur.available.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span></div>
     <div class="row"><span class="k">🛡 Reserve held</span><span class="x muted">returned to your balance over time</span><span class="v num" data-amt>${money(RESERVE.balance)}</span></div>
     <div class="row"><span class="k">↗ Cumulative withdrawn</span><span class="x muted">paid out to your bank account</span><span class="v num" data-amt>${money(ACTIVE === "giochi" ? 12500 : 20000)}</span></div>
-    <div class="row total"><span class="k"><b>Advance total (USD)</b></span><span class="x muted">incl. reserve</span><span class="v num" data-amt>${money(advTotal)}</span></div>
+    <div class="row total"><span class="k"><b>Settlement total (USD)</b></span><span class="x muted">incl. reserve</span><span class="v num" data-amt>${money(advTotal)}</span></div>
   </div>
 
   <div class="grid-2" style="margin-top:26px">

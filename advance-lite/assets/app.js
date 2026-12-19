@@ -495,3 +495,8 @@ Object.assign(DICT, {
   "Statement no.": "账单号", "Fuzzy match": "模糊匹配", "Match status": "匹配状态",
   "Matched to order": "已匹配订单", "Unmatched": "未匹配", "Clear filters": "清除筛选",
 });
+
+Object.assign(DICT, {
+  "Show everything": "显示全部",
+});
+RULES.push([/^From statement · (.+)$/, "来自对账单 · $1"], [/^rows: (.+)$/, "科目：$1"]);

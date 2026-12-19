@@ -87,7 +87,7 @@ function stmtTable(s) {
   // —— 店铺行（每店 × 每收款平台）——
   for (const b of B) {
     const recv = b.recvByCh.length ? b.recvByCh : [{ ch: b.channel, ccy: b.txCcy, gross: 0, fx1: b.fx1, fx2: b.fx2, usd: 0, eur: 0 }];
-    recv.forEach((r, i) => rows.push(`<tr class="${i === 0 ? "strow" : ""}">
+    recv.forEach((r, i) => rows.push(`<tr class="${i === 0 ? "strow" : ""}" ${i === 0 ? dM("store=" + encodeURIComponent(b.store) + "&status=matched&focus=payment") : ""}>
       <td class="lbl">${i === 0 ? `<b>${b.store}</b><div class="cell-sub">${b.range || b.nOrders + " orders"}</div>` : ""}</td>
       <td>${i === 0 ? b.txCcy : ""}</td>
       <td class="r num">${i === 0 ? mm(b.orderSum, b.txCcy) : ""}</td>
@@ -103,18 +103,18 @@ function stmtTable(s) {
   const byCh = (pick) => { const g = {}; B.forEach(b => pick(b).forEach(r => { g[r.ch] = Math.round(((g[r.ch] || 0) + (r.amt ?? r.gross)) * 100) / 100; })); return g; };
   rows.push(`<tr class="tot"><td class="lbl"><b>Total Revenue</b></td><td colspan="6" class="small muted">sum of receipts · settled in ${s.target}</td><td class="r num"><b>${mm(sum("posted"), s.target)}</b></td><td></td></tr>`);
   const refG = byCh(b => b.refundByCh);
-  for (const [ch, amt] of Object.entries(refG)) if (amt) rows.push(`<tr ${dT("cats=refund,refund_cancel&ch=" + encodeURIComponent(ch))}>
+  for (const [ch, amt] of Object.entries(refG)) if (amt) rows.push(`<tr ${dM("store=all&ch=" + encodeURIComponent(ch) + "&focus=refund")}>
     <td class="lbl">Refunds</td><td colspan="2"></td><td><span class="tflag">${ch}</span></td><td colspan="2" class="r num neg">${mm(amt, "EUR")}</td>
     <td class="r small muted">→ ${s.target}</td><td class="r num neg">${mm(Math.round(amt * (s.target === "EUR" ? 1 : 1.0895) * 100) / 100, s.target)}</td><td class="go">${ICON.chevR}</td></tr>`);
   const cbG = byCh(b => b.cbByCh);
-  for (const [ch, amt] of Object.entries(cbG)) if (amt) rows.push(`<tr ${dT("cats=chargeback,chargeback_cancel,dispute_fee")}>
+  for (const [ch, amt] of Object.entries(cbG)) if (amt) rows.push(`<tr ${dM("store=all&ch=" + encodeURIComponent(ch) + "&focus=chargeback")}>
     <td class="lbl">Chargebacks</td><td colspan="2"></td><td><span class="tflag">${ch}</span></td><td colspan="2" class="r num neg">${mm(amt, "EUR")}</td>
     <td class="r small muted">→ ${s.target}</td><td class="r num neg">${mm(Math.round(amt * 1.0895 * 100) / 100, s.target)}</td><td class="go">${ICON.chevR}</td></tr>`);
   const feeTot = sum("fees"), feeR = sum("feeRefundSum"), feeC = sum("feeCbSum"), feeX = sum("feeTxnSum");
-  rows.push(`<tr ${dT("fees=1")}><td class="lbl">Transaction fee</td><td colspan="5" class="small muted">per-payment fixed + actual, by channel</td><td></td><td class="r num neg">-${mm(feeTot, s.target).replace("-", "")}</td><td class="go">${ICON.chevR}</td></tr>`);
-  if (feeR) rows.push(`<tr ${dT("cats=fee_refund")}><td class="lbl">Transaction fee (refunds)</td><td colspan="6"></td><td class="r num neg">-${mm(feeR, s.target).replace("-", "")}</td><td></td></tr>`);
-  if (feeC) rows.push(`<tr ${dT("cats=fee_cb")}><td class="lbl">Transaction fee (chargebacks)</td><td colspan="6"></td><td class="r num neg">-${mm(feeC, s.target).replace("-", "")}</td><td></td></tr>`);
-  if (feeX) rows.push(`<tr ${dT("cats=fee_txn")}><td class="lbl">Transaction fee (abnormal)</td><td colspan="6"></td><td class="r num neg">-${mm(feeX, s.target).replace("-", "")}</td><td></td></tr>`);
+  rows.push(`<tr ${dM("store=all&focus=fee")}><td class="lbl">Transaction fee</td><td colspan="5" class="small muted">per-payment fixed + actual, by channel</td><td></td><td class="r num neg">-${mm(feeTot, s.target).replace("-", "")}</td><td class="go">${ICON.chevR}</td></tr>`);
+  if (feeR) rows.push(`<tr ${dM("store=all&focus=fee_refund")}><td class="lbl">Transaction fee (refunds)</td><td colspan="6"></td><td class="r num neg">-${mm(feeR, s.target).replace("-", "")}</td><td></td></tr>`);
+  if (feeC) rows.push(`<tr ${dM("store=all&focus=fee_cb")}><td class="lbl">Transaction fee (chargebacks)</td><td colspan="6"></td><td class="r num neg">-${mm(feeC, s.target).replace("-", "")}</td><td></td></tr>`);
+  if (feeX) rows.push(`<tr ${dM("store=all&focus=fee_txn")}><td class="lbl">Transaction fee (abnormal)</td><td colspan="6"></td><td class="r num neg">-${mm(feeX, s.target).replace("-", "")}</td><td></td></tr>`);
   rows.push(`<tr><td class="lbl">${ADVANCE.servicePct}% Service fee</td><td colspan="6" class="small muted">${mm(sum("posted"), s.target)} × ${ADVANCE.servicePct}%</td><td class="r num neg">-${mm(sum("svc"), s.target).replace("-", "")}</td><td></td></tr>`);
   rows.push(`<tr><td class="lbl">${ADVANCE.reservePct}% reserve</td><td colspan="6" class="small muted">held as security, released per schedule</td><td class="r num neg">-${mm(sum("resv"), s.target).replace("-", "")}</td><td></td></tr>`);
   const ful = sum("fulfillCost");

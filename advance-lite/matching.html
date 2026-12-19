@@ -17,6 +17,10 @@ if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
 let store = Q.get("store") || "all";
 let status = Q.get("status") || "all";
 let openId = Q.get("order") || null;
+let chF = Q.get("ch") || "";
+let focus = Q.get("focus") || "";
+let status0 = Q.get("status") || "";
+if (status0 === "matched") status = "matched";
 let q = Q.get("q") || "";
 
 const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], subtotal: r[4], ship: r[5], tax: r[6], total: r[7], m: r[8], gross: r[9], fees: r[10], ch: r[11], method: r[12], ref: r[13], prod: r[14] >= 0 ? PRODUCTS[r[14]] : "", qty: r[15] });
@@ -24,8 +28,21 @@ const pOf = o => { const x = PERIODS.find(x => o.paid >= x.id && o.paid <= x.end
 const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const txnsOf = id => TXNS.filter(t => t.order === id);
 
+const FOCUS = {
+  payment: ["normal"],
+  refund: ["refund", "refund_cancel"],
+  chargeback: ["chargeback", "chargeback_cancel", "dispute_fee", "dispute_fee_cancel"],
+  fee: ["fee_txn", "fee_refund", "fee_cb", "fee_other", "shopify_fee", "tds_fee"],
+  fee_refund: ["fee_refund"], fee_cb: ["fee_cb"], fee_txn: ["fee_txn"],
+};
+const FOCUS_LABEL = { payment: "payments", refund: "refunds", chargeback: "chargebacks", fee: "fees", fee_refund: "refund fees", fee_cb: "chargeback fees", fee_txn: "abnormal fees" };
 function baseList() {
-  return ORDERS.map(ordObj).filter(o => pOf(o) === pid && (store === "all" || o.store === store));
+  let os = ORDERS.map(ordObj).filter(o => pOf(o) === pid && (store === "all" || o.store === store));
+  if (chF || focus) {
+    const grp = FOCUS[focus] || null;
+    os = os.filter(o => TXNS.some(t => t.order === o.id && (!chF || t.ch === chF) && (!grp || grp.includes(t.cat))));
+  }
+  return os;
 }
 
 function render() {
@@ -54,6 +71,8 @@ function render() {
       <span class="pcur">${Math.round((new Date(st.end) - new Date(st.id)) / 864e5) + 1} days · ${st.ccy} → ${st.target}</span>
       <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || { id: "" }).id}'">Back to statement</span>
     </div>
+    ${(chF || focus) ? `<div class="ctx-note">📄 From statement · ${chF ? "channel " + chF : ""}${chF && focus ? " · " : ""}${focus ? "rows: " + (FOCUS_LABEL[focus] || focus) : ""}
+      <span class="link" style="margin-left:auto" onclick="chF='';focus='';render()">Show everything</span></div>` : ""}
     <div class="picker">
       <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>${base.length + (store === "all" ? 0 : 0)} orders</span></button>
       ${st.stores.map(x => `<button class="pick ${store === x ? "on" : ""}" data-s="${x}"><b>${x}</b><span>${ORDERS.filter(o => o[0] === x && pOf(ordObj(o)) === pid).length} orders</span></button>`).join("")}
@@ -90,7 +109,7 @@ function render() {
       const key = o.m === 2 ? `<span class="pill p-grey">Self-collected</span>` : o.m === 0 ? `<span class="pill p-orange">Unmatched</span>` : tx.length > 1 ? `<span class="pill p-blue">1 : ${tx.length}</span>` : `<span class="pill p-green">1 : 1</span>`;
       const linkTxt = o.ch === "Airwallex" ? "payment ref → payment_id / request_id" : o.ch === "Shopify Payments" ? "order no. ↔ Shopify order no." : "payment ref ↔ statement no.";
       const body = openId === o.id ? `<div class="linkbox">${tx.length ? tx.map(t => `
-        <div class="linkrow"><span class="pill ${CATS[t.cat].sign > 0 ? (t.cat === "normal" ? "p-green" : "p-blue") : "p-pink"}">${CATS[t.cat].en}</span>
+        <div class="linkrow ${(FOCUS[focus] || []).includes(t.cat) ? "hl" : ""}"><span class="pill ${CATS[t.cat].sign > 0 ? (t.cat === "normal" ? "p-green" : "p-blue") : "p-pink"}">${CATS[t.cat].en}</span>
           <span class="num small"><b>${t.bill}</b> · ${t.raw}</span>
           <span class="small muted">${t.time}</span>
           <span class="num ${t.gross < 0 ? "neg" : ""}" style="margin-left:auto">${m2(t.gross, t.ccy)}</span>

@@ -51,9 +51,11 @@
 
 <script src="assets/app.js?v=6"></script>
 <script>
-document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.l)));
-new MutationObserver(watchLang).observe(document.body, { childList: true, subtree: true });
-setLang(LANG);
+const _langInit = () => { try {
+  document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.l)));
+  new MutationObserver(watchLang).observe(document.body, { childList: true, subtree: true });
+  setLang(LANG);
+} catch (e) {} };
 document.getElementById("eyePw").innerHTML = ICON.eye;
 let shown = false;
 document.getElementById("eyePw").addEventListener("click", () => {
@@ -76,6 +78,7 @@ document.getElementById("loginForm").addEventListener("submit", e => {
     setTimeout(() => location.href = "index.html", 500);
   }, 800);
 });
+_langInit();
 </script>
 </body>
 </html>

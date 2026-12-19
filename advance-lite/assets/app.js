@@ -318,7 +318,7 @@ function applyLang(root) {
     const t = n.data.trim();
     if (LANG === "en") {
       if (ORIG_EN.has(n)) { n.data = ORIG_EN.get(n); continue; }
-      const en = RAW_EN[t];
+      const en = typeof RAW_EN !== "undefined" ? RAW_EN[t] : null;
       if (en) { ORIG_EN.set(n, n.data); n.data = n.data.replace(t, en); }
       continue;
     }

@@ -504,3 +504,13 @@ RULES.push([/^From statement · (.+)$/, "来自对账单 · $1"], [/^rows: (.+)$
 Object.assign(DICT, {
   "Reserve held": "准备金余额", "Cumulative withdrawn": "累计已提现金额", "paid out to your bank account": "已提现至银行账户累计",
 });
+
+Object.assign(DICT, {
+  "Order side": "交易金额（订单侧）",
+  "Every order from your stores, tagged with the payments it settled into. Fields come straight from your Shopify export and the channel statements.":
+    "各店铺的全部订单，并标注归属的结算入账。字段直接取自 Shopify 导出与渠道流水。",
+  "sum of receipts · settled in": "收款合计 · 结算币种",
+  "per-payment fixed + actual, by channel": "按笔固定费 + 实收费，分渠道",
+  "sum of Shopify totals": "Shopify 订单额合计",
+});
+RULES.push([/^Settlement \((USD|EUR)\)$/, "实际收款 → 结算（$1）"]);

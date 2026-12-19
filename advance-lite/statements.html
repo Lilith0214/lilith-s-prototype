@@ -122,7 +122,7 @@ function stmtTable(s) {
   rows.push(`<tr class="tot"><td class="lbl"><b>Total</b></td><td colspan="6" class="small muted">= Total Revenue + deductions · unmatched & paid-short → <u ${dM("")}>see matching</u></td><td class="r num"><b>${mm(s.net, s.target)}</b></td><td></td></tr>`);
   return `<div class="card block-card"><table class="stmt">
     <thead>
-      <tr><th rowspan="2" class="lbl">STORES</th><th colspan="2" class="gc">交易金额 Order side</th><th colspan="5" class="gc">实际收款 → 结算 Settlement (${s.target})</th><th></th></tr>
+      <tr><th rowspan="2" class="lbl">STORES</th><th colspan="2" class="gc">Order side</th><th colspan="5" class="gc">Settlement (${s.target})</th><th></th></tr>
       <tr><th>Ccy</th><th class="r">Amount</th><th>Platform</th><th>Ccy</th><th class="r">Received</th><th class="r">Rate chain</th><th class="r">${s.target}</th><th></th></tr>
     </thead>
     <tbody>${rows.join("")}</tbody></table></div>`;

@@ -21,11 +21,10 @@ function render() { view ? detail(view) : list(); }
 function list() {
   document.getElementById("content").innerHTML = `
     <div class="page-head"><div><h1>Statements</h1><p>Once our finance team signs off a week, it shows up here. Open a statement to see every line, or download it as a PDF or spreadsheet.</p></div></div>
-    <div class="kpis">
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
       <div class="card kpi"><div><div class="lbl">Latest statement</div><div class="val num" data-amt>${m2(STATEMENTS[0].net, STATEMENTS[0].target)}</div><div class="cap">${STATEMENTS[0].period} · settled ${STATEMENTS[0].updated.slice(0, 10)}</div></div></div>
       <div class="card kpi"><div><div class="lbl">Settled this quarter</div><div class="val num">${m2(STATEMENTS.reduce((a, s) => a + s.posted, 0))}</div><div class="cap">${STATEMENTS.length} statements posted to your wallet</div></div></div>
       <div class="card kpi"><div><div class="lbl">Reserve balance</div><div class="val num" data-amt>${m2(RESERVE.balance)}</div><div class="cap">10% accrual · released on schedule</div></div></div>
-      <div class="card kpi"><div><div class="lbl">Next settlement</div><div class="val" style="font-size:20px">${ADVANCE.nextSettlement}</div><div class="cap">Weekly, T+${ADVANCE.termsDays}</div></div></div>
     </div>
     <div id="stTable"></div>`;
   new DataTable("#stTable", {

@@ -72,7 +72,7 @@ function render() {
       ${SHOPS.map(sh => `<button class="pick ${store === sh.name ? "on" : ""}" data-s="${sh.name}"><b>${sh.name}</b><span>${ORDERS.filter(o => o[0] === sh.name).length} orders</span></button>`).join("")}
     </div>
     <div class="picker">
-      ${[["all", "All"], ["counted", "Counted"], ["unmatched", "Unmatched"], ["gap", "Refund offset"], ["self", "Self-collected"]].map(([k, lab]) =>
+      ${[["all", "All"], ["counted", "Counted"], ["unmatched", "Unmatched"]].map(([k, lab]) =>
         `<button class="pick ${flag === k ? "on" : ""}" data-f="${k}"><b>${lab}</b><span>${k === "all" ? rs.length + " shown" : baseList().filter(o => flagOf(o) === k).length}</span></button>`).join("")}
     </div>
 

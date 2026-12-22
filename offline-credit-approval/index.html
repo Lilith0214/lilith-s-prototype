@@ -189,10 +189,11 @@ table.cmp .fund { color: #434343; }
     </div>
 
     <div class="tabs" id="tabs">
-      <button class="tab on" data-tab="all" type="button">全部 <span class="cnt">8</span></button>
+      <button class="tab on" data-tab="all" type="button">全部 <span class="cnt">9</span></button>
       <button class="tab" data-tab="approving" type="button">审批中 <span class="cnt">1</span></button>
       <button class="tab" data-tab="opened" type="button">已开通 <span class="cnt">4</span></button>
       <button class="tab" data-tab="failed" type="button">开通失败 <span class="cnt">2</span></button>
+      <button class="tab" data-tab="expiredTerm" type="button">已过期 <span class="cnt">1</span></button>
       <button class="tab" data-tab="expired" type="button">已失效 <span class="cnt">1</span></button>
     </div>
 
@@ -248,7 +249,7 @@ table.cmp .fund { color: #434343; }
           </table>
         </div>
         <div class="pager">
-          <span>共 8 条记录</span>
+          <span>共 9 条记录</span>
           <select><option>20条/页</option><option>50条/页</option></select>
           <div class="pages"><button type="button">«</button><button class="on" type="button">1</button><button type="button">»</button></div>
         </div>
@@ -405,6 +406,22 @@ const DATA = [
       ["12-22 09:20", "12-22 09:41"], { 1: "已同意（秒批）", 2: "处理中 · 待黄铿给出意见（不可改值，不一致则打回）" })
   },
   {
+    no: "202611120952", inst: "7712095220987654321", type: "首次授信", merchant: "12489", name: "Marco Vela",
+    biz: "代发", ccy: "USD", group: "问鼎组（原莫启锐组）",
+    req: { limit: "30,000.00 USD", daily: "—", single: "—", cycleType: "一个月", cycle: "每月归集一次", term: "30", grace: "0", loop: "循环", valid: "2026-11-12 起 · 限至 2026-12-20", pay: "账期到期统一付" },
+    fin: { limit: "30,000.00 USD", daily: "—", single: "—", cycleType: "一个月", cycle: "每月归集一次", term: "30", grace: "—", loop: "循环", valid: "2026-11-12 起 · 限至 2026-12-20", pay: "账期到期统一付" },
+    fund: { limit: "0.00 USD", daily: "—", single: "—", cycleType: "一个月", cycle: "每月归集一次", term: "30", grace: "—", loop: "循环", valid: "已过期", pay: "账期到期统一付" },
+    fundNow: { limit: "0.00", used: "8,400.00", remain: "0.00", status: "已过期 · 有未结账单" },
+    feishu: "已通过", state: "已过期",
+    applicant: "黄瀚琪", applyAt: "2026-11-12 10:05", finUser: "黄铿", finAt: "2026-11-13 15:20", openUser: "系统", openAt: "2026-11-13 15:21",
+    fail: "授信有效期 2026-12-20 到期，系统自动将信用额度置 0；仍有 1 笔未结账单 USD 8,400.00，按原到期日继续计收",
+    rule: { text: "每月归集为一张账单，账单生成后 30 天到期，无宽限期。授信有效期已于 2026-12-20 到期，信用额度自动归零。", period: "2026-11-21 ～ 2026-12-20", bill: "2026-12-21", due: "2027-01-20", graceEnd: "2027-01-20", seg: [35, 40, 25] },
+    agree: { need: "是", signed: "是", counter: "Vela Trading Co", seal: "BESTTECH LIMITED", files: ["账期协议-12489.pdf"] },
+    nodes: mkNodes(8, ["黄瀚琪", "莫启锐", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["11-12 10:05", "11-12 14:00", "11-13 10:20", "11-13 13:00", "11-13 14:30", "11-13 15:00", "11-13 15:15", "11-13 15:21"],
+      { 5: "已上传账期协议", 6: "确认与财务意见一致，不改值", 7: "系统自动开通成功后回写" })
+  },
+  {
     no: "202611270031", inst: "7713011220987654321", type: "调额", merchant: "12471", name: "Ethan Ruiz",
     biz: "代发", ccy: "USD", group: "问鼎组（原莫启锐组）",
     req: { limit: "30,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "申请时未填 · 核定限期 12 个月", pay: "账期到期统一付" },
@@ -430,7 +447,7 @@ const FIELDS = [
 
 const TAG = {
   "已通过": "green", "审批中": "blue", "已驳回": "red", "已撤销": "gray",
-  "审批中": "blue", "开通中": "blue", "已开通": "green", "开通失败": "red", "已失效": "gray", "已作废": "gray",
+  "审批中": "blue", "开通中": "blue", "已开通": "green", "开通失败": "red", "已过期": "orange", "已失效": "gray", "已作废": "gray",
   "首次授信": "blue", "调额": "purple", "账期变更": "orange", "仅更新额度": "gray"
 };
 let tab = "all";
@@ -487,12 +504,12 @@ function openDrawer(no) {
 
   document.getElementById("d-body").innerHTML = `
     <div class="cards">
-      <div class="card"><div class="k">核定授信额度</div><div class="v">${d.fin.limit}</div><div class="sub">fund 当前 ${d.fundNow.limit} ${d.ccy} · ${d.fundNow.status}</div></div>
+      <div class="card"><div class="k">审批单授信额度</div><div class="v">${d.fin.limit}</div><div class="sub">fund 当前 ${d.fundNow.limit} ${d.ccy} · ${d.fundNow.status}</div></div>
       <div class="card"><div class="k">fund 已用 / 剩余</div><div class="v">${d.fundNow.used}<small>${d.ccy}</small></div><div class="sub">剩余 ${d.fundNow.remain} · ${d.fundNow.status}</div></div>
       <div class="card"><div class="k">账期 / 宽限期</div><div class="v">${d.fin.term} / ${d.fin.grace}<small>天</small></div><div class="sub">${d.fin.cycle}</div></div>
       <div class="card"><div class="k">飞书审批单号</div><div class="v" style="font-size:15px">${d.no}</div><div class="sub"><a class="link" href="#">在飞书中查看 ↗</a></div></div>
     </div>
-    ${d.fail ? '<div class="note"><b>开通失败原因</b>：' + d.fail + "</div>" : ""}
+    ${d.fail ? '<div class="note"><b>' + (d.state === "已过期" ? "授信有效期到期" : "开通失败原因") + '</b>：' + d.fail + "</div>" : ""}
     <div class="sec">审批单填写值与 fund 当前值对照</div>
     <div class="table-scroll"><table class="cmp">
       <thead><tr><th>字段</th><th>审批单填写值（落库取此列）</th><th>fund 当前值</th></tr></thead>
@@ -574,7 +591,7 @@ function toast(msg) {
 }
 
 render();
-const TABS = { approving: "审批中", opened: "已开通", failed: "开通失败", expired: "已失效" };
+const TABS = { approving: "审批中", opened: "已开通", failed: "开通失败", expiredTerm: "已过期", expired: "已失效" };
 const hash = decodeURIComponent(location.hash.slice(1));
 const m = hash.match(/open=(\w+)(?:&no=([\w]+))?/);
 if (m) {

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Transactions</title>
+<link rel="stylesheet" href="assets/app.css?v=8" />
+</head>
+<body>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
+<script>
+shell("channels", `Transactions`);
+const Q = new URLSearchParams(location.search);
+let from = Q.get("from") || "";
+let to = Q.get("to") || "";
+const pid = Q.get("pid") || "";
+if (pid && PERIODS.some(x => x.id === pid) && !from && !to) { from = pid; to = PERIOD_END[pid]; }
+let ch = Q.get("ch") || "all";
+let type = Q.get("type") || "all";
+let catsSel = (Q.get("cats") || "").split(",").filter(Boolean);
+let orderF = Q.get("order") || "";
+let spF = Q.get("sp") || "";
+let billF = Q.get("bill") || "";
+let matchF = Q.get("match") || "";
+let q = Q.get("q") || "";
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function scope() {
+  let ts = TXNS.filter(t => (!from || t.time.slice(0, 10) >= from) && (!to || t.time.slice(0, 10) <= to) && (!Q.get("store") || t.shop === Q.get("store")));
+  if (orderF) ts = ts.filter(t => t.order === orderF);
+  if (spF) ts = ts.filter(t => t.period === spF);
+  if (billF) ts = ts.filter(t => t.bill.toLowerCase().includes(billF.toLowerCase()));
+  if (matchF === "matched") ts = ts.filter(t => t.order);
+  else if (matchF === "unmatched") ts = ts.filter(t => !t.order);
+  if (ch !== "all") ts = ts.filter(t => t.ch === ch);
+  if (catsSel.length) ts = ts.filter(t => catsSel.includes(t.cat));
+  else if (type !== "all") ts = ts.filter(t => type === "refund" ? t.cat === "refund" : t.cat === "normal");
+  return ts;
+}
+
+function render() {
+  const st = PERIODS[0];
+  const rs = scope();
+  const inSum = rs.filter(t => t.gross > 0).reduce((a, t) => a + t.gross, 0);
+  const feeSum = rs.reduce((a, t) => a + Math.abs(t.fees), 0);
+  const netSum = rs.reduce((a, t) => a + t.net, 0);
+  const postedSum = rs.reduce((a, t) => a + t.posted, 0);
+
+  document.getElementById("content").innerHTML = `
+    <div class="page-head"><div class="row"><div><h1>Transactions</h1><p>What actually landed in each payment account — payouts in, refunds and fees out. Every row links back to its order.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Preparing your file — a copy will land in your inbox shortly','ok')">${ICON.dl}<span>Download All</span></button></div></div></div>
+
+    <div class="periodbar">
+      <span class="pcur" style="border:0;padding:0;font-weight:650;color:var(--sub)">Time range</span>
+      <input type="date" class="dr" id="dFrom" value="${from}">
+      <span class="muted">→</span>
+      <input type="date" class="dr" id="dTo" value="${to}">
+      <div class="chips" style="margin-left:6px">
+        <button class="chip-btn ${!from && !to ? "on" : ""}" data-rg="all">All time</button>
+        <button class="chip-btn ${from === "2026-11-18" ? "on" : ""}" data-rg="30">Last 30 days</button>
+        <button class="chip-btn ${from === "2026-09-19" ? "on" : ""}" data-rg="90">Last 90 days</button>
+      </div>
+      ${pid ? `<span class="pcur">from statement period ${PERIODS.find(x => x.id === pid).label}</span>` : ""}
+    </div>
+    <div class="fbar">
+      <div class="f"><label>Settlement period</label>
+        <select id="fSp"><option value="">All periods</option>${PERIODS.map(p => `<option value="${p.id}" ${spF === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select></div>
+      <div class="f"><label>Statement no.</label><input id="fBill" placeholder="Fuzzy match" value="${billF}"></div>
+      <div class="f"><label>Match status</label>
+        <select id="fMatch"><option value="">All</option><option value="matched" ${matchF === "matched" ? "selected" : ""}>Matched to order</option><option value="unmatched" ${matchF === "unmatched" ? "selected" : ""}>Unmatched</option></select></div>
+      ${(spF || billF || matchF) ? `<span class="fclear" onclick="spF='';billF='';matchF='';render()">Clear filters</span>` : ""}
+    </div>
+    <div class="picker">
+      <button class="pick ${ch === "all" ? "on" : ""}" data-c="all"><b>All channels</b><span>${TXNS.length} records</span></button>
+      ${[...new Set(TXNS.map(t => t.ch))].map(c => `<button class="pick ${ch === c ? "on" : ""}" data-c="${c}"><b>${c}</b><span>${TXNS.filter(t => t.ch === c).length} records</span></button>`).join("")}
+    </div>
+
+    <div class="sumband">
+      <div class="s"><div class="l">Money in</div><div class="v num" data-amt>${m2(inSum, st.ccy)}</div><div class="c">payment gross</div></div>
+      <div class="s"><div class="l">Channel fees</div><div class="v num neg" data-amt>-${m2(feeSum, st.ccy).replace("-", "")}</div><div class="c">taken by the providers</div></div>
+      <div class="s"><div class="l">Net movement</div><div class="v num" data-amt>${m2(netSum, st.ccy)}</div><div class="c">our service fee comes out at settlement</div></div>
+      <div class="s"><div class="l">Posted ${st.target}</div><div class="v num" data-amt>${m2(postedSum, st.target)}</div><div class="c">after conversion</div></div>
+    </div>
+
+    <div id="chTable"></div>`;
+
+  document.getElementById("dFrom").addEventListener("change", e => { from = e.target.value; render(); });
+  document.getElementById("dTo").addEventListener("change", e => { to = e.target.value; render(); });
+  document.querySelectorAll("[data-rg]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.rg === "all") { from = ""; to = ""; }
+    if (b.dataset.rg === "30") { from = "2026-11-18"; to = "2026-12-17"; }
+    if (b.dataset.rg === "90") { from = "2026-09-19"; to = "2026-12-17"; }
+    render();
+  }));
+  document.getElementById("fSp").addEventListener("change", e => { spF = e.target.value; render(); });
+  document.getElementById("fBill").addEventListener("input", e => { billF = e.target.value; render(); const n = document.getElementById("fBill"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+  document.getElementById("fMatch").addEventListener("change", e => { matchF = e.target.value; render(); });
+  document.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { ch = b.dataset.c; render(); }));
+
+  new DataTable("#chTable", {
+    rows: rs, size: 12, q,
+    chips: [["all", "All"], ["normal", "Payments"], ["refund", "Refunds"], ["refund_cancel", "Refund reversals"], ["chargeback", "Chargebacks"], ["chargeback_cancel", "CB reversals"], ["dispute_fee", "Dispute fees"], ["fee_refund", "Refund fees"], ["fee_cb", "CB fees"], ["fee_txn", "Txn fees"], ["shopify_fee", "Shopify fees"], ["tds_fee", "3DS fees"]].map(([k, l]) => ({ k: k === "all" ? null : k, label: l })),
+    chipKey: r => r.cat,
+    onChip: (k) => { catsSel = k ? [k] : []; },
+    searchKeys: ["bill", "shop", "order", "ch"], searchPh: "Search statement no. / store / order",
+    cols: [
+      { t: "Time", render: r => `<span class="num small">${r.time}</span>` },
+      { t: "Statement no.", render: r => `<span class="num cell-title">${r.bill}</span>` },
+      { t: "Channel", render: r => `<span class="tflag">${r.ch}</span>` },
+      { t: "Store", render: r => r.shop },
+      { t: "Type", render: r => `<span class="pill ${CATS[r.cat].sign > 0 ? (r.cat === "normal" ? "p-green" : "p-blue") : "p-pink"}">${CATS[r.cat].en}</span><div class="cell-sub">${r.raw}</div>` },
+      { t: "Amount", r: "right", render: r => `<span class="num ${r.gross < 0 ? "neg" : ""}" data-amt>${m2(r.gross, r.ccy)}</span><div class="cell-sub">${r.amtField}</div>` },
+      { t: "Fees", r: "right", render: r => `<span class="num neg">${r.fees ? m2(r.fees, r.ccy) : "—"}</span>` },
+      { t: "Conversion", render: r => `<span class="small muted num">${r.fx1 !== 1 ? r.fx1 + " → " : ""}${r.fx2}</span>` },
+      { t: "Posted", r: "right", render: r => `<span class="num strong" data-amt>${m2(r.posted, st.target)}</span>` },
+      { t: "Order", r: "right", render: r => r.order ? `<span class="link" onclick="event.stopPropagation();location='orders.html?pid=${r.period}&store=${encodeURIComponent(r.shop)}&order=${encodeURIComponent(r.order)}'">${r.order}</span>` : "—" },
+    ],
+  });
+}
+render();
+</script>
+</body>
+</html>

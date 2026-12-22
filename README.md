@@ -141,3 +141,11 @@ Mono 与 Soft 版已加 Statements 页（查看 + 下载 PDF/CSV）。
 - Slate 务实高密度（Ramp/Stripe 企业向）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-slate/>
 
 数据/交互与 advance-lite 完全同源（含双演示客户、中英切换、对账单钻取）。
+
+## advance-lite 风格扩展 II（强差异三版）
+
+- Brutal 新粗野·印刷账本（黑框硬阴影+等宽数字）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-brutal/>
+- Aurora 极光玻璃（渐变网格+毛玻璃面板）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-aurora/>
+- Institution 机构藏青+金（衬线标题+正式报表感）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-institution/>
+
+内容与交互同 advance-lite 基线（双客户/中英/钻取/下载）。

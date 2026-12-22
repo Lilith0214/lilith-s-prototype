@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Order ↔ Payments</title>
+<link rel="stylesheet" href="assets/app.css?v=8" />
+</head>
+<body>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/app.js?v=8"></script>
+<script>
+shell("matching", `Matching`);
+const Q = new URLSearchParams(location.search);
+let pid = Q.get("pid") || PERIODS[0].id;
+if (!PERIODS.some(x => x.id === pid)) pid = PERIODS[0].id;
+let store = Q.get("store") || "all";
+let status = Q.get("status") || "all";
+let openId = Q.get("order") || null;
+let chF = Q.get("ch") || "";
+let focus = Q.get("focus") || "";
+let status0 = Q.get("status") || "";
+if (status0 === "matched") status = "matched";
+let q = Q.get("q") || "";
+
+const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], subtotal: r[4], ship: r[5], tax: r[6], total: r[7], m: r[8], gross: r[9], fees: r[10], ch: r[11], method: r[12], ref: r[13], prod: r[14] >= 0 ? PRODUCTS[r[14]] : "", qty: r[15] });
+const pOf = o => { const x = PERIODS.find(x => o.paid >= x.id && o.paid <= x.end); return x ? x.id : PERIODS[PERIODS.length - 1].id; };
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const txnsOf = id => TXNS.filter(t => t.order === id);
+
+const FOCUS = {
+  payment: ["normal"],
+  refund: ["refund", "refund_cancel"],
+  chargeback: ["chargeback", "chargeback_cancel", "dispute_fee", "dispute_fee_cancel"],
+  fee: ["fee_txn", "fee_refund", "fee_cb", "fee_other", "shopify_fee", "tds_fee"],
+  fee_refund: ["fee_refund"], fee_cb: ["fee_cb"], fee_txn: ["fee_txn"],
+};
+const FOCUS_LABEL = { payment: "payments", refund: "refunds", chargeback: "chargebacks", fee: "fees", fee_refund: "refund fees", fee_cb: "chargeback fees", fee_txn: "abnormal fees" };
+function baseList() {
+  let os = ORDERS.map(ordObj).filter(o => pOf(o) === pid && (store === "all" || o.store === store));
+  if (chF || focus) {
+    const grp = FOCUS[focus] || null;
+    os = os.filter(o => TXNS.some(t => t.order === o.id && (!chF || t.ch === chF) && (!grp || grp.includes(t.cat))));
+  }
+  return os;
+}
+
+function render() {
+  const st = PERIODS.find(p => p.id === pid);
+  const base = baseList();
+  const withTx = base.map(o => ({ o, tx: txnsOf(o.id) }));
+  const matched = withTx.filter(x => x.o.m === 1 && x.tx.length);
+  const unmatched = withTx.filter(x => x.o.m === 0);
+  const self = withTx.filter(x => x.o.m === 2);
+  const multi = matched.filter(x => x.tx.length > 1);
+  const gapEur = r2(matched.reduce((a, x) => a + eur(x.o.total, x.o.ccy) - eur(x.o.gross, x.o.ccy), 0));
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function eur(v, ccy) { return Math.round(v * (ccy === "EUR" ? st.fxEurUsd : 1) * st.fxUsdEur * 100) / 100; }
+
+  let rows = withTx;
+  if (status === "matched") rows = matched;
+  else if (status === "unmatched") rows = unmatched;
+  else if (status === "self") rows = self;
+
+  document.getElementById("content").innerHTML = `
+    <div class="page-head"><div class="row"><div><h1>Order ↔ payments</h1><p>How each store order links to channel transactions via payment reference — the same matching finance uses to build the statement.</p></div></div></div>
+    <div class="periodbar">
+      <button class="pnav" data-nav="-1" title="Previous period">${ICON.chevL}</button>
+      <select class="psel">${PERIODS.map(p => `<option value="${p.id}" ${pid === p.id ? "selected" : ""}>${p.label}</option>`).join("")}</select>
+      <button class="pnav" data-nav="1" title="Next period">${ICON.chevR}</button>
+      <span class="pcur">${Math.round((new Date(st.end) - new Date(st.id)) / 864e5) + 1} days · ${st.ccy} → ${st.target}</span>
+      <span class="link" style="margin-left:auto" onclick="location='statements.html#${(STATEMENTS.find(x => x.pid === pid) || { id: "" }).id}'">Back to statement</span>
+    </div>
+    ${(chF || focus) ? `<div class="ctx-note">📄 From statement · ${chF ? "channel " + chF : ""}${chF && focus ? " · " : ""}${focus ? "rows: " + (FOCUS_LABEL[focus] || focus) : ""}
+      <span class="link" style="margin-left:auto" onclick="chF='';focus='';render()">Show everything</span></div>` : ""}
+    <div class="picker">
+      <button class="pick ${store === "all" ? "on" : ""}" data-s="all"><b>All stores</b><span>${base.length + (store === "all" ? 0 : 0)} orders</span></button>
+      ${st.stores.map(x => `<button class="pick ${store === x ? "on" : ""}" data-s="${x}"><b>${x}</b><span>${ORDERS.filter(o => o[0] === x && pOf(ordObj(o)) === pid).length} orders</span></button>`).join("")}
+    </div>
+    <div class="sumband" style="grid-template-columns:repeat(3,1fr)">
+      <div class="s"><div class="l">Orders</div><div class="v num">${base.length.toLocaleString()}</div><div class="c">${matched.length} matched · ${unmatched.length} unmatched · ${self.length} self-collected</div></div>
+      <div class="s"><div class="l">Transactions</div><div class="v num">${withTx.reduce((a, x) => a + x.tx.length, 0).toLocaleString()}</div><div class="c">incl. refunds & fees</div></div>
+      <div class="s"><div class="l">Order − received</div><div class="v num ${gapEur > 0.01 ? "neg" : ""}" data-amt>${m2(gapEur, "EUR")}</div><div class="c">paid-short gap (EUR)</div></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div class="chips">${[["all", "All"], ["matched", "Matched"], ["unmatched", "Unmatched"], ["self", "Self-collected"]].map(([k, l]) => `<button class="chip-btn ${status === k ? "on" : ""}" data-st="${k}">${l}</button>`).join("")}</div>
+        <div class="search">${ICON.search}<input placeholder="Search order no. or statement no." value="${q}" id="mq"></div>
+      </div>
+      <div id="mList"></div>
+    </div>`;
+
+  document.querySelector(".psel").addEventListener("change", e => { pid = e.target.value; store = "all"; sync(); render(); });
+  document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => {
+    const j = PERIODS.findIndex(x => x.id === pid) - (+b.dataset.nav);
+    if (PERIODS[j]) { pid = PERIODS[j].id; store = "all"; sync(); render(); }
+  }));
+  document.querySelectorAll("[data-s]").forEach(b => b.addEventListener("click", () => { store = b.dataset.s; sync(); render(); }));
+  document.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => { status = b.dataset.st; sync(); render(); }));
+  document.getElementById("mq").addEventListener("input", e => { q = e.target.value; sync(); list(); });
+
+  function sync() { history.replaceState(null, "", `?pid=${pid}&store=${encodeURIComponent(store)}&status=${status}${q ? "&q=" + encodeURIComponent(q) : ""}`); }
+  function list() {
+    let rs = rows;
+    if (q) { const s2 = q.toLowerCase(); rs = rs.filter(x => x.o.id.toLowerCase().includes(s2) || x.o.ref.toLowerCase().includes(s2) || x.tx.some(t => t.bill.toLowerCase().includes(s2))); }
+    const shown = rs.slice(0, 60);
+    document.getElementById("mList").innerHTML = shown.map(({ o, tx }) => {
+      const key = o.m === 2 ? `<span class="pill p-grey">Self-collected</span>` : o.m === 0 ? `<span class="pill p-orange">Unmatched</span>` : tx.length > 1 ? `<span class="pill p-blue">1 : ${tx.length}</span>` : `<span class="pill p-green">1 : 1</span>`;
+      const linkTxt = o.ch === "Airwallex" ? "payment ref → payment_id / request_id" : o.ch === "Shopify Payments" ? "order no. ↔ Shopify order no." : "payment ref ↔ statement no.";
+      const body = openId === o.id ? `<div class="linkbox">${tx.length ? tx.map(t => `
+        <div class="linkrow ${(FOCUS[focus] || []).includes(t.cat) ? "hl" : ""}"><span class="pill ${CATS[t.cat].sign > 0 ? (t.cat === "normal" ? "p-green" : "p-blue") : "p-pink"}">${CATS[t.cat].en}</span>
+          <span class="num small"><b>${t.bill}</b> · ${t.raw}</span>
+          <span class="small muted">${t.time}</span>
+          <span class="num ${t.gross < 0 ? "neg" : ""}" style="margin-left:auto">${m2(t.gross, t.ccy)}</span>
+          <span class="num muted small">fee ${t.fees ? m2(t.fees, t.ccy) : "—"}</span>
+          <span class="num strong">${m2(t.posted, "EUR")}</span></div>`).join("") : `<div class="linkrow muted">No payout matched yet — this order will appear in a later statement once the channel settles it.</div>`}</div>` : "";
+      const canOpen = tx.length > 0;
+      return `<div class="mrow ${openId === o.id ? "open" : ""}${canOpen ? "" : " noexp"}" ${canOpen ? `data-mo="${o.id}"` : ""}>
+        ${canOpen ? `<span class="exp-btn">${ICON.chevR}</span>` : `<span class="exp-btn ghost">${''}</span>`}
+        <span class="num cell-title">${o.id}</span>
+        <span class="small muted">${o.store} · ${o.paid}</span>
+        <span class="small muted" style="flex:1">${o.prod} ×${o.qty}</span>
+        <span class="num strong">${m2(o.total, o.ccy)}</span>
+        <span class="num muted small">${o.ref || "—"}</span>
+        ${key}
+      </div>${body}`;
+    }).join("") || `<div class="empty">Nothing here — try another filter.</div>`;
+    document.querySelectorAll("[data-mo]").forEach(el => el.addEventListener("click", () => {
+      openId = openId === el.dataset.mo ? null : el.dataset.mo; sync(); list();
+    }));
+  }
+  list();
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advance · Sign in</title>
+<link rel="stylesheet" href="assets/app.css?v=6" />
+</head>
+<body class="auth-page">
+<div class="langsw auth-lang"><button data-l="en">EN</button><button data-l="zh">中文</button></div>
+<div class="auth">
+  <aside class="auth-brand">
+    <div class="wordmark">Advance<span>Client Portal</span></div>
+    <h2>Everything you hold with us, in one calm place.</h2>
+    <ul class="auth-points">
+      <li>Real-time balances across your settlement, ads and fulfillment wallets</li>
+      <li>Orders and payouts, per store and per payment account</li>
+      <li>Weekly settlement statements, yours to download anytime</li>
+    </ul>
+    <div class="fine">Bestfulfill · Advance</div>
+  </aside>
+
+  <main class="auth-panel">
+    <form class="auth-card" id="loginForm" novalidate>
+      <h1>Sign in</h1>
+      <p class="sub">Use the email your account manager set up for you.</p>
+
+      <div id="fEmail">
+        <div class="f-label">Email</div>
+        <div class="f-input"><input type="email" id="em" placeholder="you@company.com" autocomplete="username" /></div>
+        <div class="f-err">That doesn't look like a valid email address.</div>
+      </div>
+
+      <div id="fPass">
+        <div class="f-label">Password <span class="forgot" id="forgot">Forgot?</span></div>
+        <div class="f-input">
+          <input type="password" id="pw" placeholder="••••••••" autocomplete="current-password" />
+          <button type="button" class="eye" id="eyePw" title="Show password"></button>
+        </div>
+        <div class="f-err">Password needs to be at least 6 characters.</div>
+      </div>
+
+      <label class="remember"><input type="checkbox" id="remember" checked /> Remember this device</label>
+
+      <button type="submit" class="btn primary block" id="goBtn">Sign in</button>
+      <div class="demo-hint">Prototype demo: enter anything — you'll be signed in.</div>
+      <p class="alt">New here? <span class="link" id="request">Request access</span></p>
+    </form>
+  </main>
+</div>
+
+<script src="assets/app.js?v=6"></script>
+<script>
+const _langInit = () => { try {
+  document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.l)));
+  new MutationObserver(watchLang).observe(document.body, { childList: true, subtree: true });
+  setLang(LANG);
+} catch (e) {} };
+document.getElementById("eyePw").innerHTML = ICON.eye;
+let shown = false;
+document.getElementById("eyePw").addEventListener("click", () => {
+  shown = !shown;
+  const pw = document.getElementById("pw");
+  pw.type = shown ? "text" : "password";
+  document.getElementById("eyePw").innerHTML = shown ? ICON.eyeoff : ICON.eye;
+});
+document.getElementById("forgot").addEventListener("click", () =>
+  toast("If that email is registered, a reset link is on its way", "ok"));
+document.getElementById("request").addEventListener("click", () =>
+  toast("We've let your account manager know — they'll email you an invite", "ok"));
+
+document.getElementById("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const btn = document.getElementById("goBtn");
+  btn.disabled = true; btn.textContent = "Signing in…";
+  setTimeout(() => {
+    toast("Welcome back — signing you in", "ok");
+    setTimeout(() => location.href = "index.html", 500);
+  }, 800);
+});
+_langInit();
+</script>
+</body>
+</html>

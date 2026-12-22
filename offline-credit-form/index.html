@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>飞书审批 · 客户授信账期申请（新）发起页</title>
 <style>
-:root { --fs: #3370ff; --bg: #f5f6f7; --line: #e5e6eb; --text: #1f2329; --muted: #8f959e; --red: #f54a45; --orange: #ff8800; }
+:root { --fs: #3370ff; --bg: #f5f6f7; --line: #e5e6eb; --text: #1f2329; --muted: #8f959e; --red: #f54a45; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
@@ -48,32 +48,24 @@ select.ctl.empty { color: #bbbfc4; }
 .dept .chip { height: 30px; border-radius: 15px; background: #f2f3f5; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .tip { color: var(--muted); font-size: 12px; margin-top: 6px; line-height: 18px; }
 .err { color: var(--red); font-size: 13px; margin-top: 6px; display: none; }
-.f.bad .ctl, .f.bad .chips { border-color: var(--red); }
+.f.bad .ctl { border-color: var(--red); }
 .f.bad .err { display: block; }
 .hidden { display: none !important; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .seg button { border: 1px solid #dee0e3; background: #fff; border-radius: 6px; padding: 7px 16px; color: #4e5969; cursor: pointer; }
 .seg button.on { border-color: var(--fs); color: var(--fs); background: #f2f6ff; font-weight: 500; }
 .seg button:disabled { color: #c9cdd4; border-color: #f0f0f0; cursor: not-allowed; background: #fff; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; border: 1px solid transparent; border-radius: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { border: 1px solid #dee0e3; background: #fff; border-radius: 16px; padding: 6px 15px; color: #4e5969; cursor: pointer; }
 .chips button.on { border-color: var(--fs); background: #f2f6ff; color: var(--fs); font-weight: 500; }
 .chips button:disabled { color: #d5d8de; border-color: #f2f3f5; cursor: not-allowed; }
 .tag { display: inline-flex; align-items: center; height: 18px; font-size: 11px; border-radius: 3px; padding: 0 6px; margin-left: 6px; vertical-align: 1px; font-weight: 400; }
 .tag.new { color: #d83931; background: #ffece8; }
 .tag.norm { color: #d46b08; background: #fff7e6; }
-.tag.del { color: #8f959e; background: #f2f3f5; text-decoration: line-through; }
+.tag.keep { color: #8f959e; background: #f2f3f5; }
+.tag.del { color: #8f959e; background: #f2f3f5; }
 .tag.grab { color: var(--fs); background: #eaf1ff; }
 body.notags .tag { display: none; }
-.ro { background: #f7f8fa; border: 1px solid #eceef1; border-radius: 8px; padding: 12px 14px; }
-.ro .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
-.ro .k { color: var(--muted); font-size: 12px; }
-.ro .v { font-weight: 500; font-variant-numeric: tabular-nums; margin-top: 2px; }
-.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 8px; background: #e5e6eb; }
-.bar i { display: block; }
-.legend2 { display: flex; gap: 14px; font-size: 12px; color: #646a73; flex-wrap: wrap; }
-.legend2 em { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
-.upl { border: 1px dashed #dee0e3; border-radius: 6px; padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
 .appr { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 16px; }
 .appr h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
 .appr .ph { color: var(--muted); font-size: 13px; }
@@ -84,7 +76,12 @@ body.notags .tag { display: none; }
 .step.me .dot { background: var(--fs); box-shadow: 0 0 0 3px rgba(51,112,255,.15); }
 .step .who { font-weight: 500; }
 .step .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
-.actions { display: flex; gap: 12px; margin-top: 22px; align-items: center; }
+.actions { display: flex; gap: 12px; margin-top: 22px; }
+.demo { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); width: 168px; background: #fff; border: 1px dashed #c9cdd4; border-radius: 10px; padding: 12px; z-index: 12; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.demo .h { font-size: 12px; font-weight: 600; color: #4e5969; margin-bottom: 2px; }
+.demo .s { font-size: 11px; color: var(--muted); line-height: 16px; margin-bottom: 10px; }
+.demo button { display: block; width: 100%; text-align: left; border: 1px solid #dee0e3; background: #fff; border-radius: 6px; padding: 7px 10px; font-size: 12px; color: #4e5969; cursor: pointer; margin-bottom: 8px; }
+.demo button:hover { border-color: var(--fs); color: var(--fs); }
 .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.16); padding: 14px 18px; z-index: 30; display: none; max-width: 560px; }
 .toast.show { display: block; }
 .toast .t { font-weight: 600; margin-bottom: 6px; }
@@ -139,13 +136,13 @@ body.notags .tag { display: none; }
         </div>
 
         <div class="f" data-k="needAgree">
-          <label class="req">是否需要签订账期协议<span class="tag del">保持现状</span></label>
+          <label class="req">是否需要签订账期协议<span class="tag keep">保持现状</span></label>
           <select class="ctl empty" id="needAgree"><option value="">请选择</option><option>是</option><option>否</option></select>
           <div class="err">是否需要签订账期协议为必填项</div>
         </div>
 
         <div class="f" data-k="isUpdate">
-          <label class="req">是否属于账期更新<span class="tag del">保持现状</span></label>
+          <label class="req">是否属于账期更新<span class="tag keep">保持现状</span></label>
           <select class="ctl empty" id="isUpdate"><option value="">请选择</option><option>是</option><option>首次签署</option></select>
           <div class="err">是否属于账期更新为必填项</div>
         </div>
@@ -155,13 +152,13 @@ body.notags .tag { display: none; }
         </div>
 
         <div class="f">
-          <label class="req">业务组<span class="tag del">保持现状</span></label>
+          <label class="req">业务组<span class="tag keep">保持现状</span></label>
           <div class="dept" id="dept"><button class="add" type="button">+</button></div>
           <div class="tip">仅支持添加 1 个部门</div>
         </div>
 
         <div class="f" data-k="afc">
-          <label class="req">AFC客户编码<span class="tag del">保持现状</span></label>
+          <label class="req">AFC客户编码<span class="tag keep">保持现状</span></label>
           <input class="ctl" id="afc" placeholder="请输入" />
           <div class="err">AFC客户编码为必填项</div>
         </div>
@@ -179,43 +176,43 @@ body.notags .tag { display: none; }
         </div>
 
         <div class="f" data-k="custName">
-          <label class="req">客户名称<span class="tag del">保持现状</span></label>
+          <label class="req">客户名称<span class="tag keep">保持现状</span></label>
           <input class="ctl" id="custName" placeholder="请输入" />
           <div class="err">客户名称为必填项</div>
         </div>
 
         <div class="f" data-k="firstCoop">
-          <label class="req">首次合作时间<span class="tag del">保持现状</span></label>
+          <label class="req">首次合作时间<span class="tag keep">保持现状</span></label>
           <div class="date"><input class="ctl" id="firstCoop" type="date" /><span class="cal">📅</span></div>
           <div class="err">首次合作时间为必填项</div>
         </div>
 
         <div class="f" data-k="orders">
-          <label class="req">日均单量<span class="tag del">保持现状</span></label>
+          <label class="req">日均单量<span class="tag keep">保持现状</span></label>
           <input class="ctl" id="orders" placeholder="请输入" />
           <div class="err">日均单量为必填项</div>
         </div>
 
         <div class="f" data-k="daySales">
-          <label class="req">日均销售额（原币种）<span class="tag del">保持现状</span></label>
-          <div class="amt"><input class="ctl" id="daySales" placeholder="请输入金额" /><select class="ctl curSel"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
+          <label class="req">日均销售额（原币种）<span class="tag keep">保持现状</span></label>
+          <div class="amt"><input class="ctl" id="daySales" placeholder="请输入金额" /><select class="ctl"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
           <div class="err">日均销售额为必填项</div>
         </div>
 
         <div class="f" data-k="margin">
-          <label class="req">利润率<span class="tag del">保持现状</span></label>
+          <label class="req">利润率<span class="tag keep">保持现状</span></label>
           <input class="ctl" id="margin" placeholder="请输入" />
           <div class="err">利润率为必填项</div>
         </div>
 
         <div class="f" data-k="status">
-          <label class="req">客户现状/背景<span class="tag del">保持现状</span></label>
+          <label class="req">客户现状/背景<span class="tag keep">保持现状</span></label>
           <textarea class="ctl" id="status" placeholder="（例：客户业务增长/生产周期长/资金周转问题/支付工具问题/需要我司帮忙备货等）"></textarea>
           <div class="err">客户现状/背景为必填项</div>
         </div>
 
         <div class="f" data-k="reason">
-          <label class="req">申请事由<span class="tag del">保持现状</span></label>
+          <label class="req">申请事由<span class="tag keep">保持现状</span></label>
           <textarea class="ctl" id="reason" placeholder="例如：客户A与我司合作超一年，合作期间业务稳健，日均订单量1千+，利润率在10%至15%。近期该客户因市场扩张，订单量增长50%。为缓解其资金周转压力，进步提升双方合作黏性与深度，现特申请为该客户提供14天10万美金的循环账期额度。当前客户日均利润2千美金左右，50天的订单利润可以覆盖当前申请的账期额度。"></textarea>
           <div class="err">申请事由为必填项</div>
         </div>
@@ -232,7 +229,7 @@ body.notags .tag { display: none; }
           <div class="err">结算周期类型为必填项</div>
         </div>
 
-        <div class="f" data-k="weekdays">
+        <div class="f hidden" data-k="weekdays">
           <label class="req">账单生成星期<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
           <div class="chips" id="wdSeg"></div>
           <div class="err" id="wdErr">账单生成星期为必填项</div>
@@ -270,18 +267,18 @@ body.notags .tag { display: none; }
 
         <div class="f" data-k="limit">
           <label class="req">授信额度（原币种）<span class="tag grab">抓取</span></label>
-          <div class="amt"><input class="ctl" id="limit" inputmode="decimal" placeholder="请输入金额" /><select class="ctl curSel"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
+          <div class="amt"><input class="ctl" id="limit" inputmode="decimal" placeholder="请输入金额" /><select class="ctl"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
           <div class="err">授信额度须大于 0</div>
         </div>
 
         <div class="f">
           <label>单日额度<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <div class="amt"><input class="ctl" id="daily" inputmode="decimal" placeholder="请输入单日额度" /><select class="ctl curSel"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
+          <div class="amt"><input class="ctl" id="daily" inputmode="decimal" placeholder="请输入单日额度" /><select class="ctl"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
         </div>
 
         <div class="f">
           <label>单笔额度<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <div class="amt"><input class="ctl" id="single" inputmode="decimal" placeholder="请输入单笔额度" /><select class="ctl curSel"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
+          <div class="amt"><input class="ctl" id="single" inputmode="decimal" placeholder="请输入单笔额度" /><select class="ctl"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
         </div>
 
         <div class="f" data-k="validType">
@@ -299,27 +296,7 @@ body.notags .tag { display: none; }
         <div class="f hidden" data-k="validTo">
           <label class="req">账期结束日期<span class="tag grab">抓取</span></label>
           <div class="date"><input class="ctl" id="validTo" type="date" /><span class="cal">📅</span></div>
-          <div class="err" id="validErr">账期结束日期须晚于开始日期，且间隔不超过 365 天</div>
-        </div>
-
-        <div class="f">
-          <label>规则预览<span class="tag new">新增</span></label>
-          <div class="ro">
-            <div class="kv">
-              <div><div class="k">本期结算周期</div><div class="v" id="rpPeriod">—</div></div>
-              <div><div class="k">账单生成</div><div class="v" id="rpBill">—</div></div>
-              <div><div class="k">付款截止</div><div class="v" id="rpDue" style="color:var(--fs)">—</div></div>
-              <div><div class="k">宽限截止</div><div class="v" id="rpGrace">—</div></div>
-            </div>
-            <div class="bar"><i id="bar1" style="width:0;background:var(--fs)"></i><i id="bar2" style="width:0;background:#52c41a"></i><i id="bar3" style="width:0;background:#ff4d4f"></i></div>
-            <div class="legend2">
-              <span><em style="background:var(--fs)"></em><span id="lg1">结算周期 未填</span></span>
-              <span><em style="background:#52c41a"></em><span id="lg2">账期 未填</span></span>
-              <span><em style="background:#ff4d4f"></em><span id="lg3">宽限期 无</span></span>
-            </div>
-            <div class="tip" id="rpText" style="margin-top:10px">填写结算周期类型、账单生成星期与账期后展示。</div>
-            <div class="tip" id="validText"></div>
-          </div>
+          <div class="err">账期结束日期须晚于开始日期，且间隔不超过 365 天</div>
         </div>
 
         <div class="note">
@@ -328,17 +305,12 @@ body.notags .tag { display: none; }
           2、财务审批后由提交人填写以下内容。
         </div>
 
-        <div class="f">
-          <label>对方是否已签章 / 对方主体 / 用章主体 / 附件 / 账期内容是否变动<span class="tag del">保持现状</span></label>
-          <div class="upl">第二段字段，财务审批后由提交人填写</div>
-        </div>
-
         <div class="appr">
           <h3>审批流程 ▲</h3>
           <div class="ph" id="flowPh">必填信息填写完整后，将显示审批流程</div>
           <ul class="steps hidden" id="flowSteps">
             <li class="step me"><span class="dot"></span><div><div class="who">提交</div><div class="meta">梁雯钦 · 资金平台</div></div><span class="tip">现在</span></li>
-            <li class="step"><span class="dot"></span><div><div class="who">fund 机器人校验</div><div class="meta">Fund 助手 · 自动节点，展示账户与历史授信数据</div></div><span class="tip">—</span></li>
+            <li class="step"><span class="dot"></span><div><div class="who">fund 机器人校验</div><div class="meta">Fund 助手</div></div><span class="tip">—</span></li>
             <li class="step"><span class="dot"></span><div><div class="who">审批（业务组长）</div><div class="meta">冯媛 · 惊鸿组</div></div><span class="tip">—</span></li>
             <li class="step"><span class="dot"></span><div><div class="who">财务建议账期</div><div class="meta">黄铿 · 财务</div></div><span class="tip">—</span></li>
             <li class="step"><span class="dot"></span><div><div class="who">审批（财务复核）</div><div class="meta">欧亚菲 · 财务</div></div><span class="tip">—</span></li>
@@ -352,13 +324,18 @@ body.notags .tag { display: none; }
         <div class="actions">
           <button class="btn pri" type="button" id="btnSubmit">提交</button>
           <button class="btn" type="button">取消</button>
-          <div style="flex:1"></div>
-          <button class="btn" type="button" id="btnFill">填入示例</button>
-          <button class="btn" type="button" id="btnBad">模拟错误填写</button>
         </div>
       </div>
     </div>
   </div>
+</div>
+
+<div class="demo">
+  <div class="h">演示控件</div>
+  <div class="s">非本次迭代内容，仅用于评审时展示校验效果，不属于审批单功能。</div>
+  <button type="button" id="btnFill">填入合规示例</button>
+  <button type="button" id="btnBad">模拟错误填写</button>
+  <button type="button" id="btnClear">清空表单</button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -368,7 +345,6 @@ const WD = ["周一","周二","周三","周四","周五","周六","周日"];
 const $ = id => document.getElementById(id);
 let cycleType = "", wdays = [];
 const iso = d => d.toISOString().slice(0, 10);
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const num = v => parseFloat(String(v).replace(/,/g, ""));
 
 document.querySelectorAll("select.ctl").forEach(sel => sel.addEventListener("change", () => sel.classList.toggle("empty", !sel.value)));
@@ -387,11 +363,9 @@ function renderWd() {
 $("wdSeg").addEventListener("click", e => {
   const b = e.target.closest("button[data-i]"); if (!b) return;
   const i = +b.dataset.i;
-  if (wdays.includes(i)) wdays = wdays.filter(x => x !== i);
-  else wdays.push(i);
-  wdays.sort((a, c) => a - c); renderWd(); preview();
+  if (wdays.includes(i)) wdays = wdays.filter(x => x !== i); else wdays.push(i);
+  wdays.sort((a, c) => a - c); renderWd();
 });
-
 function setCycle(v) {
   cycleType = v;
   document.querySelectorAll("#cycleSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
@@ -401,45 +375,13 @@ function setCycle(v) {
   document.querySelector('[data-k="weekdays"]').classList.toggle("hidden", !week);
   document.querySelector('[data-k="monthday"]').classList.toggle("hidden", v !== "一个月");
   if (v !== "一周" && wdays.length > 1) wdays = wdays.slice(0, 1);
-  renderWd(); preview();
+  renderWd();
 }
 $("cycleSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setCycle(b.dataset.v); });
-
-function preview() {
-  const term = parseInt($("term").value, 10), grace = parseInt($("grace").value, 10);
-  const start = $("startDay").value || $("validFrom").value || iso(new Date());
-  const len = cycleType === "固定天数" ? parseInt($("cycleLen").value, 10) : ({ "一周": 7, "两周": 14, "三周": 21, "一个月": 30 })[cycleType];
-  if (!len || !term) {
-    $("rpText").textContent = "填写结算周期类型、账单生成星期与账期后展示。";
-    ["rpPeriod","rpBill","rpDue","rpGrace"].forEach(k => $(k).textContent = "—");
-    $("bar1").style.width = $("bar2").style.width = $("bar3").style.width = "0";
-    $("lg1").textContent = "结算周期 未填"; $("lg2").textContent = "账期 未填"; $("lg3").textContent = "宽限期 无";
-  } else {
-    const pEnd = addDays(start, len - 1), bill = addDays(pEnd, 1), due = addDays(bill, term), gEnd = addDays(due, isNaN(grace) ? 0 : grace);
-    $("rpPeriod").textContent = iso(new Date(start)) + " ～ " + iso(pEnd);
-    $("rpBill").textContent = cycleType === "一周" && wdays.length === 2 ? wdays.map(i => iso(next(i))).join(" / ") : iso(bill);
-    $("rpDue").textContent = cycleType === "一周" && wdays.length === 2 ? wdays.map(i => iso(addDays(next(i), term))).join(" / ") : iso(due);
-    $("rpGrace").textContent = isNaN(grace) ? "无宽限期" : (cycleType === "一周" && wdays.length === 2 ? wdays.map(i => iso(addDays(next(i), term + grace))).join(" / ") : iso(gEnd));
-    const total = len + term + (isNaN(grace) ? 0 : grace);
-    $("bar1").style.width = (len / total * 100) + "%"; $("bar2").style.width = (term / total * 100) + "%"; $("bar3").style.width = (isNaN(grace) ? 0 : grace / total * 100) + "%";
-    $("lg1").textContent = cycleType + " " + len + " 天"; $("lg2").textContent = "账期 " + term + " 天"; $("lg3").textContent = isNaN(grace) ? "宽限期 无" : "宽限期 " + grace + " 天";
-    const wdTxt = wdays.length ? "；账单生成日 " + wdays.map(i => WD[i]).join("、") + (wdays.length === 2 ? "（一周两付，每周 2 张账单）" : "") : "";
-    $("rpText").textContent = "每 " + len + " 天归集为一张账单，账单生成后 " + term + " 天到期" + (isNaN(grace) ? "，无宽限期" : "，宽限期 " + grace + " 天") + wdTxt + "。";
-  }
-  const vt = $("validType").value, vf = $("validFrom").value, vo = $("validTo").value;
-  if (vt === "限期" && vf && vo) {
-    const days = Math.round((new Date(vo) - new Date(vf)) / 86400000);
-    $("validText").innerHTML = "授信有效期至 <b>" + vo + "</b>（共 " + days + " 天），到期后信用额度自动置 0。";
-  } else if (vt === "不限期") $("validText").innerHTML = "授信有效期为长期。";
-  else $("validText").textContent = "";
-}
-function next(i) { const d = new Date(); let g = (i - d.getDay() + 7) % 7; if (g === 0) g = 7; return addDays(d, g); }
-["term","grace","cycleLen","validFrom","startDay"].forEach(id => $(id).addEventListener("input", preview));
 $("validType").addEventListener("change", () => {
   const lim = $("validType").value === "限期";
   document.querySelector('[data-k="validTo"]').classList.toggle("hidden", !lim);
   if (!lim) $("validTo").value = "";
-  preview();
 });
 $("dept").addEventListener("click", () => { $("dept").innerHTML = '<span class="chip">👥 北斗组（原谢江组）</span>'; });
 
@@ -449,7 +391,6 @@ function mark(k, bad, msg) {
   f.classList.toggle("bad", !!bad);
   if (msg) { const e = f.querySelector(".err"); if (e) e.textContent = msg; }
 }
-
 function validate() {
   const errs = [];
   const need = (k, cond, msg) => { if (cond) { mark(k, true, msg); errs.push(msg); } else mark(k, false); };
@@ -501,7 +442,6 @@ function validate() {
   $("flowPh").classList.toggle("hidden", errs.length === 0);
   return errs;
 }
-
 function toast(html) { const t = $("toast"); t.innerHTML = html; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 5200); }
 $("btnSubmit").addEventListener("click", () => {
   const errs = validate();
@@ -510,9 +450,22 @@ $("btnSubmit").addEventListener("click", () => {
     document.querySelector(".f.bad").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
-  toast('<div class="t" style="color:#34c724">校验通过，已提交至「审批（业务组长）」节点</div>');
+  toast('<div class="t" style="color:#34c724">校验通过，已提交至「fund 机器人校验」节点</div>');
 });
+function clearAll() {
+  ["needAgree","isUpdate","biz","validType","monthday"].forEach(id => { $(id).value = ""; $(id).classList.add("empty"); });
+  ["afc","merchant","custName","orders","daySales","margin","limit","daily","single","term","grace","cycleLen","validTo","startDay"].forEach(id => $(id).value = "");
+  $("status").value = ""; $("reason").value = "";
+  $("dept").innerHTML = '<button class="add" type="button">+</button>';
+  cycleType = ""; wdays = []; renderWd();
+  document.querySelectorAll("#cycleSeg button").forEach(b => b.classList.remove("on"));
+  ["cycleLen","startDay","weekdays","monthday","validTo"].forEach(k => document.querySelector('[data-k="' + k + '"]').classList.add("hidden"));
+  document.querySelectorAll(".f.bad").forEach(f => f.classList.remove("bad"));
+  $("flowSteps").classList.add("hidden"); $("flowPh").classList.remove("hidden");
+}
+$("btnClear").addEventListener("click", () => { clearAll(); toast('<div class="t">已清空</div>'); });
 $("btnFill").addEventListener("click", () => {
+  clearAll();
   $("needAgree").value = "否"; $("isUpdate").value = "是";
   $("dept").innerHTML = '<span class="chip">👥 北斗组（原谢江组）</span>';
   $("afc").value = "14374"; $("merchant").value = "14374"; $("biz").value = "代发"; $("biz").classList.remove("empty");
@@ -521,13 +474,11 @@ $("btnFill").addEventListener("click", () => {
   $("status").value = "Quirin Eric，商户ID14374，主要产品项链，合作超过 11 个月，日均单量 1000，销售额日均 1.1 万美金，平均利润 20%。";
   $("reason").value = "11 月底申请一周账期额度 2 万美元，近期单量上涨，单周销售额约 8 万美元，申请将额度上限调整为 8 万美元。";
   setCycle("一周"); wdays = [1, 3]; renderWd();
-  $("term").value = "5"; $("grace").value = ""; $("limit").value = "80000"; $("daily").value = "20000"; $("single").value = "8000";
+  $("term").value = "5"; $("limit").value = "80000"; $("daily").value = "20000"; $("single").value = "8000";
   $("validType").value = "限期"; $("validType").classList.remove("empty");
   document.querySelector('[data-k="validTo"]').classList.remove("hidden");
   $("validFrom").value = "2026-11-25"; $("validTo").value = "2027-11-24";
-  document.querySelectorAll(".f.bad").forEach(f => f.classList.remove("bad"));
-  document.querySelectorAll("select.ctl").forEach(s => s.classList.toggle("empty", !s.value));
-  preview(); toast('<div class="t">已填入示例（商户 14374 · 一周两付）</div>');
+  toast('<div class="t">已填入示例（商户 14374 · 一周两付）</div>');
 });
 $("btnBad").addEventListener("click", () => {
   $("btnFill").click();
@@ -536,13 +487,11 @@ $("btnBad").addEventListener("click", () => {
   validate();
   toast('<div class="t" style="color:var(--red)">模拟错误填写已生效</div><ul><li>商户ID 非数字、账期 0、宽限期 400、授信额度 0、有效期跨 3 年、一周两付两个账单日仅隔 1 天</li></ul>');
 });
-$("firstCoop").value = iso(new Date()); $("validFrom").value = iso(new Date());
 renderWd();
 const h = location.hash.slice(1);
 if (h === "filled") $("btnFill").click();
 if (h === "bad") $("btnBad").click();
-if (h === "fixed") { $("btnFill").click(); setCycle("固定天数"); }
-if (h === "clean") { document.body.classList.add("notags"); $("btnTags").textContent = "显示改动标记"; $("btnFill").click(); }
+if (h === "clean") { document.body.classList.add("notags"); $("btnTags").textContent = "显示改动标记"; }
 </script>
 </body>
 </html>

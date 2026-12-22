@@ -54,12 +54,12 @@ td.time { width: 130px; color: var(--muted); font-variant-numeric: tabular-nums;
 <body>
 <div class="wrap">
   <h1>fund 机器人校验节点 · 审批记录展示效果</h1>
-  <div class="sub">提交后由 fund 机器人读取审批单抓取字段，调用 fund 接口取回账户与历史授信数据，以审批意见文本写入流程，供后续审批人查看。</div>
+  <div class="sub">提交后由 fund 机器人读取审批单抓取字段，调用 fund 接口取回账户与历史授信数据，以审批意见文本写入流程供后续审批人查看。<b>机器人没有退回权限</b>：它只写意见并自动通过，是否打回由财务在「财务建议账期」节点决定。</div>
 
   <div class="tabs" id="tabs">
-    <button class="on" data-t="pass" type="button">校验通过（提示级）</button>
-    <button data-t="reject" type="button">校验不通过（自动退回）</button>
-    <button data-t="timeout" type="button">机器人超时降级</button>
+    <button class="on" data-t="pass" type="button">校验通过 · 仅提示</button>
+    <button data-t="reject" type="button">数据冲突 · 待财务打回</button>
+    <button data-t="timeout" type="button">数据获取失败 · 不阻塞</button>
   </div>
 
   <div class="card">
@@ -78,9 +78,9 @@ td.time { width: 130px; color: var(--muted); font-variant-numeric: tabular-nums;
         <span>提交</span><i>›</i><span class="hi">fund 机器人校验</span><i>›</i><span>审批（业务组长）</span><i>›</i><span>财务建议账期</span><i>›</i><span>审批（财务复核）</span><i>›</i><span>董事会代表审批</span><i>›</i><span>法务上传协议</span><i>›</i><span>财务确认账期</span><i>›</i><span>财务登记账期</span>
       </div>
       <ul style="margin-top:12px">
-        <li>机器人节点为<b>自动节点</b>，无需人工点击，处理时限 5 分钟。</li>
-        <li>机器人只读审批单字段与 fund 数据，<b>不修改任何申请值</b>。</li>
-        <li>命中阻断项时机器人自动退回提交人；仅提示项时自动通过并留意见。</li>
+        <li>机器人节点为<b>自动节点</b>，只写意见并自动通过，<b>没有退回权限</b>。</li>
+        <li>命中数据冲突时机器人在意见顶部标注「建议退回」，由财务在「财务建议账期」节点执行打回。</li>
+        <li>节点<b>永不阻塞流程</b>：取数失败或超时也照常通过，意见写明数据未取回，并推送运维告警。</li>
       </ul>
     </div>
     <div class="mini">
@@ -88,7 +88,7 @@ td.time { width: 130px; color: var(--muted); font-variant-numeric: tabular-nums;
       <ul>
         <li>读取：商户ID、子业务、币种、授信额度、单日 / 单笔额度、结算周期类型、账单生成星期、账期、宽限期、账期时效与起止日期。</li>
         <li>调 fund：账户与状态、当前额度 / 已用 / 剩余、现行周期与有效期、未结账单笔数与金额、近 3 条历史授信单。</li>
-        <li>写回：结构化审批意见文本 + 自动同意或退回；同一审批单只处理一次。</li>
+        <li>写回：结构化审批意见文本 + 自动同意；同一审批单同一版本只处理一次，重提后追加新意见。</li>
         <li>降级：fund 接口异常或超时，自动通过并在意见中标注「数据获取失败，请人工核对」，不阻塞流程。</li>
       </ul>
     </div>
@@ -124,9 +124,9 @@ const REJECT = `【fund 数据校验】商户 18002 · 代发 · EUR
 6. 历史授信单（近 3 条）：202612120801 调额 10,000 ｜ 202611252074 首次授信 5,000 ｜ ——
 7. 本单申请：额度 5,000.00 ｜ 结算周期 一周（账单生成 周二）｜ 账期 5 ｜ 宽限 0 ｜ 有效期 2026-12-22 ～ 2027-12-21
 
-<span class="bad">校验结论：不通过，已自动退回提交人。</span>
+<span class="bad">校验结论：存在数据冲突，机器人无退回权限，已标注并自动通过，等待财务在「财务建议账期」节点打回提交人。</span>
 
-<span class="bad">阻断项</span>
+<span class="bad">数据冲突（建议退回）</span>
 ① 币种不匹配：本单 EUR，该商户代发子业务无 EUR 账户 → 请改为 USD。
 ② 授信额度低于当前已用额度：本单 5,000.00，已用 USD 4,860.00 且剩余额度仅 140.00，下调后额度不足支撑在途订单 → 请确认下调幅度或先结清账单。
 
@@ -138,7 +138,7 @@ const REJECT = `【fund 数据校验】商户 18002 · 代发 · EUR
 
 const TIMEOUT = `【fund 数据校验】商户 12469 · 代发 · USD
 
-<span class="warn">校验结论：数据获取超时（5 分钟未返回），已自动放行，请后续审批人人工核对。</span>
+<span class="warn">校验结论：fund 数据获取失败（重试 3 次、累计 5 分钟未返回）。机器人节点不阻塞流程，已自动通过，请后续审批人人工核对 fund 数据。</span>
 
 1. 已读取的本单字段：额度 3,000.00 ｜ 结算周期 固定天数 每 10 天 ｜ 账期 10 ｜ 宽限 0 ｜ 有效期 2026-12-18 ～ 2027-12-31
 2. fund 接口状态：查询超时 3 次（重试 5s / 15s / 30s），未取回账户与账单数据
@@ -147,7 +147,7 @@ const TIMEOUT = `【fund 数据校验】商户 12469 · 代发 · USD
    ② 当前已用额度是否高于本单申请额度 3,000.00；
    ③ 该客户额度状态是否为「逾期」（上次同步值 8,000.00，状态逾期）。
 
-<span class="warn">告警已推送至资金平台运维群，工单号 FUND-20261222-014。</span>`;
+<span class="warn">告警已推送至资金平台运维群，工单号 FUND-20261222-014。流程未被阻塞，但本单在 fund 写入时仍会执行同样的校验，不通过则置「开通失败」。</span>`;
 
 const NODES = {
   pass: [
@@ -159,19 +159,21 @@ const NODES = {
   ],
   reject: [
     { n: "提交", who: "彭颖", c: "p1", res: "g:已提交", at: "12-22 10:05", op: "客户订单增长，申请额度 5,000 美元，账期 5 天。" },
-    { n: "fund 机器人校验", who: "Fund 助手", c: "bot", res: "r:自动退回", at: "12-22 10:05", op: REJECT, robot: true },
+    { n: "fund 机器人校验", who: "Fund 助手", c: "bot", res: "g:自动通过", at: "12-22 10:05", op: REJECT, robot: true },
+    { n: "审批（业务组长）", who: "莫启锐", c: "p2", res: "g:已同意", at: "12-22 10:12", op: "已看到机器人标注的数据冲突，转财务处理。" },
+    { n: "财务建议账期", who: "黄铿", c: "p3", res: "r:已退回", at: "12-22 10:26", op: "币种与账户不符、额度低于已用额度，退回修改：币种改 USD，额度不低于 4,860。" },
     { n: "提交", who: "彭颖", c: "p1", res: "b:重新提交", at: "12-22 10:32", op: "已改为 USD，额度上调至 12,000 美元，账期 5 天。" },
     { n: "fund 机器人校验", who: "Fund 助手", c: "bot", res: "g:自动通过", at: "12-22 10:32", op: "【fund 数据校验】商户 18002 · 代发 · USD\n\n1. 账户：存在，额度状态 已启用\n2. 当前信用额度 USD 5,000.00 ｜ 已用 USD 4,860.00\n3. 本单申请：额度 12,000.00 ｜ 一周（周二）｜ 账期 5 ｜ 宽限 0\n\n<span class=\"ok\">校验结论：通过。</span>\n<span class=\"warn\">提示：额度较当前上调 140%，请财务确认综合评分依据。</span>", robot: true },
     { n: "审批（业务组长）", who: "莫启锐", c: "p2", res: "b:处理中", at: "—", op: "" }
   ],
   timeout: [
     { n: "提交", who: "劳宇媚", c: "p1", res: "g:已提交", at: "12-22 11:02", op: "客户需临时提高账期额度支持发货。" },
-    { n: "fund 机器人校验", who: "Fund 助手", c: "bot", res: "o:超时放行", at: "12-22 11:07", op: TIMEOUT, robot: true },
+    { n: "fund 机器人校验", who: "Fund 助手", c: "bot", res: "g:自动通过", at: "12-22 11:07", op: TIMEOUT, robot: true },
     { n: "审批（业务组长）", who: "莫启锐", c: "p2", res: "g:已同意", at: "12-22 11:20", op: "已人工核对 fund 数据，额度状态逾期属实，同意并提示财务关注。" },
     { n: "财务建议账期", who: "黄铿", c: "p3", res: "b:处理中", at: "—", op: "" }
   ]
 };
-const PILL = { pass: ["g", "审批中 · 机器人校验已通过"], reject: ["r", "已退回提交人"], timeout: ["o", "审批中 · 机器人超时放行"] };
+const PILL = { pass: ["g", "审批中 · 机器人校验通过"], reject: ["o", "审批中 · 机器人标注数据冲突"], timeout: ["o", "审批中 · 机器人未取到数据"] };
 const NO = { pass: "编号：202612220015", reject: "编号：202612220031", timeout: "编号：202612220048" };
 
 function res(p) {

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fund · 发起信用额度调整申请（支持一周两付）</title>
+<style>
+:root {
+  --blue: #1677ff; --bg: #f5f6f8; --line: #f0f0f0; --text: #1f1f1f; --muted: #8c8c8c;
+  --red: #cf1322; --orange: #d46b08;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--text); background: var(--bg); font-size: 13px; }
+button, input, select { font: inherit; color: inherit; }
+.app { display: flex; height: 100%; min-width: 1280px; filter: saturate(1); }
+.rail { width: 64px; background: #001529; color: rgba(255,255,255,.72); display: flex; flex-direction: column; align-items: center; padding: 10px 0; flex: none; }
+.rail .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--blue); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.sider { width: 208px; background: #fff; border-right: 1px solid var(--line); flex: none; padding: 8px 0; }
+.menu-leaf { display: flex; height: 36px; align-items: center; padding: 0 10px; border-radius: 6px; color: #434343; margin: 2px 8px; }
+.menu-leaf.sub { padding-left: 32px; color: #595959; }
+.menu-leaf.active { background: #e6f4ff; color: var(--blue); font-weight: 500; }
+.main { flex: 1; min-width: 0; }
+.top { height: 48px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 16px; }
+.crumb { color: #8c8c8c; }
+.crumb b { color: var(--text); font-weight: 500; }
+.mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; }
+.hidden { display: none !important; }
+.dlg {
+  position: fixed; left: 50%; top: 28px; transform: translateX(-50%); width: min(1180px, calc(100% - 56px));
+  max-height: calc(100% - 56px); background: #fff; border-radius: 8px; z-index: 22; display: flex; flex-direction: column;
+  box-shadow: 0 6px 24px rgba(0,0,0,.18);
+}
+.dlg-hd { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--line); flex: none; }
+.dlg-hd h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.icon-btn { border: 0; background: transparent; font-size: 20px; color: #8c8c8c; }
+.dlg-bd { overflow: auto; padding: 20px 24px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+h3.blk { font-size: 14px; font-weight: 600; margin: 22px 0 12px; display: flex; align-items: center; gap: 8px; }
+h3.blk:first-child { margin-top: 0; }
+h3.blk::before { content: ""; width: 3px; height: 14px; background: var(--blue); border-radius: 2px; }
+.f { margin-bottom: 16px; }
+.f > label { display: block; margin-bottom: 6px; color: #595959; }
+.req::before { content: "* "; color: var(--red); }
+.ctl { width: 100%; height: 34px; border: 1px solid #d9d9d9; border-radius: 6px; padding: 0 11px; background: #fff; outline: none; }
+.ctl:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(22,119,255,.12); }
+select.ctl { appearance: none; padding-right: 28px; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2.2 4.3 6 8.1 9.8 4.3' fill='none' stroke='%238c8c8c' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 10px center; }
+.tip { color: var(--muted); font-size: 12px; margin-top: 6px; line-height: 18px; }
+.err { color: var(--red); font-size: 12px; margin-top: 6px; display: none; }
+.f.bad .ctl, .chips.bad { border-color: var(--red) !important; }
+.f.bad .err { display: block; }
+.box { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: #fff; }
+.box .k { color: var(--muted); }
+.box .row { display: flex; gap: 24px; margin-top: 10px; }
+.box .row div { flex: 1; }
+.box .v { font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { border: 1px solid #d9d9d9; background: #fff; border-radius: 6px; padding: 6px 14px; color: #595959; }
+.seg button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; border: 1px dashed transparent; padding: 2px 0; }
+.chips button { border: 1px solid #d9d9d9; background: #fff; border-radius: 14px; padding: 5px 14px; color: #595959; }
+.chips button.on { border-color: var(--blue); background: #e6f4ff; color: var(--blue); font-weight: 500; }
+.chips button.off { color: #bfbfbf; border-color: #f0f0f0; cursor: not-allowed; }
+.hint2 { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--orange); background: #fff7e6; border: 1px solid #ffd591; border-radius: 4px; padding: 2px 8px; margin-top: 8px; }
+.prev { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: #fafafa; }
+.bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 12px; background: #eef0f3; }
+.bar i { display: block; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.grid4 .k { color: var(--muted); font-size: 12px; }
+.grid4 .v { font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.bills { margin-top: 12px; border-top: 1px dashed #e0e0e0; padding-top: 10px; }
+.bill { display: grid; grid-template-columns: 84px 1fr 1fr 1fr; gap: 10px; padding: 6px 0; font-variant-numeric: tabular-nums; }
+.bill.h { color: var(--muted); font-size: 12px; }
+.bill .n { color: #434343; }
+.dlg-ft { border-top: 1px solid var(--line); padding: 12px 20px; display: flex; justify-content: flex-end; gap: 10px; flex: none; }
+.btn { height: 32px; padding: 0 16px; border-radius: 6px; border: 1px solid #d9d9d9; background: #fff; cursor: pointer; }
+.btn.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chg { display: inline-flex; align-items: center; height: 18px; font-size: 11px; border-radius: 3px; padding: 0 6px; margin-left: 8px; vertical-align: 1px; font-weight: 400; }
+.chg.new { color: #d83931; background: #ffece8; }
+.chg.norm { color: #d46b08; background: #fff7e6; }
+.legend { background: #f7faff; border: 1px solid #d6e4ff; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #4e5969; line-height: 20px; margin-bottom: 16px; }
+.legend b { color: var(--text); }
+.toast { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.16); padding: 12px 18px; z-index: 40; display: none; max-width: 620px; }
+.toast.show { display: block; }
+.toast .t { font-weight: 600; margin-bottom: 4px; }
+.toast ul { margin: 0; padding-left: 18px; color: #4e5969; line-height: 20px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail"><div class="logo">F</div></aside>
+  <aside class="sider">
+    <div class="menu-leaf">商户管理</div>
+    <div class="menu-leaf">交易管理</div>
+    <div class="menu-leaf">业务入账</div>
+    <div class="menu-leaf">额度管理</div>
+    <div class="menu-leaf sub active">信用额度</div>
+    <div class="menu-leaf sub">线下账期审批结果</div>
+  </aside>
+  <div class="main">
+    <div class="top"><div class="crumb">Fund / 商户管理 / <b>信用额度</b></div></div>
+  </div>
+</div>
+
+<div class="mask"></div>
+
+<div class="dlg">
+  <div class="dlg-hd"><h2>发起信用额度调整申请</h2><button class="icon-btn" type="button">×</button></div>
+  <div class="dlg-bd">
+    <div class="legend">
+      <b>本次改动</b>：「账单生成星期」由单选改为<b>多选，最多 2 个</b>，用于支持<b>一周两付</b>（例：每周二、周四各生成一张账单）；周期说明同步展示两张账单的到期日。其余字段与交互保持现状。
+      <span class="chg norm">规范化</span> 账单生成星期 → 多选
+      <span class="chg new">新增</span> 一周两付预览与间隔校验
+    </div>
+
+    <div class="cols">
+      <div>
+        <div class="f">
+          <label class="req">商户名称</label>
+          <select class="ctl" id="mch">
+            <option value="22130">履约：Djileo (Dji***@gmail.com)</option>
+            <option value="14374">代发：Quirin Eric (Qui***@gmail.com)</option>
+            <option value="12489">代发：Marco Vela (Mar***@gmail.com)</option>
+          </select>
+        </div>
+
+        <div class="box">
+          <div class="k">商户信息</div>
+          <div class="row">
+            <div><div class="k">商户 ID：</div><div class="v" id="mId">22130</div></div>
+            <div><div class="k">子业务线：</div><div class="v" id="mBiz">履约</div></div>
+          </div>
+        </div>
+
+        <div class="box" style="margin-top:14px">
+          <div class="k">信用配置预览</div>
+          <div class="v" id="cfg" style="margin-top:10px;font-weight:400">当前账号暂无已生效的信用配置。</div>
+        </div>
+
+        <div class="f" style="margin-top:18px" data-k="group">
+          <label class="req">销售部业务组</label>
+          <select class="ctl" id="group"><option value="">请选择销售部业务组</option><option>凌云组（原吴晶组）</option><option>北斗组（原谢江组）</option><option>问鼎组（原莫启锐组）</option></select>
+          <div class="err">请输入销售部业务组</div>
+        </div>
+
+        <h3 class="blk">信用额度</h3>
+        <div class="f" data-k="limit">
+          <label class="req">设置信用额度</label>
+          <input class="ctl" id="limit" inputmode="decimal" placeholder="请输入设置信用额度" />
+          <div class="tip">为重新设定上限，不是在现有额度上增加</div>
+          <div class="err">请输入设置信用额度</div>
+        </div>
+
+        <h3 class="blk">单日额度</h3>
+        <div class="f">
+          <label>设定单日额度</label>
+          <input class="ctl" id="daily" inputmode="decimal" placeholder="请输入单日额度" />
+          <div class="tip">留空等于不限</div>
+        </div>
+
+        <h3 class="blk">单笔额度</h3>
+        <div class="f">
+          <label>设定单笔额度</label>
+          <input class="ctl" id="single" inputmode="decimal" placeholder="请输入单笔额度" />
+          <div class="tip">留空等于不限</div>
+        </div>
+
+      <div>
+        <h3 class="blk">周期与日期设置</h3>
+        <div class="f" data-k="cycleType">
+          <label class="req">结算周期类型</label>
+          <div class="seg" id="seg">
+            <button type="button" data-v="一周" class="on">一周</button>
+            <button type="button" data-v="两周">两周</button>
+            <button type="button" data-v="三周">三周</button>
+            <button type="button" data-v="一个月">一个月</button>
+            <button type="button" data-v="固定天数">固定天数</button>
+          </div>
+        </div>
+
+        <div class="f" data-k="weekdays" id="wrapWeek">
+          <label class="req">账单生成星期 <span class="chg norm">改多选</span></label>
+          <div class="chips" id="chips"></div>
+          <div class="tip">可单选一个星期，也可选两个实现<b>一周两付</b>（如周二、周四）。选两个时两个星期之间至少间隔 2 天，避免账单过于密集。</div>
+          <div class="hint2 hidden" id="twice">已启用一周两付：每周生成 2 张账单</div>
+          <div class="err" id="weekErr">请选择账单生成星期</div>
+        </div>
+
+        <div class="f hidden" data-k="monthday" id="wrapMonth">
+          <label class="req">账单生成日（每月几号）</label>
+          <select class="ctl" id="monthday"><option value="">请选择</option><option>1 号</option><option>5 号</option><option>10 号</option><option>15 号</option><option>20 号</option><option>25 号</option><option>28 号</option></select>
+          <div class="tip">仅支持 1 至 28 号，避免月末无效日</div>
+          <div class="err">请选择账单生成日</div>
+        </div>
+
+        <div class="f hidden" data-k="fixedlen" id="wrapFixed">
+          <label class="req">周期长度（天）与开始结算日期</label>
+          <div style="display:flex;gap:12px">
+            <input class="ctl" id="fixedlen" inputmode="numeric" placeholder="周期天数（1-365）" />
+            <input class="ctl" id="fixedstart" type="date" />
+          </div>
+          <div class="err">周期长度须为 1 至 365 的整数</div>
+        </div>
+
+        <div class="f" data-k="term">
+          <label class="req">账期（天）</label>
+          <input class="ctl" id="term" inputmode="numeric" placeholder="请输入账期 (1-365)" />
+          <div class="tip">每张账单生成后 N 天到期</div>
+          <div class="err">账期须为 1 至 365 的整数</div>
+        </div>
+
+        <div class="f">
+          <label>宽限期（天）</label>
+          <input class="ctl" id="grace" inputmode="numeric" placeholder="请输入宽限期 (1-365)" />
+          <div class="tip">留空等于无宽限期</div>
+        </div>
+
+        <h3 class="blk">周期说明 <span style="font-size:12px;color:#8c8c8c;font-weight:400">?</span></h3>
+        <div class="prev">
+          <div class="bar"><i id="b1" style="background:#7aa7ff"></i><i id="b2" style="background:#95d475"></i><i id="b3" style="background:#ffa39e"></i></div>
+          <div class="grid4">
+            <div><div class="k" id="k1">一周</div><div class="v" id="v1">7天</div></div>
+            <div><div class="k">账期</div><div class="v" id="v2">—</div></div>
+            <div><div class="k">宽限期</div><div class="v" id="v3">0天</div></div>
+            <div><div class="k">本期结算周期</div><div class="v" id="v4">—</div></div>
+          </div>
+          <div class="bills">
+            <div class="bill h"><span>账单</span><span>结算周期</span><span>账单生成</span><span>付款截止 / 宽限截止</span></div>
+            <div id="billRows"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="dlg-ft">
+    <button class="btn" type="button">取消</button>
+    <button class="btn pri" type="button" id="ok">确认</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WD = ["周一","周二","周三","周四","周五","周六","周日"];
+const CFG = {
+  "22130": { id: "22130", biz: "履约", text: "当前账号暂无已生效的信用配置。" },
+  "14374": { id: "14374", biz: "代发", text: "USD 80,000.00（已用 USD 19,322.80）· 一周 · 账单生成周二 · 账期 5 天" },
+  "12489": { id: "12489", biz: "代发", text: "已过期，信用额度 0.00 · 未结账单 1 笔 USD 8,400.00" }
+};
+let cycle = "一周", days = [1];
+const $ = id => document.getElementById(id);
+const iso = d => d.toISOString().slice(0, 10);
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+function renderChips() {
+  $("chips").innerHTML = WD.map((w, i) => {
+    const on = days.includes(i);
+    const off = !on && days.length >= 2;
+    return '<button type="button" class="' + (on ? "on" : off ? "off" : "") + '" data-i="' + i + '"' + (off ? " disabled" : "") + '>' + w + '</button>';
+  }).join("");
+  $("twice").classList.toggle("hidden", days.length !== 2);
+}
+
+function pick(i) {
+  if (days.includes(i)) { if (days.length > 1) days = days.filter(x => x !== i); }
+  else if (days.length < 2) days.push(i);
+  days.sort((a, b) => a - b);
+  renderChips(); preview();
+}
+
+function setCycle(v) {
+  cycle = v;
+  document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("wrapWeek").classList.toggle("hidden", v !== "一周" && v !== "两周" && v !== "三周");
+  $("wrapMonth").classList.toggle("hidden", v !== "一个月");
+  $("wrapFixed").classList.toggle("hidden", v !== "固定天数");
+  preview();
+}
+
+function gapOK() {
+  if (days.length !== 2) return true;
+  const g = Math.min(Math.abs(days[0] - days[1]), 7 - Math.abs(days[0] - days[1]));
+  return g >= 2;
+}
+
+function nextWeekday(from, idx) {
+  const d = new Date(from);
+  let delta = (idx - d.getDay() + 7) % 7;
+  if (delta === 0) delta = 7;
+  return addDays(d, delta);
+}
+
+function preview() {
+  const term = parseInt($("term").value, 10);
+  const grace = parseInt($("grace").value, 10) || 0;
+  const len = ({ "一周": 7, "两周": 14, "三周": 21 })[cycle] || (cycle === "一个月" ? 30 : parseInt($("fixedlen").value, 10));
+  $("k1").textContent = cycle; $("v1").textContent = len ? len + "天" : "—";
+  $("v2").textContent = term ? term + "天" : "—"; $("v3").textContent = grace + "天";
+  const total = (len || 7) + (term || 0) + grace;
+  $("b1").style.width = ((len || 7) / total * 100) + "%";
+  $("b2").style.width = ((term || 0) / total * 100) + "%";
+  $("b3").style.width = (grace / total * 100) + "%";
+
+  const today = new Date();
+  let rows = "";
+  if (cycle === "一个月") {
+    const md = parseInt(($("monthday").value || "1 号"), 10);
+    const gen = new Date(today.getFullYear(), today.getMonth() + (today.getDate() > md ? 1 : 0), md);
+    rows = billRow("账单 1", iso(addDays(gen, -30)) + " ～ " + iso(addDays(gen, -1)), iso(gen), term, grace);
+    $("v4").textContent = iso(addDays(gen, -30)) + " ～ " + iso(addDays(gen, -1));
+  } else if (cycle === "固定天数") {
+    const st = $("fixedstart").value || iso(today);
+    const gen = addDays(st, (len || 7));
+    rows = billRow("账单 1", st + " ～ " + iso(addDays(gen, -1)), iso(gen), term, grace);
+    $("v4").textContent = st + " ～ " + iso(addDays(gen, -1));
+  } else {
+    const picks = (cycle === "一周" ? days : days.slice(0, 1));
+    if (!picks.length) { $("v4").textContent = "—"; $("billRows").innerHTML = ""; return; }
+    const gens = picks.map(i => nextWeekday(today, i)).sort((a, b) => a - b);
+    $("v4").textContent = iso(addDays(gens[0], -(len || 7))) + " ～ " + iso(addDays(gens[0], -1));
+    rows = gens.map((g, n) => {
+      const span = gens.length > 1 ? Math.round(len / gens.length) : len;
+      return billRow("账单 " + (n + 1), iso(addDays(g, -span)) + " ～ " + iso(addDays(g, -1)), iso(g), term, grace);
+    }).join("");
+  }
+  $("billRows").innerHTML = rows;
+}
+
+function billRow(name, period, gen, term, grace) {
+  const due = term ? iso(addDays(new Date(gen), term)) : "—";
+  const gEnd = term ? iso(addDays(new Date(gen), term + (grace || 0))) : "—";
+  return '<div class="bill"><span class="n">' + name + '</span><span>' + period + '</span><span style="color:#1677ff">' + gen + '</span><span>' + due + ' / ' + gEnd + '</span></div>';
+}
+
+$("chips").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) pick(+b.dataset.i); });
+$("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setCycle(b.dataset.v); });
+["term","grace","fixedlen","monthday"].forEach(id => $(id).addEventListener("input", preview));
+$("mch").addEventListener("change", () => {
+  const c = CFG[$("mch").value];
+  $("mId").textContent = c.id; $("mBiz").textContent = c.biz; $("cfg").textContent = c.text;
+});
+$("ok").addEventListener("click", () => {
+  const errs = [];
+  const bad = (k, cond, msg) => { document.querySelector('[data-k="' + k + '"]').classList.toggle("bad", cond); if (cond) errs.push(msg); };
+  bad("group", !$("group").value, "请输入销售部业务组");
+  bad("limit", !parseFloat($("limit").value), "请输入设置信用额度");
+  const term = parseInt($("term").value, 10);
+  bad("term", !(term >= 1 && term <= 365), "账期须为 1 至 365 的整数");
+  if (cycle === "一周" || cycle === "两周" || cycle === "三周") {
+    document.querySelector('[data-k="weekdays"]').classList.toggle("bad", days.length === 0);
+    if (!days.length) errs.push("请选择账单生成星期");
+    if (days.length === 2 && !gapOK()) { $("weekErr").textContent = "两个账单生成日之间至少间隔 2 天"; document.querySelector('[data-k="weekdays"]').classList.add("bad"); errs.push("两个账单生成日之间至少间隔 2 天"); }
+    else if (days.length === 2 && cycle !== "一周") { $("weekErr").textContent = "一周两付仅支持结算周期类型为一周"; document.querySelector('[data-k="weekdays"]').classList.add("bad"); errs.push("一周两付仅支持结算周期类型为一周"); }
+    else $("weekErr").textContent = "请选择账单生成星期";
+  }
+  $("toast").innerHTML = errs.length
+    ? '<div class="t" style="color:var(--red)">无法提交</div><ul>' + errs.map(x => "<li>" + x + "</li>").join("") + "</ul>"
+    : '<div class="t" style="color:#389e0d">已提交审批' + (days.length === 2 ? "（一周两付：每周 " + days.map(i => WD[i]).join("、") + " 生成账单）" : "") + '</div>';
+  $("toast").classList.add("show");
+  setTimeout(() => $("toast").classList.remove("show"), 4200);
+});
+$("limit").value = "105000"; $("term").value = "7"; $("daily").value = "15000";
+
+renderChips(); setCycle("一周"); preview();
+const h = location.hash.slice(1);
+if (h === "twice") { pick(1); pick(3); $("group").value = "凌云组（原吴晶组）"; $("limit").value = "30000"; $("term").value = "5"; preview(); }
+if (h === "month") setCycle("一个月");
+if (h === "invalid") { $("group").value = ""; $("limit").value = ""; $("term").value = "0"; pick(1); pick(2); $("ok").click(); }
+document.querySelector(".dlg-bd").scrollTop = 0;
+</script>
+</body>
+</html>

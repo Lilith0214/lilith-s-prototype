@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fund · 线下账期审批结果</title>
+<style>
+:root {
+  --blue: #1677ff; --blue-h: #4096ff; --bg: #f5f6f8; --line: #f0f0f0;
+  --text: #1f1f1f; --muted: #8c8c8c; --green: #389e0d; --red: #cf1322; --orange: #d46b08;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text); background: var(--bg); font-size: 13px;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.app { display: flex; height: 100%; min-width: 1280px; }
+.rail { width: 64px; background: #001529; color: rgba(255,255,255,.72); display: flex; flex-direction: column; align-items: center; padding: 10px 0; flex: none; gap: 4px; }
+.rail .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--blue); color: #fff; display: grid; place-items: center; font-weight: 700; margin-bottom: 8px; }
+.rail .nav-ico { width: 56px; border: 0; background: transparent; color: rgba(255,255,255,.65); border-radius: 6px; padding: 8px 0 6px; line-height: 1.15; }
+.rail .nav-ico b { display: block; font-size: 12px; font-weight: 500; }
+.rail .nav-ico.active { background: var(--blue); color: #fff; }
+.sider { width: 208px; background: #fff; border-right: 1px solid var(--line); flex: none; overflow: auto; padding: 8px 0 24px; }
+.menu-group { margin: 2px 8px; }
+.menu-title, .menu-leaf { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 6px; color: #434343; line-height: 36px; }
+.menu-title { color: #1f1f1f; }
+.menu-leaf.sub { padding-left: 32px; color: #595959; }
+.menu-leaf.active { background: #e6f4ff; color: var(--blue); font-weight: 500; }
+.chev { margin-left: auto; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid #bfbfbf; }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.top { height: 48px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 16px; gap: 12px; flex: none; }
+.crumb { color: #8c8c8c; white-space: nowrap; }
+.crumb b { color: var(--text); font-weight: 500; }
+.spacer { flex: 1; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #1677ff; color: #fff; display: grid; place-items: center; font-size: 12px; }
+.tabs { background: #fff; display: flex; padding: 0 12px; border-bottom: 1px solid var(--line); flex: none; gap: 2px; }
+.tabs .tab { border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 10px 14px; margin-bottom: -1px; color: #595959; display: inline-flex; align-items: center; gap: 6px; }
+.tabs .tab.on { color: var(--blue); border-bottom-color: var(--blue); }
+.tabs .cnt { font-size: 12px; color: #8c8c8c; }
+.tabs .tab.on .cnt { color: var(--blue); }
+.content { padding: 12px; overflow: auto; flex: 1; min-height: 0; }
+.panel { background: #fff; border-radius: 8px; }
+.filters { padding: 16px 16px 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; align-items: end; }
+.filters.collapsed .extra { display: none; }
+.field label { display: block; margin-bottom: 6px; color: #595959; line-height: 20px; }
+.field input, .field select { width: 100%; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px; padding: 0 10px; background: #fff; outline: none; }
+.field select { appearance: none; padding-right: 28px; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2.2 4.3 6 8.1 9.8 4.3' fill='none' stroke='%238c8c8c' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 10px center; }
+.field input:focus, .field select:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(22,119,255,.12); }
+.range { display: flex; align-items: center; gap: 8px; }
+.range input { flex: 1; min-width: 0; }
+.range span { color: #8c8c8c; }
+.switch { display: inline-flex; align-items: center; gap: 8px; height: 32px; color: #595959; }
+.switch i { width: 34px; height: 18px; border-radius: 10px; background: #bfbfbf; position: relative; transition: .2s; flex: none; }
+.switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: .2s; }
+.switch.on i { background: var(--blue); }
+.switch.on i::after { left: 18px; }
+.actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.btn { height: 32px; padding: 0 15px; border-radius: 6px; border: 1px solid #d9d9d9; background: #fff; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.primary:hover { background: var(--blue-h); border-color: var(--blue-h); }
+.btn.ghost { border-color: transparent; color: var(--blue); background: transparent; padding: 0 4px; }
+.btn.sm { height: 26px; padding: 0 10px; font-size: 12px; }
+.btn:disabled { color: #bfbfbf; background: #f5f5f5; border-color: #d9d9d9; cursor: not-allowed; }
+.table-panel { margin-top: 12px; padding-bottom: 8px; }
+.table-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 10px; }
+.table-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.table-scroll { overflow: auto; }
+table { border-collapse: separate; border-spacing: 0; min-width: 1720px; width: 100%; }
+th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; background: #fff; }
+th { background: #fafafa; color: #595959; font-weight: 500; position: sticky; top: 0; z-index: 1; }
+tbody tr:hover td { background: #fafafa; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.mono, th.mono { font-variant-numeric: tabular-nums; }
+.stick-r { position: sticky; right: 0; z-index: 2; box-shadow: -6px 0 8px -6px rgba(0,0,0,.15); }
+th.stick-r { z-index: 3; background: #fafafa; }
+.link { border: 0; background: none; color: var(--blue); padding: 0; line-height: 20px; }
+.link:hover { color: var(--blue-h); }
+.tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; font-size: 12px; border: 1px solid transparent; line-height: 20px; }
+.tag.blue { color: #1677ff; background: #e6f4ff; border-color: #91caff; }
+.tag.green { color: #389e0d; background: #f6ffed; border-color: #b7eb8f; }
+.tag.red { color: #cf1322; background: #fff1f0; border-color: #ffa39e; }
+.tag.gray { color: #595959; background: #fafafa; border-color: #d9d9d9; }
+.tag.orange { color: #d46b08; background: #fff7e6; border-color: #ffd591; }
+.tag.purple { color: #531dab; background: #f9f0ff; border-color: #d3adf7; }
+.diff { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.diff.warn { color: var(--orange); }
+.diff.bad { color: var(--red); }
+.diff.ok { color: #bfbfbf; }
+.sub { color: var(--muted); font-size: 12px; }
+.fail-ico { color: var(--red); cursor: help; font-size: 12px; }
+.money { font-weight: 600; font-variant-numeric: tabular-nums; }
+.pager { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 12px 16px 8px; color: #595959; }
+.pager select { height: 32px; border: 1px solid #d9d9d9; border-radius: 6px; padding: 0 8px; background: #fff; }
+.pages { display: flex; gap: 4px; }
+.pages button { min-width: 32px; height: 32px; border: 1px solid #d9d9d9; background: #fff; border-radius: 6px; color: #595959; }
+.pages button.on { border-color: var(--blue); color: var(--blue); }
+.mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: none; }
+.mask.show { display: block; }
+.drawer { position: fixed; top: 0; right: 0; height: 100%; width: 760px; max-width: 100%; background: #fff; z-index: 21; transform: translateX(100%); transition: transform .2s ease; display: flex; flex-direction: column; box-shadow: -6px 0 16px rgba(0,0,0,.08); }
+.drawer.show { transform: translateX(0); }
+.drawer-hd, .modal-hd { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--line); flex: none; }
+.drawer-hd h2, .modal-hd h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.drawer-hd .tags { display: flex; gap: 6px; margin-left: 10px; }
+.icon-btn { border: 0; background: transparent; font-size: 20px; color: #8c8c8c; line-height: 1; padding: 4px; }
+.drawer-bd { overflow: auto; padding: 16px 24px 32px; }
+.drawer-ft { border-top: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 8px; justify-content: flex-end; flex: none; }
+.sec { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.card { border: 1px solid #f0f0f0; border-radius: 8px; padding: 12px 14px; background: #fff; }
+.card .k { color: #8c8c8c; margin-bottom: 8px; font-size: 12px; }
+.card .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card .v small { font-size: 12px; font-weight: 400; color: #8c8c8c; margin-left: 4px; }
+table.cmp { min-width: 0; }
+table.cmp th, table.cmp td { white-space: normal; padding: 10px 12px; }
+table.cmp .f { color: #595959; width: 132px; }
+table.cmp .fin { font-weight: 600; }
+table.cmp .fund { color: #434343; }
+.chg { color: var(--orange); font-size: 12px; margin-left: 6px; }
+.chg.bad { color: var(--red); }
+.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 8px; }
+.bar i { display: block; }
+.bar .b1 { background: var(--blue); }
+.bar .b2 { background: #52c41a; }
+.bar .b3 { background: #ff4d4f; }
+.legend { display: flex; gap: 16px; color: #595959; font-size: 12px; }
+.legend em { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+.rule { background: #fafafa; border-radius: 8px; padding: 14px 16px; }
+.rule .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.rule .k { color: #8c8c8c; font-size: 12px; margin-bottom: 4px; }
+.rule .v { font-variant-numeric: tabular-nums; }
+.rule .desc { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #e5e6eb; color: #434343; }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.kv .k { display: block; color: #8c8c8c; margin-bottom: 4px; }
+.kv .v { display: block; line-height: 22px; word-break: break-all; }
+.file { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); background: #f5faff; border: 1px solid #d6e8ff; border-radius: 6px; padding: 4px 10px; }
+.steps { list-style: none; margin: 8px 0 0; padding: 0; }
+.step { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; position: relative; min-height: 50px; }
+.step:not(:last-child) .dot::after { content: ""; position: absolute; left: 5px; top: 16px; width: 1px; height: calc(100% - 8px); background: #e5e6eb; }
+.dot { width: 11px; height: 11px; border-radius: 50%; margin-top: 4px; background: #d9d9d9; position: relative; }
+.step.done .dot { background: #52c41a; }
+.step.current .dot { background: var(--blue); box-shadow: 0 0 0 3px rgba(22,119,255,.15); }
+.step.wait .dot { background: #d9d9d9; }
+.step .who { color: #1f1f1f; }
+.step .meta { color: #8c8c8c; margin-top: 2px; }
+.step time { color: #8c8c8c; white-space: nowrap; }
+.hint { margin: 14px 0 0; color: #8c8c8c; line-height: 20px; }
+.modal { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); width: min(760px, calc(100% - 80px)); max-height: calc(100% - 128px); background: #fff; border-radius: 8px; z-index: 22; display: none; flex-direction: column; box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+.modal.show { display: flex; }
+.modal-bd { padding: 16px 20px; overflow: auto; }
+.modal-note { color: #595959; margin: 0 0 12px; line-height: 20px; }
+.modal-ft { border-top: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 8px; justify-content: flex-end; flex: none; }
+.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.12); padding: 10px 16px; z-index: 40; display: none; }
+.toast.show { display: block; }
+.note { background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px; padding: 10px 12px; color: #614700; line-height: 20px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="logo">F</div>
+    <button class="nav-ico" type="button"><b>工作台</b></button>
+    <button class="nav-ico active" type="button"><b>Fund</b></button>
+  </aside>
+
+  <aside class="sider">
+    <div class="menu-group"><div class="menu-leaf">商户管理</div></div>
+    <div class="menu-group"><div class="menu-title">交易管理 <i class="chev"></i></div></div>
+    <div class="menu-group"><div class="menu-title">业务入账 <i class="chev"></i></div></div>
+    <div class="menu-group">
+      <div class="menu-title">额度管理 <i class="chev"></i></div>
+      <div class="menu-leaf sub">信用额度</div>
+      <div class="menu-leaf sub active">线下账期审批结果</div>
+      <div class="menu-leaf sub">账期规则配置</div>
+    </div>
+    <div class="menu-group"><div class="menu-title">汇率管理 <i class="chev"></i></div></div>
+    <div class="menu-group"><div class="menu-title">账户管理 <i class="chev"></i></div></div>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <div class="crumb">Fund / 额度管理 / <b>线下账期审批结果</b></div>
+      <div class="spacer"></div>
+      <span class="sub">数据源：飞书《客户授信账期申请（新）》 · 每 10 分钟同步</span>
+      <button class="btn sm" type="button" id="btn-sync">立即同步</button>
+      <div class="avatar">铭</div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="all" type="button">全部 <span class="cnt">8</span></button>
+      <button class="tab" data-tab="approving" type="button">审批中 <span class="cnt">1</span></button>
+      <button class="tab" data-tab="pending" type="button">待开通 <span class="cnt">2</span></button>
+      <button class="tab" data-tab="opened" type="button">已开通 <span class="cnt">3</span></button>
+      <button class="tab" data-tab="failed" type="button">开通失败 <span class="cnt">1</span></button>
+      <button class="tab" data-tab="expired" type="button">已失效 <span class="cnt">1</span></button>
+    </div>
+
+    <div class="content">
+      <div class="panel filters collapsed" id="filters">
+        <div class="field"><label>飞书审批单号</label><input placeholder="请输入审批单号" /></div>
+        <div class="field"><label>商户ID</label><input placeholder="多个用逗号分隔" /></div>
+        <div class="field"><label>商户名称</label><input placeholder="请输入商户名称" /></div>
+        <div class="field"><label>子业务</label><select><option>全部</option><option>代发</option><option>广告</option><option>履约</option></select></div>
+        <div class="field"><label>币种</label><select><option>全部</option><option>USD</option><option>EUR</option><option>CNY</option></select></div>
+
+        <div class="field extra"><label>业务组</label><select><option>全部</option><option>北斗组（原谢江组）</option><option>问鼎组（原莫启锐组）</option><option>惊鸿组（原冯媛组）</option><option>鸿鹄组（原卢芳组）</option><option>A组（原费萍萍组）</option><option>默行组（原王舒浩组）</option></select></div>
+        <div class="field extra"><label>申请类型</label><select><option>全部</option><option>首次授信</option><option>调额</option><option>账期变更</option><option>仅更新额度</option></select></div>
+        <div class="field extra"><label>开通状态</label><select><option>全部</option><option>待开通</option><option>已开通</option><option>开通失败</option><option>已失效</option><option>已作废</option></select></div>
+        <div class="field extra"><label>飞书状态</label><select><option>全部</option><option>审批中</option><option>已通过</option><option>已驳回</option><option>已撤销</option></select></div>
+        <div class="field extra"><label>差异</label><select><option>全部</option><option>核定值≠申请值</option><option>核定值≠fund现值</option><option>无差异</option></select></div>
+
+        <div class="field extra"><label>申请时间</label><div class="range"><input placeholder="开始日期" /><span>至</span><input placeholder="结束日期" /></div></div>
+        <div class="field extra"><label>开通时间</label><div class="range"><input placeholder="开始日期" /><span>至</span><input placeholder="结束日期" /></div></div>
+        <div class="field extra"><label>申请人</label><input placeholder="请输入姓名" /></div>
+        <div class="field extra"><label>核定人</label><input placeholder="请输入姓名" /></div>
+        <div class="field extra"><label>仅看待开通超时（大于24小时）</label><div><span class="switch" id="sw-timeout"><i></i>关</span></div></div>
+
+        <div class="actions">
+          <button class="btn ghost" type="button" id="btn-more">展开筛选</button>
+          <button class="btn" type="button">重置</button>
+          <button class="btn primary" type="button">查询</button>
+        </div>
+      </div>
+
+      <div class="panel table-panel">
+        <div class="table-head">
+          <h3>审批结果列表</h3>
+          <span class="sub" id="rowcount"></span>
+          <div class="spacer"></div>
+          <button class="btn sm" type="button">列配置</button>
+          <button class="btn sm" type="button">导出数据</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>飞书审批单号</th>
+                <th>申请类型</th>
+                <th>商户ID</th>
+                <th>商户名称</th>
+                <th>子业务</th>
+                <th>币种</th>
+                <th class="num">核定授信额度</th>
+                <th class="num">单日 / 单笔额度</th>
+                <th>结算周期</th>
+                <th class="num">账期（天）</th>
+                <th class="num">宽限期（天）</th>
+                <th>授信有效期</th>
+                <th>差异</th>
+                <th>飞书状态</th>
+                <th>开通状态</th>
+                <th>申请人 / 申请时间</th>
+                <th>核定人 / 开通人</th>
+                <th class="stick-r">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span>共 8 条记录</span>
+          <select><option>20条/页</option><option>50条/页</option></select>
+          <div class="pages"><button type="button">«</button><button class="on" type="button">1</button><button type="button">»</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+
+<div class="drawer" id="drawer">
+  <div class="drawer-hd">
+    <div style="display:flex;align-items:center">
+      <h2 id="d-title">审批详情</h2>
+      <div class="tags" id="d-tags"></div>
+    </div>
+    <button class="icon-btn" type="button" id="d-close">×</button>
+  </div>
+  <div class="drawer-bd" id="d-body"></div>
+  <div class="drawer-ft" id="d-foot"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-hd"><h2>确认开通授信</h2><button class="icon-btn" type="button" id="m-close">×</button></div>
+  <div class="modal-bd" id="m-body"></div>
+  <div class="modal-ft">
+    <button class="btn" type="button" id="m-cancel">取消</button>
+    <button class="btn primary" type="button" id="m-ok">确认开通</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FLOW = [
+  ["提交", "业务专员"],
+  ["审批（业务组长）", "业务组长"],
+  ["财务建议账期", "黄铿"],
+  ["审批（财务复核）", "欧亚菲"],
+  ["董事会代表审批", "李耀玮"],
+  ["法务上传协议", "关惠琳"],
+  ["财务确认账期", "黄铿"],
+  ["财务登记账期", "康兴颖"]
+];
+const FIN_WHO = ["姚偶虹", "冯媛", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"];
+function mkNodes(cur, who, times, opinions) {
+  return FLOW.map(([n, role], i) => {
+    const st = i < cur ? "done" : (i === cur ? "current" : "wait");
+    const base = i === 0 ? "已提交" : "已同意";
+    let res;
+    if (i < cur) res = opinions[i] ? (/^(已同意|已提交)/.test(opinions[i]) ? opinions[i] : base + " · " + opinions[i]) : base;
+    else if (i === cur) res = opinions[i] || "处理中";
+    else res = "待处理";
+    return { n, who: (who && who[i]) || role, res, at: (times && times[i]) || "—", s: st };
+  });
+}
+
+const DATA = [
+  {
+    no: "202612181337", inst: "7720531059201231814", type: "调额", merchant: "14374", name: "Quirin Eric",
+    biz: "代发", ccy: "USD", group: "北斗组（原谢江组）",
+    req: { limit: "80,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "申请时未填 · 核定限期 12 个月", pay: "账期到期统一付" },
+    fin: { limit: "80,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "2026-11-25 起 · 限至 2027-11-24", pay: "账期到期统一付" },
+    fund: { limit: "80,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "限至 2027-11-25", pay: "账期到期统一付" },
+    fundNow: { limit: "80,000.00", used: "19,322.80", remain: "60,677.20", status: "已启用" },
+    feishu: "已通过", state: "已开通", diff: "ok",
+    applicant: "谢江", applyAt: "2026-12-18 14:44", finUser: "黄铿", finAt: "2026-12-18 17:02", openUser: "黎伟铭", openAt: "2026-12-18 19:29", fail: "",
+    rule: { text: "每 7 天归集为一张账单，账单生成后 5 天到期，宽限期 0 天。", period: "2026-12-19 ～ 2026-12-25", bill: "2026-12-26", due: "2026-12-31", graceEnd: "2026-12-31", seg: [40, 35, 25] },
+    agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
+    nodes: mkNodes(8, ["谢江", "马建伟", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["12-18 14:44", "12-18 15:20", "12-18 17:02", "12-18 18:11", "12-18 19:05", "—", "12-18 19:20", "12-18 19:29"],
+      { 2: "账期由申请的 7 天核定为 5 天", 4: "同意", 5: "无需协议，跳过", 7: "已回写 fund 开通结果" })
+  },
+  {
+    no: "202612182119", inst: "7720591191096609741", type: "首次授信", merchant: "12469", name: "Nora Vance",
+    biz: "代发", ccy: "USD", group: "惊鸿组（原冯媛组）",
+    req: { limit: "3,000.00 USD", daily: "—", single: "—", cycleType: "未选择", cycle: "原文「快达到3000美金安排客户支付」", term: "—", grace: "—", loop: "—", valid: "2026-12-18 起 · 限至 2027-12-31", pay: "原文「达到额度即安排付款」" },
+    fin: { limit: "3,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 10 天", term: "10", grace: "—", loop: "循环", valid: "2026-12-18 起 · 限至 2027-12-31", pay: "账期到期统一付" },
+    fund: { limit: "8,000.00", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
+    fundNow: { limit: "8,000.00", used: "0.00", remain: "8,000.00", status: "逾期" },
+    feishu: "已通过", state: "待开通", diff: "bad",
+    applicant: "姚偶虹", applyAt: "2026-12-18 18:38", finUser: "黄铿", finAt: "2026-12-21 11:57", openUser: "—", openAt: "—", fail: "",
+    rule: { text: "每 10 天归集为一张账单，账单生成后 10 天到期，宽限期 0 天。", period: "2026-12-22 ～ 2026-12-31", bill: "2027-01-01", due: "2027-01-11", graceEnd: "2027-01-11", seg: [45, 35, 20] },
+    agree: { need: "是", signed: "是", counter: "Vance Studio LLC", seal: "BESTTECH LIMITED", files: ["账期协议-12469.pdf"] },
+    nodes: mkNodes(7, FIN_WHO,
+      ["12-18 18:38", "12-18 19:19", "12-19 18:10", "12-19 19:56", "12-21 10:37", "12-21 11:54", "12-21 11:57"],
+      { 1: "已同意（秒批）", 2: "客户信用等级良好+40分，历史最高等级A，最新等级D+20分，总分60分。建议授信10天3000美金账期", 4: "附 2 张图", 6: "确认核定账期 10 天", 7: "待 fund 开通后自动回写" })
+  },
+  {
+    no: "202612130205", inst: "7718423449497357551", type: "首次授信", merchant: "16800", name: "Hugo Chemouili",
+    biz: "代发", ccy: "USD", group: "A组（原费萍萍组）",
+    req: { limit: "40,000.00 USD", daily: "—", single: "—", cycleType: "未选择", cycle: "原文「无限期」", term: "—", grace: "—", loop: "—", valid: "2026-12-13 起 · 不限期", pay: "原文「一周两付」" },
+    fin: { limit: "40,000.00 USD", daily: "—", single: "—", cycleType: "一周", cycle: "每周归集一次", term: "1", grace: "—", loop: "循环", valid: "2026-12-13 起 · 限至 2027-12-12", pay: "留档：一周两付（周二、周五）" },
+    fund: { limit: "—", daily: "—", single: "—", cycleType: "—", cycle: "—", term: "—", grace: "—", loop: "—", valid: "—", pay: "—" },
+    fundNow: { limit: "0.00", used: "0.00", remain: "0.00", status: "未开通" },
+    feishu: "已通过", state: "待开通", diff: "warn",
+    applicant: "陈琛", applyAt: "2026-12-12 22:30", finUser: "黄铿", finAt: "2026-12-13 11:20", openUser: "—", openAt: "—", fail: "",
+    rule: { text: "每周归集为一张账单，账单生成后 1 天到期，无宽限期。申请原文「一周两付（周二、周五）」fund 无对应枚举，已留档待确认映射。", period: "2026-12-14 ～ 2026-12-20", bill: "2026-12-21", due: "2026-12-22", graceEnd: "2026-12-22", seg: [55, 25, 20] },
+    agree: { need: "是", signed: "否", counter: "Chronos", seal: "BESTTECH LIMITED", files: ["与客户约视频会议.png"] },
+    nodes: mkNodes(7, ["陈琛", "费萍萍", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["12-12 22:30", "12-13 09:10", "12-13 11:20", "12-13 15:02", "12-14 10:12", "12-14 14:20", "12-14 15:00"],
+      { 2: "申请值「无限期」无法解析，已按周补定结算周期与付款日", 5: "已上传账期协议", 7: "待 fund 开通后自动回写" })
+  },
+  {
+    no: "202612120801", inst: "7717987977280146630", type: "调额", merchant: "18002", name: "Ruben",
+    biz: "代发", ccy: "USD", group: "问鼎组（原莫启锐组）",
+    req: { limit: "10,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "2026-12-12 起 · 申请原文「不限期」", pay: "账期到期统一付" },
+    fin: { limit: "10,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "2026-12-12 起 · 限至 2027-12-11", pay: "账期到期统一付" },
+    fund: { limit: "5,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
+    fundNow: { limit: "5,000.00", used: "4,860.00", remain: "140.00", status: "已启用" },
+    feishu: "已通过", state: "开通失败", diff: "bad",
+    applicant: "彭颖", applyAt: "2026-12-12 10:12", finUser: "黄铿", finAt: "2026-12-12 16:40", openUser: "—", openAt: "—",
+    fail: "商户 18002 缺少代发币种账户（当前仅有履约账户），无法写入授信额度",
+    rule: { text: "每 7 天归集为一张账单，账单生成后 7 天到期，宽限期 0 天。", period: "2026-12-13 ～ 2026-12-19", bill: "2026-12-20", due: "2026-12-27", graceEnd: "2026-12-27", seg: [40, 35, 25] },
+    agree: { need: "是", signed: "否", counter: "Meridian Arc LLC", seal: "BESTTECH LIMITED", files: ["20261211-ruben.jpg"] },
+    nodes: mkNodes(7, ["彭颖", "莫启锐", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["12-12 10:12", "12-12 11:05", "12-12 16:40", "12-12 17:50", "12-13 10:20", "12-13 14:00", "12-13 15:10"],
+      { 2: "客户希望 15k，核定 10k", 7: "待处理 · fund 写入失败：币种账户不存在" })
+  },
+  {
+    no: "202612140122", inst: "7718322092873731361", type: "首次授信", merchant: "17496", name: "Liam Ortega",
+    biz: "代发", ccy: "USD", group: "鸿鹄组（原卢芳组）",
+    req: { limit: "20,000.00 USD", daily: "—", single: "—", cycleType: "一个月", cycle: "每月归集一次", term: "30", grace: "15", loop: "循环", valid: "限期 12 个月", pay: "账期到期统一付" },
+    fin: { limit: "20,000.00 USD", daily: "10,000.00 USD", single: "5,000.00 USD", cycleType: "一个月", cycle: "每月归集一次", term: "30", grace: "15", loop: "循环", valid: "限至 2027-12-13", pay: "账期到期统一付" },
+    fund: { limit: "20,000.00 USD", daily: "10,000.00 USD", single: "5,000.00 USD", cycleType: "一个月", cycle: "每月归集一次", term: "30", grace: "15", loop: "循环", valid: "限至 2027-12-13", pay: "账期到期统一付" },
+    fundNow: { limit: "20,000.00", used: "6,420.00", remain: "13,580.00", status: "已启用" },
+    feishu: "已通过", state: "已开通", diff: "ok",
+    applicant: "夏娟", applyAt: "2026-12-14 09:30", finUser: "黄铿", finAt: "2026-12-14 14:12", openUser: "黎伟铭", openAt: "2026-12-14 20:31", fail: "",
+    rule: { text: "每月 1 号截止，账单生成后 30 天到期，宽限期 15 天。", period: "2027-01-01 ～ 2027-01-31", bill: "2027-02-01", due: "2027-03-03", graceEnd: "2027-03-18", seg: [35, 40, 25] },
+    agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
+    nodes: mkNodes(8, ["夏娟", "卢芳", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["12-14 09:30", "12-14 10:24", "12-14 14:12", "12-14 16:00", "12-15 10:00", "—", "12-15 11:20", "12-14 20:31"],
+      { 2: "补充单日 10,000 与单笔 5,000 限额", 5: "无需协议，跳过" })
+  },
+  {
+    no: "202612020095", inst: "7714272308344458222", type: "仅更新额度", merchant: "21748", name: "Sofia Marsh",
+    biz: "代发", ccy: "USD", group: "默行组（原王舒浩组）",
+    req: { limit: "40,000.00 USD", daily: "—", single: "—", cycleType: "不变（沿用首单）", cycle: "每周二、周五", term: "5", grace: "—", loop: "循环", valid: "申请原文「不限期」", pay: "每周固定日付" },
+    fin: { limit: "40,000.00 USD", daily: "—", single: "—", cycleType: "一周", cycle: "每周归集一次（沿用首单）", term: "5", grace: "—", loop: "循环", valid: "限至 2027-11-30", pay: "留档：一周两付（周二、周五）" },
+    fund: { limit: "40,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "无字段（待新增）", pay: "每周固定日付" },
+    fundNow: { limit: "40,000.00", used: "12,050.00", remain: "27,950.00", status: "已启用" },
+    feishu: "已通过", state: "已开通", diff: "ok",
+    applicant: "马欣佳", applyAt: "2026-12-01 21:36", finUser: "黄铿", finAt: "2026-12-02 10:05", openUser: "黎伟铭", openAt: "2026-12-02 14:06", fail: "",
+    rule: { text: "每周二、周五各出一次账单，账单生成后 5 天到期，宽限期 0 天。", period: "2026-12-15 ～ 2026-12-21", bill: "2026-12-22", due: "2026-12-27", graceEnd: "2026-12-27", seg: [40, 35, 25] },
+    agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
+    nodes: mkNodes(8, ["马欣佳", "王舒浩", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["12-01 21:36", "12-02 09:00", "12-02 10:05", "12-02 11:00", "12-02 13:10", "—", "12-02 13:50", "12-02 14:06"],
+      { 2: "仅改额度，周期沿用 202611120952", 5: "无需协议，跳过" })
+  },
+  {
+    no: "202612220015", inst: "7720644120098765432", type: "首次授信", merchant: "13587", name: "Aria Bello",
+    biz: "代发", ccy: "USD", group: "A组（原费萍萍组）",
+    req: { limit: "8,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "申请原文「不限期」", pay: "账期到期统一付" },
+    fin: { limit: "待核定", daily: "待核定", single: "待核定", cycleType: "待核定", cycle: "待核定", term: "待核定", grace: "待核定", loop: "待核定", valid: "待核定", pay: "待核定" },
+    fund: { limit: "—", daily: "—", single: "—", cycleType: "—", cycle: "—", term: "—", grace: "—", loop: "—", valid: "—", pay: "—" },
+    fundNow: { limit: "0.00", used: "0.00", remain: "0.00", status: "未开通" },
+    feishu: "审批中", state: "审批中", diff: "ok",
+    applicant: "罗思婷", applyAt: "2026-12-22 09:20", finUser: "—", finAt: "—", openUser: "—", openAt: "—", fail: "",
+    rule: { text: "核定值未出，规则预览待「财务确认账期」节点完成后生成。", period: "—", bill: "—", due: "—", graceEnd: "—", seg: [50, 30, 20] },
+    agree: { need: "是", signed: "—", counter: "—", seal: "—", files: [] },
+    nodes: mkNodes(2, ["罗思婷", "费萍萍", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["12-22 09:20", "12-22 09:41"], { 1: "已同意（秒批）", 2: "处理中 · 待黄铿核定额度与账期" })
+  },
+  {
+    no: "202611270031", inst: "7713011220987654321", type: "调额", merchant: "12471", name: "Ethan Ruiz",
+    biz: "代发", ccy: "USD", group: "问鼎组（原莫启锐组）",
+    req: { limit: "30,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "申请时未填 · 核定限期 12 个月", pay: "账期到期统一付" },
+    fin: { limit: "30,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
+    fund: { limit: "45,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
+    fundNow: { limit: "45,000.00", used: "8,900.00", remain: "36,100.00", status: "已启用" },
+    feishu: "已通过", state: "已失效", diff: "ok",
+    applicant: "林芷晴", applyAt: "2026-11-27 17:17", finUser: "黄铿", finAt: "2026-11-27 18:20", openUser: "黎伟铭", openAt: "2026-11-27 18:47", fail: "已被 202612050114 覆盖（信用额度改为 45,000.00 USD）",
+    rule: { text: "每 7 天归集为一张账单，账单生成后 7 天到期，宽限期 0 天。", period: "2026-11-28 ～ 2026-12-04", bill: "2026-12-05", due: "2026-12-12", graceEnd: "2026-12-12", seg: [40, 35, 25] },
+    agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
+    nodes: mkNodes(8, ["林芷晴", "王舒浩", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
+      ["11-27 17:17", "11-27 17:40", "11-27 18:20", "11-27 18:30", "11-27 18:40", "—", "11-27 18:45", "11-27 18:47"],
+      { 5: "无需协议，跳过" })
+  }
+];
+
+const FIELDS = [
+  ["授信额度", "limit"], ["单日额度", "daily"], ["单笔额度", "single"],
+  ["结算周期类型", "cycleType"], ["周期配置", "cycle"], ["账期（天）", "term"],
+  ["宽限期（天）", "grace"], ["授信有效期", "valid"], ["付款约定", "pay"]
+];
+
+const TAG = {
+  "已通过": "green", "审批中": "blue", "已驳回": "red", "已撤销": "gray",
+  "审批中": "blue", "待开通": "orange", "已开通": "green", "开通失败": "red", "已失效": "gray", "已作废": "gray",
+  "首次授信": "blue", "调额": "purple", "账期变更": "orange", "仅更新额度": "gray"
+};
+const DIFF = {
+  ok: '<span class="diff ok">—</span>',
+  warn: '<span class="diff warn">核定≠申请</span>',
+  bad: '<span class="diff bad">核定≠fund</span>'
+};
+
+let tab = "all";
+
+function render() {
+  const rows = DATA.filter(d => tab === "all" || d.state === ({approving:"审批中",pending:"待开通",opened:"已开通",failed:"开通失败",expired:"已失效"}[tab]));
+  document.getElementById("rowcount").textContent = "共 " + rows.length + " 条";
+  document.getElementById("tbody").innerHTML = rows.map(d => `
+    <tr>
+      <td><button class="link mono" type="button" data-open="${d.no}">${d.no}</button></td>
+      <td><span class="tag ${TAG[d.type]}">${d.type}</span></td>
+      <td class="mono">${d.merchant}</td>
+      <td>${d.name}</td>
+      <td>${d.biz}</td>
+      <td>${d.ccy}</td>
+      <td class="num money">${d.fin.limit.replace(" USD", "")}</td>
+      <td class="num">${d.fin.daily.replace(" USD", "")} / ${d.fin.single.replace(" USD", "")}</td>
+      <td>${d.fin.cycleType === "不变（沿用首单）" ? "沿用首单" : d.fin.cycleType}<div class="sub">${d.fin.cycle}</div></td>
+      <td class="num">${d.fin.term}</td>
+      <td class="num">${d.fin.grace}</td>
+      <td>${d.fin.valid}</td>
+      <td>${DIFF[d.diff]}</td>
+      <td><span class="tag ${TAG[d.feishu]}">${d.feishu}</span></td>
+      <td><span class="tag ${TAG[d.state]}">${d.state}</span>${d.fail ? ' <span class="fail-ico" title="' + d.fail + '">⚠</span>' : ""}</td>
+      <td>${d.applicant}<div class="sub">${d.applyAt}</div></td>
+      <td>${d.finUser}<div class="sub">${d.state === "已开通" ? d.openUser + " · " + d.openAt : "未开通"}</div></td>
+      <td class="stick-r">
+        <button class="link" type="button" data-open="${d.no}">详情</button>
+        ${d.state === "待开通" ? '<button class="link" type="button" data-confirm="' + d.no + '">确认开通</button>' : ""}
+        ${d.state === "开通失败" ? '<button class="link" type="button" data-confirm="' + d.no + '">重试</button>' : ""}
+      </td>
+    </tr>`).join("") || '<tr><td colspan="18" class="empty" style="text-align:center;color:#8c8c8c;padding:40px 0">暂无数据</td></tr>';
+}
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab"); if (!b) return;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("on"));
+  b.classList.add("on"); tab = b.dataset.tab; render();
+});
+document.getElementById("btn-more").addEventListener("click", e => {
+  const f = document.getElementById("filters");
+  f.classList.toggle("collapsed");
+  e.target.textContent = f.classList.contains("collapsed") ? "展开筛选" : "收起筛选";
+});
+document.getElementById("sw-timeout").addEventListener("click", e => {
+  e.currentTarget.classList.toggle("on");
+  e.currentTarget.lastChild.textContent = e.currentTarget.classList.contains("on") ? "开" : "关";
+});
+document.getElementById("btn-sync").addEventListener("click", () => toast("已触发同步，拉取到 2 条新通过的审批单"));
+
+function openDrawer(no) {
+  const d = DATA.find(x => x.no === no); if (!d) return;
+  document.getElementById("d-title").textContent = d.name + " · " + d.merchant;
+  document.getElementById("d-tags").innerHTML =
+    `<span class="tag ${TAG[d.feishu]}">飞书 ${d.feishu}</span><span class="tag ${TAG[d.state]}">${d.state}</span><span class="tag ${TAG[d.type]}">${d.type}</span>`;
+
+  const cmp = FIELDS.map(([label, k]) => {
+    const changed = d.req[k] !== d.fin[k];
+    const diverge = d.fin[k] !== d.fund[k] && d.state !== "待开通";
+    return `<tr>
+      <td class="f">${label}</td>
+      <td>${d.req[k]}${changed ? '<span class="chg">核定已调整</span>' : ""}</td>
+      <td class="fin">${d.fin[k]}${diverge ? '<span class="chg bad">与 fund 不一致</span>' : ""}</td>
+      <td class="fund">${d.fund[k]}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("d-body").innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">核定授信额度</div><div class="v">${d.fin.limit}</div><div class="sub">fund 当前 ${d.fundNow.limit} ${d.ccy} · ${d.fundNow.status}</div></div>
+      <div class="card"><div class="k">fund 已用 / 剩余</div><div class="v">${d.fundNow.used}<small>${d.ccy}</small></div><div class="sub">剩余 ${d.fundNow.remain} · ${d.fundNow.status}</div></div>
+      <div class="card"><div class="k">账期 / 宽限期</div><div class="v">${d.fin.term} / ${d.fin.grace}<small>天</small></div><div class="sub">${d.fin.cycle}</div></div>
+      <div class="card"><div class="k">飞书审批单号</div><div class="v" style="font-size:15px">${d.no}</div><div class="sub"><a class="link" href="#">在飞书中查看 ↗</a></div></div>
+    </div>
+    ${d.fail ? '<div class="note"><b>开通失败原因</b>：' + d.fail + "</div>" : ""}
+    <div class="sec">三段对照（申请人填写 → 财务核定 → fund 生效值）</div>
+    <div class="table-scroll"><table class="cmp">
+      <thead><tr><th>字段</th><th>申请人填写</th><th>财务核定（落库取此列）</th><th>fund 生效值</th></tr></thead>
+      <tbody>${cmp}</tbody>
+    </table></div>
+    <div class="sec">规则预览</div>
+    <div class="rule">
+      <div class="grid">
+        <div><div class="k">本期结算周期</div><div class="v">${d.rule.period}</div></div>
+        <div><div class="k">账单生成</div><div class="v">${d.rule.bill}</div></div>
+        <div><div class="k">付款截止</div><div class="v" style="color:var(--blue)">${d.rule.due}</div></div>
+        <div><div class="k">宽限截止</div><div class="v">${d.rule.graceEnd}</div></div>
+      </div>
+      <div class="bar"><i class="b1" style="width:${d.rule.seg[0]}%"></i><i class="b2" style="width:${d.rule.seg[1]}%"></i><i class="b3" style="width:${d.rule.seg[2]}%"></i></div>
+      <div class="legend"><span><em style="background:var(--blue)"></em>${d.fin.cycleType} ${d.fin.cycle}</span><span><em style="background:#52c41a"></em>账期 ${d.fin.term} 天</span><span><em style="background:#ff4d4f"></em>宽限期 ${d.fin.grace === "—" ? "无" : d.fin.grace + " 天"}</span></div>
+      <div class="desc">${d.rule.text}</div>
+    </div>
+    <div class="sec">协议与用章</div>
+    <div class="kv">
+      <div><span class="k">是否需要签订账期协议</span><span class="v">${d.agree.need}</span></div>
+      <div><span class="k">对方是否已签章</span><span class="v">${d.agree.signed}</span></div>
+      <div><span class="k">对方主体</span><span class="v">${d.agree.counter}</span></div>
+      <div><span class="k">用章主体</span><span class="v">${d.agree.seal}</span></div>
+      <div style="grid-column:1/-1"><span class="k">附件（客户沟通截图、账期协议等）</span><span class="v">${d.agree.files.length ? d.agree.files.map(f => '<span class="file">📄 ' + f + "</span>").join(" ") : "—"}</span></div>
+    </div>
+    <div class="sec">与 fund 线上申请的必填项差异</div>
+    <div class="table-scroll"><table class="cmp">
+      <thead><tr><th>fund 线上申请必填字段</th><th>本线下审批单采集情况</th><th>处理</th></tr></thead>
+      <tbody>
+        <tr><td class="f">是否有推荐人</td><td>未采集</td><td><span class="chg bad">开通前需补齐</span></td></tr>
+        <tr><td class="f">客户网站</td><td>未采集</td><td><span class="chg bad">开通前需补齐</span></td></tr>
+        <tr><td class="f">客户每月营收</td><td>未采集，仅有日均销售额</td><td><span class="chg">口径不同，需申请人填写</span></td></tr>
+        <tr><td class="f">客户每月销售额</td><td>未采集，仅有日均销售额</td><td><span class="chg">可由日均换算，需确认口径</span></td></tr>
+        <tr><td class="f">客户历史总利润</td><td>未采集，仅有利润率</td><td><span class="chg">需申请人填写金额</span></td></tr>
+        <tr><td class="f">结算周期类型</td><td>枚举为 一周 / 两周 / 三周 / 一个月 / 固定天数</td><td><span style="color:var(--green)">可对齐</span></td></tr>
+        <tr><td class="f">账期（天）</td><td>必填，范围 1 至 365，无永久账期</td><td><span style="color:var(--green)">可对齐</span></td></tr>
+        <tr><td class="f">宽限期（天）</td><td>选填，范围 1 至 365</td><td><span style="color:var(--green)">可对齐</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="hint">fund「发起信用额度调整申请」中 是否有推荐人、客户网站、客户每月营收、客户每月销售额、客户历史总利润 为必填；线下审批单未采集这 5 项，开通时会出现字段缺失。本次改造在审批单同步补齐，或由承接页在确认开通前要求录入。</p>
+
+    <div class="sec">审批流（固定 8 节点）</div>
+    <ul class="steps">${d.nodes.map(n => `<li class="step ${n.s}"><span class="dot"></span><div><div class="who">${n.n} · ${n.who}</div><div class="meta">${n.res}</div></div><time>${n.at}</time></li>`).join("")}</ul>
+    <p class="hint">取数来源：<b>「财务确认账期」节点提交后的核定值</b>。「财务建议账期」为初评，仅留档；「财务登记账期」建议取消人工登记，改为 fund 开通成功后自动回写。</p>
+    <div class="sec">操作记录</div>
+    <div class="kv">
+      <div><span class="k">申请人 / 申请时间</span><span class="v">${d.applicant} · ${d.applyAt}</span></div>
+      <div><span class="k">核定人 / 核定时间</span><span class="v">${d.finUser} · ${d.finAt}</span></div>
+      <div><span class="k">开通人 / 开通时间</span><span class="v">${d.openUser} · ${d.openAt}</span></div>
+      <div><span class="k">业务组</span><span class="v">${d.group}</span></div>
+    </div>
+    <p class="hint">fund 只读取「财务确认账期」节点提交后的核定值写入授信配置；申请人填写列与「财务建议账期」初评仅用于对照留档，不参与落库。</p>`;
+
+  document.getElementById("d-foot").innerHTML =
+    d.state === "审批中" ? `<button class="btn" type="button" data-close>关闭</button>`
+      : (d.state === "待开通" || d.state === "开通失败"
+        ? `<button class="btn" type="button" data-close>忽略</button><button class="btn primary" type="button" data-confirm="${d.no}">${d.state === "开通失败" ? "重试开通" : "确认开通"}</button>`
+        : `<button class="btn" type="button" data-close>关闭</button>`);
+  document.getElementById("mask").classList.add("show");
+  document.getElementById("drawer").classList.add("show");
+}
+
+function openConfirm(no) {
+  const d = DATA.find(x => x.no === no); if (!d) return;
+  document.getElementById("m-body").innerHTML = `
+    <p class="modal-note">将按<b>财务核定值</b>写入 fund 授信配置，商户 <b>${d.merchant} ${d.name}</b>（${d.biz} / ${d.ccy}），审批单号 <b>${d.no}</b>。</p>
+    <table class="cmp" style="min-width:0"><tbody>
+      ${[["授信额度", d.fin.limit], ["单日额度", d.fin.daily], ["单笔额度", d.fin.single], ["结算周期类型", d.fin.cycleType], ["周期配置", d.fin.cycle], ["账期（天）", d.fin.term], ["宽限期（天）", d.fin.grace], ["授信有效期", d.fin.valid]].map(([k, v]) => `<tr><td class="f">${k}</td><td class="fin">${v}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="note" style="margin-top:12px">
+      <b>写入前校验</b>
+      <div style="margin-top:6px">1. 商户 + 子业务 + 币种 账户存在性：${d.state === "开通失败" ? '<span style="color:var(--red)">未通过 · ' + d.fail + "</span>" : '<span style="color:var(--green)">已通过</span>'}</div>
+      <div>2. 授信额度不小于当前已用额度：${d.state === "开通失败" ? '<span style="color:#8c8c8c">未执行</span>' : '<span style="color:var(--green)">已通过（已用 ' + d.fundNow.used + " " + d.ccy + "）</span>"}</div>
+      <div>3. 同商户在途审批单：${d.no === "202611270031" ? '<span style="color:var(--orange)">存在，确认后覆盖上一条</span>' : "无"}</div>
+    </div>
+    <p class="hint">确认后状态由「待开通」变为「已开通」，同时在账户操作记录写入来源=飞书线下授信、飞书审批单号=${d.no}。</p>`;
+  document.getElementById("modal").classList.add("show");
+}
+
+document.body.addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o) { openDrawer(o.dataset.open); return; }
+  const c = e.target.closest("[data-confirm]"); if (c) { openConfirm(c.dataset.confirm); return; }
+  if (e.target.closest("[data-close]")) closeAll();
+});
+document.getElementById("d-close").addEventListener("click", closeAll);
+document.getElementById("mask").addEventListener("click", closeAll);
+document.getElementById("m-close").addEventListener("click", () => document.getElementById("modal").classList.remove("show"));
+document.getElementById("m-cancel").addEventListener("click", () => document.getElementById("modal").classList.remove("show"));
+document.getElementById("m-ok").addEventListener("click", () => { document.getElementById("modal").classList.remove("show"); closeAll(); toast("已开通，授信额度与账期规则已写入 fund"); });
+
+function closeAll() {
+  document.getElementById("drawer").classList.remove("show");
+  document.getElementById("modal").classList.remove("show");
+  document.getElementById("mask").classList.remove("show");
+}
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+render();
+const TABS = { approving: "审批中", pending: "待开通", opened: "已开通", failed: "开通失败", expired: "已失效" };
+const hash = decodeURIComponent(location.hash.slice(1));
+const m = hash.match(/open=(\w+)(?:&no=([\w]+))?/);
+if (m) {
+  const no = m[2] || "202612182119";
+  if (m[1] === "detail") openDrawer(no);
+  if (m[1] === "confirm") { openDrawer(no); openConfirm(no); }
+} else if (hash.startsWith("tab=")) {
+  const key = hash.slice(4);
+  if (key in TABS) {
+    tab = key;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === key));
+    render();
+  }
+}
+</script>
+</body>
+</html>

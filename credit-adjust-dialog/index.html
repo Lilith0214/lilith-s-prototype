@@ -107,12 +107,6 @@ select.ctl { appearance: none; padding-right: 28px; background: #fff url("data:i
 <div class="dlg">
   <div class="dlg-hd"><h2>发起信用额度调整申请</h2><button class="icon-btn" type="button">×</button></div>
   <div class="dlg-bd">
-    <div class="legend">
-      <b>本次改动</b>：「账单生成星期」由单选改为<b>多选，最多 2 个</b>，用于支持<b>一周两付</b>（例：每周二、周四各生成一张账单）；周期说明同步展示两张账单的到期日。其余字段与交互保持现状。
-      <span class="chg norm">规范化</span> 账单生成星期 → 多选
-      <span class="chg new">新增</span> 一周两付预览与间隔校验
-    </div>
-
     <div class="cols">
       <div>
         <div class="f">
@@ -147,7 +141,7 @@ select.ctl { appearance: none; padding-right: 28px; background: #fff url("data:i
         <div class="f" data-k="limit">
           <label class="req">设置信用额度</label>
           <input class="ctl" id="limit" inputmode="decimal" placeholder="请输入设置信用额度" />
-          <div class="tip">为重新设定上限，不是在现有额度上增加</div>
+          
           <div class="err">请输入设置信用额度</div>
         </div>
 
@@ -155,14 +149,14 @@ select.ctl { appearance: none; padding-right: 28px; background: #fff url("data:i
         <div class="f">
           <label>设定单日额度</label>
           <input class="ctl" id="daily" inputmode="decimal" placeholder="请输入单日额度" />
-          <div class="tip">留空等于不限</div>
+          
         </div>
 
         <h3 class="blk">单笔额度</h3>
         <div class="f">
           <label>设定单笔额度</label>
           <input class="ctl" id="single" inputmode="decimal" placeholder="请输入单笔额度" />
-          <div class="tip">留空等于不限</div>
+          
         </div>
 
       <div>
@@ -179,9 +173,9 @@ select.ctl { appearance: none; padding-right: 28px; background: #fff url("data:i
         </div>
 
         <div class="f" data-k="weekdays" id="wrapWeek">
-          <label class="req">账单生成星期 <span class="chg norm">改多选</span></label>
+          <label class="req">账单生成星期<span class="chg norm">改多选</span></label>
           <div class="chips" id="chips"></div>
-          <div class="tip">可单选一个星期，也可选两个实现<b>一周两付</b>（如周二、周四）。选两个时两个星期之间至少间隔 2 天，避免账单过于密集。</div>
+          
           <div class="hint2 hidden" id="twice">已启用一周两付：每周生成 2 张账单</div>
           <div class="err" id="weekErr">请选择账单生成星期</div>
         </div>
@@ -189,7 +183,7 @@ select.ctl { appearance: none; padding-right: 28px; background: #fff url("data:i
         <div class="f hidden" data-k="monthday" id="wrapMonth">
           <label class="req">账单生成日（每月几号）</label>
           <select class="ctl" id="monthday"><option value="">请选择</option><option>1 号</option><option>5 号</option><option>10 号</option><option>15 号</option><option>20 号</option><option>25 号</option><option>28 号</option></select>
-          <div class="tip">仅支持 1 至 28 号，避免月末无效日</div>
+          
           <div class="err">请选择账单生成日</div>
         </div>
 
@@ -205,14 +199,14 @@ select.ctl { appearance: none; padding-right: 28px; background: #fff url("data:i
         <div class="f" data-k="term">
           <label class="req">账期（天）</label>
           <input class="ctl" id="term" inputmode="numeric" placeholder="请输入账期 (1-365)" />
-          <div class="tip">每张账单生成后 N 天到期</div>
+          
           <div class="err">账期须为 1 至 365 的整数</div>
         </div>
 
         <div class="f">
           <label>宽限期（天）</label>
           <input class="ctl" id="grace" inputmode="numeric" placeholder="请输入宽限期 (1-365)" />
-          <div class="tip">留空等于无宽限期</div>
+          
         </div>
 
         <h3 class="blk">周期说明 <span style="font-size:12px;color:#8c8c8c;font-weight:400">?</span></h3>

@@ -182,7 +182,7 @@ table.cmp .fund { color: #434343; }
     <div class="top">
       <div class="crumb">Fund / 额度管理 / <b>线下账期审批结果</b></div>
       <div class="spacer"></div>
-      <span class="sub">数据源：飞书《客户授信账期申请（新）》 · 每 10 分钟同步</span>
+      <span class="sub">数据源：飞书《客户授信账期申请（新）》 · 审批通过自动开通 · 每 10 分钟同步</span>
       <button class="btn sm" type="button" id="btn-sync">立即同步</button>
       <div class="avatar">铭</div>
     </div>
@@ -190,9 +190,8 @@ table.cmp .fund { color: #434343; }
     <div class="tabs" id="tabs">
       <button class="tab on" data-tab="all" type="button">全部 <span class="cnt">8</span></button>
       <button class="tab" data-tab="approving" type="button">审批中 <span class="cnt">1</span></button>
-      <button class="tab" data-tab="pending" type="button">待开通 <span class="cnt">2</span></button>
-      <button class="tab" data-tab="opened" type="button">已开通 <span class="cnt">3</span></button>
-      <button class="tab" data-tab="failed" type="button">开通失败 <span class="cnt">1</span></button>
+      <button class="tab" data-tab="opened" type="button">已开通 <span class="cnt">4</span></button>
+      <button class="tab" data-tab="failed" type="button">开通失败 <span class="cnt">2</span></button>
       <button class="tab" data-tab="expired" type="button">已失效 <span class="cnt">1</span></button>
     </div>
 
@@ -204,7 +203,7 @@ table.cmp .fund { color: #434343; }
         <div class="field"><label>子业务</label><select><option>全部</option><option>代发</option><option>广告</option><option>履约</option></select></div>
         <div class="field"><label>币种</label><select><option>全部</option><option>USD</option><option>EUR</option><option>CNY</option></select></div>
         <div class="field"><label>申请类型</label><select><option>全部</option><option>首次授信</option><option>调额</option><option>账期变更</option><option>仅更新额度</option></select></div>
-        <div class="field"><label>开通状态</label><select><option>全部</option><option>审批中</option><option>待开通</option><option>已开通</option><option>开通失败</option><option>已失效</option><option>已作废</option></select></div>
+        <div class="field"><label>开通状态</label><select><option>全部</option><option>审批中</option><option>已开通</option><option>开通失败</option><option>已失效</option><option>已作废</option></select></div>
         <div class="field"><label>申请时间</label><div class="range"><input placeholder="开始日期" /><span>至</span><input placeholder="结束日期" /></div></div>
 
         <div class="actions">
@@ -231,7 +230,7 @@ table.cmp .fund { color: #434343; }
                 <th>商户名称</th>
                 <th>子业务</th>
                 <th>币种</th>
-                <th class="num">核定授信额度</th>
+                <th class="num">授信额度</th>
                 <th class="num">单日 / 单笔额度</th>
                 <th>结算周期</th>
                 <th class="num">账期（天）</th>
@@ -240,7 +239,7 @@ table.cmp .fund { color: #434343; }
                 <th>飞书状态</th>
                 <th>开通状态</th>
                 <th>申请人 / 申请时间</th>
-                <th>核定人 / 开通人</th>
+                <th>财务确认 / 开通</th>
                 <th class="stick-r">操作</th>
               </tr>
             </thead>
@@ -269,15 +268,6 @@ table.cmp .fund { color: #434343; }
   </div>
   <div class="drawer-bd" id="d-body"></div>
   <div class="drawer-ft" id="d-foot"></div>
-</div>
-
-<div class="modal" id="modal">
-  <div class="modal-hd"><h2>确认开通授信</h2><button class="icon-btn" type="button" id="m-close">×</button></div>
-  <div class="modal-bd" id="m-body"></div>
-  <div class="modal-ft">
-    <button class="btn" type="button" id="m-cancel">取消</button>
-    <button class="btn primary" type="button" id="m-ok">确认开通</button>
-  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -314,13 +304,13 @@ const DATA = [
     fin: { limit: "80,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "2026-11-25 起 · 限至 2027-11-24", pay: "账期到期统一付" },
     fund: { limit: "80,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "限至 2027-11-25", pay: "账期到期统一付" },
     fundNow: { limit: "80,000.00", used: "19,322.80", remain: "60,677.20", status: "已启用" },
-    feishu: "已通过", state: "已开通", diff: "ok",
+    feishu: "已通过", state: "已开通",
     applicant: "谢江", applyAt: "2026-12-18 14:44", finUser: "黄铿", finAt: "2026-12-18 17:02", openUser: "黎伟铭", openAt: "2026-12-18 19:29", fail: "",
     rule: { text: "每 7 天归集为一张账单，账单生成后 5 天到期，宽限期 0 天。", period: "2026-12-19 ～ 2026-12-25", bill: "2026-12-26", due: "2026-12-31", graceEnd: "2026-12-31", seg: [40, 35, 25] },
     agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
     nodes: mkNodes(8, ["谢江", "马建伟", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-18 14:44", "12-18 15:20", "12-18 17:02", "12-18 18:11", "12-18 19:05", "—", "12-18 19:20", "12-18 19:29"],
-      { 2: "首次提交账期 7 天，财务要求 5 天，打回后重提为 5 天", 4: "同意", 5: "无需协议，跳过", 7: "已回写 fund 开通结果" })
+      { 2: "首次提交账期 7 天，财务要求 5 天，打回后重提为 5 天", 4: "同意", 5: "无需协议，跳过", 6: "确认与财务意见一致，不改值", 7: "系统自动开通成功后回写" })
   },
   {
     no: "202612182119", inst: "7720591191096609741", type: "首次授信", merchant: "12469", name: "Nora Vance",
@@ -329,13 +319,14 @@ const DATA = [
     fin: { limit: "3,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 10 天", term: "10", grace: "—", loop: "循环", valid: "2026-12-18 起 · 限至 2027-12-31", pay: "账期到期统一付" },
     fund: { limit: "8,000.00", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
     fundNow: { limit: "8,000.00", used: "0.00", remain: "8,000.00", status: "逾期" },
-    feishu: "已通过", state: "待开通", diff: "bad",
-    applicant: "姚偶虹", applyAt: "2026-12-18 18:38", finUser: "黄铿", finAt: "2026-12-21 11:57", openUser: "—", openAt: "—", fail: "",
+    feishu: "已通过", state: "开通失败",
+    applicant: "姚偶虹", applyAt: "2026-12-18 18:38", finUser: "黄铿", finAt: "2026-12-21 11:57", openUser: "系统", openAt: "2026-12-21 11:58",
+    fail: "账户额度状态为「逾期」，自动开通拦截；已自动重试 3 次仍失败，待财务核对期初后人工重试",
     rule: { text: "每 10 天归集为一张账单，账单生成后 10 天到期，宽限期 0 天。", period: "2026-12-22 ～ 2026-12-31", bill: "2027-01-01", due: "2027-01-11", graceEnd: "2027-01-11", seg: [45, 35, 20] },
     agree: { need: "是", signed: "是", counter: "Vance Studio LLC", seal: "BESTTECH LIMITED", files: ["账期协议-12469.pdf"] },
     nodes: mkNodes(7, FIN_WHO,
       ["12-18 18:38", "12-18 19:19", "12-19 18:10", "12-19 19:56", "12-21 10:37", "12-21 11:54", "12-21 11:57"],
-      { 1: "已同意（秒批）", 2: "客户信用等级良好+40分，历史最高等级A，最新等级D+20分，总分60分。建议授信10天3000美金账期", 4: "附 2 张图", 6: "确认核定账期 10 天", 7: "待 fund 开通后自动回写" })
+      { 1: "已同意（秒批）", 2: "客户信用等级良好+40分，历史最高等级A，最新等级D+20分，总分60分。建议授信10天3000美金账期", 4: "附 2 张图", 6: "确认核定账期 10 天", 6: "确认与财务意见一致，不改值", 7: "系统自动开通成功后回写" })
   },
   {
     no: "202612130205", inst: "7718423449497357551", type: "首次授信", merchant: "16800", name: "Hugo Chemouili",
@@ -343,14 +334,14 @@ const DATA = [
     req: { limit: "40,000.00 USD", daily: "—", single: "—", cycleType: "未选择", cycle: "原文「无限期」", term: "—", grace: "—", loop: "—", valid: "2026-12-13 起 · 不限期", pay: "原文「一周两付」" },
     fin: { limit: "40,000.00 USD", daily: "—", single: "—", cycleType: "一周", cycle: "每周归集一次", term: "1", grace: "—", loop: "循环", valid: "2026-12-13 起 · 限至 2027-12-12", pay: "留档：一周两付（周二、周五）" },
     fund: { limit: "—", daily: "—", single: "—", cycleType: "—", cycle: "—", term: "—", grace: "—", loop: "—", valid: "—", pay: "—" },
-    fundNow: { limit: "0.00", used: "0.00", remain: "0.00", status: "未开通" },
-    feishu: "已通过", state: "待开通", diff: "warn",
-    applicant: "陈琛", applyAt: "2026-12-12 22:30", finUser: "黄铿", finAt: "2026-12-13 11:20", openUser: "—", openAt: "—", fail: "",
+    fundNow: { limit: "40,000.00", used: "0.00", remain: "40,000.00", status: "已启用" },
+    feishu: "已通过", state: "已开通",
+    applicant: "陈琛", applyAt: "2026-12-12 22:30", finUser: "黄铿", finAt: "2026-12-14 15:00", openUser: "系统", openAt: "2026-12-14 15:01", fail: "",
     rule: { text: "每周归集为一张账单，账单生成后 1 天到期，无宽限期。申请原文「一周两付（周二、周五）」fund 无对应枚举，已留档待确认映射。", period: "2026-12-14 ～ 2026-12-20", bill: "2026-12-21", due: "2026-12-22", graceEnd: "2026-12-22", seg: [55, 25, 20] },
     agree: { need: "是", signed: "否", counter: "Chronos", seal: "BESTTECH LIMITED", files: ["与客户约视频会议.png"] },
     nodes: mkNodes(7, ["陈琛", "费萍萍", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-12 22:30", "12-13 09:10", "12-13 11:20", "12-13 15:02", "12-14 10:12", "12-14 14:20", "12-14 15:00"],
-      { 2: "首次提交账期周期填「无限期」，与 fund 枚举不符，打回后重提为 一周 / 账期 1 天", 5: "已上传账期协议", 7: "待 fund 开通后自动回写" })
+      { 2: "首次提交账期周期填「无限期」，与 fund 枚举不符，打回后重提为 一周 / 账期 1 天", 5: "已上传账期协议", 6: "确认与财务意见一致，不改值", 7: "系统自动开通成功后回写" })
   },
   {
     no: "202612120801", inst: "7717987977280146630", type: "调额", merchant: "18002", name: "Ruben",
@@ -359,14 +350,14 @@ const DATA = [
     fin: { limit: "10,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "2026-12-12 起 · 限至 2027-12-11", pay: "账期到期统一付" },
     fund: { limit: "5,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
     fundNow: { limit: "5,000.00", used: "4,860.00", remain: "140.00", status: "已启用" },
-    feishu: "已通过", state: "开通失败", diff: "bad",
+    feishu: "已通过", state: "开通失败",
     applicant: "彭颖", applyAt: "2026-12-12 10:12", finUser: "黄铿", finAt: "2026-12-12 16:40", openUser: "—", openAt: "—",
     fail: "商户 18002 缺少代发币种账户（当前仅有履约账户），无法写入授信额度",
     rule: { text: "每 7 天归集为一张账单，账单生成后 7 天到期，宽限期 0 天。", period: "2026-12-13 ～ 2026-12-19", bill: "2026-12-20", due: "2026-12-27", graceEnd: "2026-12-27", seg: [40, 35, 25] },
     agree: { need: "是", signed: "否", counter: "Meridian Arc LLC", seal: "BESTTECH LIMITED", files: ["20261211-ruben.jpg"] },
     nodes: mkNodes(7, ["彭颖", "莫启锐", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-12 10:12", "12-12 11:05", "12-12 16:40", "12-12 17:50", "12-13 10:20", "12-13 14:00", "12-13 15:10"],
-      { 2: "首次申请 15k，财务核定 10k 打回，重提为 10k", 7: "待处理 · fund 写入失败：币种账户不存在" })
+      { 2: "首次申请 15k，财务要求 10k，打回后重提为 10k（财务未在单内改值）", 6: "确认与财务意见一致，不改值", 7: "开通失败 · 币种账户不存在，已重试 3 次" })
   },
   {
     no: "202612140122", inst: "7718322092873731361", type: "首次授信", merchant: "17496", name: "Liam Ortega",
@@ -381,7 +372,7 @@ const DATA = [
     agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
     nodes: mkNodes(8, ["夏娟", "卢芳", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-14 09:30", "12-14 10:24", "12-14 14:12", "12-14 16:00", "12-15 10:00", "—", "12-15 11:20", "12-14 20:31"],
-      { 2: "首次申请未填单日与单笔限额，打回后重提补充 10,000 / 5,000", 5: "无需协议，跳过" })
+      { 2: "首次申请未填单日与单笔限额，打回后重提补充 10,000 / 5,000", 5: "无需协议，跳过", 6: "确认与财务意见一致，不改值", 7: "系统自动开通成功后回写" })
   },
   {
     no: "202612020095", inst: "7714272308344458222", type: "仅更新额度", merchant: "21748", name: "Sofia Marsh",
@@ -396,21 +387,21 @@ const DATA = [
     agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
     nodes: mkNodes(8, ["马欣佳", "王舒浩", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-01 21:36", "12-02 09:00", "12-02 10:05", "12-02 11:00", "12-02 13:10", "—", "12-02 13:50", "12-02 14:06"],
-      { 2: "仅改额度，周期沿用 202611120952", 5: "无需协议，跳过" })
+      { 2: "仅改额度，周期沿用 202611120952", 5: "无需协议，跳过", 6: "确认与财务意见一致，不改值", 7: "系统自动开通成功后回写" })
   },
   {
     no: "202612220015", inst: "7720644120098765432", type: "首次授信", merchant: "13587", name: "Aria Bello",
     biz: "代发", ccy: "USD", group: "A组（原费萍萍组）",
     req: { limit: "8,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "申请原文「不限期」", pay: "账期到期统一付" },
-    fin: { limit: "待核定", daily: "待核定", single: "待核定", cycleType: "待核定", cycle: "待核定", term: "待核定", grace: "待核定", loop: "待核定", valid: "待核定", pay: "待核定" },
+    fin: { limit: "8,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "5", grace: "—", loop: "循环", valid: "2026-12-22 起 · 限至 2027-12-21", pay: "账期到期统一付" },
     fund: { limit: "—", daily: "—", single: "—", cycleType: "—", cycle: "—", term: "—", grace: "—", loop: "—", valid: "—", pay: "—" },
     fundNow: { limit: "0.00", used: "0.00", remain: "0.00", status: "未开通" },
-    feishu: "审批中", state: "审批中", diff: "ok",
+    feishu: "审批中", state: "审批中",
     applicant: "罗思婷", applyAt: "2026-12-22 09:20", finUser: "—", finAt: "—", openUser: "—", openAt: "—", fail: "",
-    rule: { text: "核定值未出，规则预览待「财务确认账期」节点完成后生成。", period: "—", bill: "—", due: "—", graceEnd: "—", seg: [50, 30, 20] },
+    rule: { text: "审批中，规则预览按申请人填写值预生成，流程通过后自动开通。", period: "2026-12-22 ～ 2026-12-28", bill: "2026-12-29", due: "2027-01-03", graceEnd: "2027-01-03", seg: [40, 35, 25] },
     agree: { need: "是", signed: "—", counter: "—", seal: "—", files: [] },
     nodes: mkNodes(2, ["罗思婷", "费萍萍", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
-      ["12-22 09:20", "12-22 09:41"], { 1: "已同意（秒批）", 2: "处理中 · 待黄铿核定额度与账期" })
+      ["12-22 09:20", "12-22 09:41"], { 1: "已同意（秒批）", 2: "处理中 · 待黄铿给出意见（不可改值，不一致则打回）" })
   },
   {
     no: "202611270031", inst: "7713011220987654321", type: "调额", merchant: "12471", name: "Ethan Ruiz",
@@ -419,13 +410,13 @@ const DATA = [
     fin: { limit: "30,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
     fund: { limit: "45,000.00 USD", daily: "—", single: "—", cycleType: "固定天数", cycle: "每 7 天", term: "7", grace: "—", loop: "循环", valid: "限至 2027-12-12", pay: "账期到期统一付" },
     fundNow: { limit: "45,000.00", used: "8,900.00", remain: "36,100.00", status: "已启用" },
-    feishu: "已通过", state: "已失效", diff: "ok",
+    feishu: "已通过", state: "已失效",
     applicant: "林芷晴", applyAt: "2026-11-27 17:17", finUser: "黄铿", finAt: "2026-11-27 18:20", openUser: "黎伟铭", openAt: "2026-11-27 18:47", fail: "已被 202612050114 覆盖（信用额度改为 45,000.00 USD）",
     rule: { text: "每 7 天归集为一张账单，账单生成后 7 天到期，宽限期 0 天。", period: "2026-11-28 ～ 2026-12-04", bill: "2026-12-05", due: "2026-12-12", graceEnd: "2026-12-12", seg: [40, 35, 25] },
     agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
     nodes: mkNodes(8, ["林芷晴", "王舒浩", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["11-27 17:17", "11-27 17:40", "11-27 18:20", "11-27 18:30", "11-27 18:40", "—", "11-27 18:45", "11-27 18:47"],
-      { 5: "无需协议，跳过" })
+      { 5: "无需协议，跳过", 6: "确认与财务意见一致，不改值", 7: "系统自动开通成功后回写" })
   }
 ];
 
@@ -438,13 +429,13 @@ const FIELDS = [
 
 const TAG = {
   "已通过": "green", "审批中": "blue", "已驳回": "red", "已撤销": "gray",
-  "审批中": "blue", "待开通": "orange", "已开通": "green", "开通失败": "red", "已失效": "gray", "已作废": "gray",
+  "审批中": "blue", "开通中": "blue", "已开通": "green", "开通失败": "red", "已失效": "gray", "已作废": "gray",
   "首次授信": "blue", "调额": "purple", "账期变更": "orange", "仅更新额度": "gray"
 };
 let tab = "all";
 
 function render() {
-  const rows = DATA.filter(d => tab === "all" || d.state === ({approving:"审批中",pending:"待开通",opened:"已开通",failed:"开通失败",expired:"已失效"}[tab]));
+  const rows = DATA.filter(d => tab === "all" || d.state === TABS[tab]);
   document.getElementById("rowcount").textContent = "共 " + rows.length + " 条";
   document.getElementById("tbody").innerHTML = rows.map(d => `
     <tr>
@@ -463,11 +454,10 @@ function render() {
       <td><span class="tag ${TAG[d.feishu]}">${d.feishu}</span></td>
       <td><span class="tag ${TAG[d.state]}">${d.state}</span>${d.fail ? ' <span class="fail-ico" title="' + d.fail + '">⚠</span>' : ""}</td>
       <td>${d.applicant}<div class="sub">${d.applyAt}</div></td>
-      <td>${d.finUser}<div class="sub">${d.state === "已开通" ? d.openUser + " · " + d.openAt : "未开通"}</div></td>
+      <td>${d.finUser}<div class="sub">${d.state === "已开通" ? "系统自动 · " + d.openAt : d.state}</div></td>
       <td class="stick-r">
         <button class="link" type="button" data-open="${d.no}">详情</button>
-        ${d.state === "待开通" ? '<button class="link" type="button" data-confirm="' + d.no + '">确认开通</button>' : ""}
-        ${d.state === "开通失败" ? '<button class="link" type="button" data-confirm="' + d.no + '">重试</button>' : ""}
+        ${d.state === "开通失败" ? '<button class="link" type="button" data-retry="' + d.no + '">重试</button>' : ""}
       </td>
     </tr>`).join("") || '<tr><td colspan="17" class="empty" style="text-align:center;color:#8c8c8c;padding:40px 0">暂无数据</td></tr>';
 }
@@ -502,9 +492,9 @@ function openDrawer(no) {
       <div class="card"><div class="k">飞书审批单号</div><div class="v" style="font-size:15px">${d.no}</div><div class="sub"><a class="link" href="#">在飞书中查看 ↗</a></div></div>
     </div>
     ${d.fail ? '<div class="note"><b>开通失败原因</b>：' + d.fail + "</div>" : ""}
-    <div class="sec">核定值与 fund 当前值对照</div>
+    <div class="sec">审批单填写值与 fund 当前值对照</div>
     <div class="table-scroll"><table class="cmp">
-      <thead><tr><th>字段</th><th>财务核定（落库取此列）</th><th>fund 当前值</th></tr></thead>
+      <thead><tr><th>字段</th><th>审批单填写值（落库取此列）</th><th>fund 当前值</th></tr></thead>
       <tbody>${cmp}</tbody>
     </table></div>
     <div class="sec">规则预览</div>
@@ -531,8 +521,8 @@ function openDrawer(no) {
     <div class="table-scroll"><table class="cmp">
       <thead><tr><th>fund 线上申请必填字段</th><th>本线下审批单采集情况</th><th>处理</th></tr></thead>
       <tbody>
-        <tr><td class="f">是否有推荐人</td><td>未采集</td><td><span class="chg bad">开通前需补齐</span></td></tr>
-        <tr><td class="f">客户网站</td><td>未采集</td><td><span class="chg bad">开通前需补齐</span></td></tr>
+        <tr><td class="f">是否有推荐人</td><td>未采集</td><td><span class="chg bad">自动开通必失败，须在审批单采集</span></td></tr>
+        <tr><td class="f">客户网站</td><td>未采集</td><td><span class="chg bad">自动开通必失败，须在审批单采集</span></td></tr>
         <tr><td class="f">客户每月营收</td><td>未采集，仅有日均销售额</td><td><span class="chg">口径不同，需申请人填写</span></td></tr>
         <tr><td class="f">客户每月销售额</td><td>未采集，仅有日均销售额</td><td><span class="chg">可由日均换算，需确认口径</span></td></tr>
         <tr><td class="f">客户历史总利润</td><td>未采集，仅有利润率</td><td><span class="chg">需申请人填写金额</span></td></tr>
@@ -541,7 +531,7 @@ function openDrawer(no) {
         <tr><td class="f">宽限期（天）</td><td>选填，范围 1 至 365</td><td><span style="color:var(--green)">可对齐</span></td></tr>
       </tbody>
     </table></div>
-    <p class="hint">fund「发起信用额度调整申请」中 是否有推荐人、客户网站、客户每月营收、客户每月销售额、客户历史总利润 为必填；线下审批单未采集这 5 项，开通时会出现字段缺失。本次改造在审批单同步补齐，或由承接页在确认开通前要求录入。</p>
+    <p class="hint">fund「发起信用额度调整申请」中 是否有推荐人、客户网站、客户每月营收、客户每月销售额、客户历史总利润 为必填；线下审批单未采集这 5 项，开通时会出现字段缺失。因取消了人工确认开通环节，这 5 项必须由审批单采集，否则自动开通必然失败。</p>
 
     <div class="sec">审批流（固定 8 节点）</div>
     <ul class="steps">${d.nodes.map(n => `<li class="step ${n.s}"><span class="dot"></span><div><div class="who">${n.n} · ${n.who}</div><div class="meta">${n.res}</div></div><time>${n.at}</time></li>`).join("")}</ul>
@@ -550,51 +540,30 @@ function openDrawer(no) {
     <div class="kv">
       <div><span class="k">申请人 / 申请时间</span><span class="v">${d.applicant} · ${d.applyAt}</span></div>
       <div><span class="k">核定人 / 核定时间</span><span class="v">${d.finUser} · ${d.finAt}</span></div>
-      <div><span class="k">开通人 / 开通时间</span><span class="v">${d.openUser} · ${d.openAt}</span></div>
+      <div><span class="k">开通方式 / 时间</span><span class="v">${d.openUser === "—" ? "未开通" : "系统自动开通 · " + d.openAt}</span></div>
       <div><span class="k">业务组</span><span class="v">${d.group}</span></div>
     </div>
-    <p class="hint">取数来源为「财务确认账期」节点提交后的核定值。财务意见与申请不一致时走打回重提，因此通过单据的核定值即申请人最终填写值，页面不再提供申请值与核定值的差异列。</p>`;
+    <p class="hint">落库值 = 申请人最终提交值。审批人不可在审批单内改金额与天数，财务意见与申请不一致时一律打回重提，因此系统内不存在第二套值。流程通过后由 fund 自动调用写入接口开通，无人工确认环节。</p>`;
 
   document.getElementById("d-foot").innerHTML =
-    d.state === "审批中" ? `<button class="btn" type="button" data-close>关闭</button>`
-      : (d.state === "待开通" || d.state === "开通失败"
-        ? `<button class="btn" type="button" data-close>忽略</button><button class="btn primary" type="button" data-confirm="${d.no}">${d.state === "开通失败" ? "重试开通" : "确认开通"}</button>`
-        : `<button class="btn" type="button" data-close>关闭</button>`);
+    d.state === "开通失败"
+      ? `<button class="btn" type="button" data-close>关闭</button><button class="btn primary" type="button" data-retry="${d.no}">人工重试</button>`
+      : `<button class="btn" type="button" data-close>关闭</button>`;
   document.getElementById("mask").classList.add("show");
   document.getElementById("drawer").classList.add("show");
 }
 
-function openConfirm(no) {
-  const d = DATA.find(x => x.no === no); if (!d) return;
-  document.getElementById("m-body").innerHTML = `
-    <p class="modal-note">将按<b>财务核定值</b>写入 fund 授信配置，商户 <b>${d.merchant} ${d.name}</b>（${d.biz} / ${d.ccy}），审批单号 <b>${d.no}</b>。</p>
-    <table class="cmp" style="min-width:0"><tbody>
-      ${[["授信额度", d.fin.limit], ["单日额度", d.fin.daily], ["单笔额度", d.fin.single], ["结算周期类型", d.fin.cycleType], ["周期配置", d.fin.cycle], ["账期（天）", d.fin.term], ["宽限期（天）", d.fin.grace], ["授信有效期", d.fin.valid]].map(([k, v]) => `<tr><td class="f">${k}</td><td class="fin">${v}</td></tr>`).join("")}
-    </tbody></table>
-    <div class="note" style="margin-top:12px">
-      <b>写入前校验</b>
-      <div style="margin-top:6px">1. 商户 + 子业务 + 币种 账户存在性：${d.state === "开通失败" ? '<span style="color:var(--red)">未通过 · ' + d.fail + "</span>" : '<span style="color:var(--green)">已通过</span>'}</div>
-      <div>2. 授信额度不小于当前已用额度：${d.state === "开通失败" ? '<span style="color:#8c8c8c">未执行</span>' : '<span style="color:var(--green)">已通过（已用 ' + d.fundNow.used + " " + d.ccy + "）</span>"}</div>
-      <div>3. 同商户在途审批单：${d.no === "202611270031" ? '<span style="color:var(--orange)">存在，确认后覆盖上一条</span>' : "无"}</div>
-    </div>
-    <p class="hint">确认后状态由「待开通」变为「已开通」，同时在账户操作记录写入来源=飞书线下授信、飞书审批单号=${d.no}。</p>`;
-  document.getElementById("modal").classList.add("show");
-}
-
 document.body.addEventListener("click", e => {
   const o = e.target.closest("[data-open]"); if (o) { openDrawer(o.dataset.open); return; }
-  const c = e.target.closest("[data-confirm]"); if (c) { openConfirm(c.dataset.confirm); return; }
+  const r = e.target.closest("[data-retry]");
+  if (r) { toast("已重新执行 L3 校验并写入，商户 " + r.dataset.retry + " 授信配置开通成功"); closeAll(); return; }
   if (e.target.closest("[data-close]")) closeAll();
 });
 document.getElementById("d-close").addEventListener("click", closeAll);
 document.getElementById("mask").addEventListener("click", closeAll);
-document.getElementById("m-close").addEventListener("click", () => document.getElementById("modal").classList.remove("show"));
-document.getElementById("m-cancel").addEventListener("click", () => document.getElementById("modal").classList.remove("show"));
-document.getElementById("m-ok").addEventListener("click", () => { document.getElementById("modal").classList.remove("show"); closeAll(); toast("已开通，授信额度与账期规则已写入 fund"); });
 
 function closeAll() {
   document.getElementById("drawer").classList.remove("show");
-  document.getElementById("modal").classList.remove("show");
   document.getElementById("mask").classList.remove("show");
 }
 function toast(msg) {
@@ -604,13 +573,12 @@ function toast(msg) {
 }
 
 render();
-const TABS = { approving: "审批中", pending: "待开通", opened: "已开通", failed: "开通失败", expired: "已失效" };
+const TABS = { approving: "审批中", opened: "已开通", failed: "开通失败", expired: "已失效" };
 const hash = decodeURIComponent(location.hash.slice(1));
 const m = hash.match(/open=(\w+)(?:&no=([\w]+))?/);
 if (m) {
   const no = m[2] || "202612182119";
   if (m[1] === "detail") openDrawer(no);
-  if (m[1] === "confirm") { openDrawer(no); openConfirm(no); }
 } else if (hash.startsWith("tab=")) {
   const key = hash.slice(4);
   if (key in TABS) {

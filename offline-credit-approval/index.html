@@ -68,7 +68,7 @@ button { cursor: pointer; }
 .table-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 10px; }
 .table-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .table-scroll { overflow: auto; }
-table { border-collapse: separate; border-spacing: 0; min-width: 1720px; width: 100%; }
+table { border-collapse: separate; border-spacing: 0; min-width: 1620px; width: 100%; }
 th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; background: #fff; }
 th { background: #fafafa; color: #595959; font-weight: 500; position: sticky; top: 0; z-index: 1; }
 tbody tr:hover td { background: #fafafa; }
@@ -173,7 +173,6 @@ table.cmp .fund { color: #434343; }
       <div class="menu-title">额度管理 <i class="chev"></i></div>
       <div class="menu-leaf sub">信用额度</div>
       <div class="menu-leaf sub active">线下账期审批结果</div>
-      <div class="menu-leaf sub">账期规则配置</div>
     </div>
     <div class="menu-group"><div class="menu-title">汇率管理 <i class="chev"></i></div></div>
     <div class="menu-group"><div class="menu-title">账户管理 <i class="chev"></i></div></div>
@@ -198,27 +197,17 @@ table.cmp .fund { color: #434343; }
     </div>
 
     <div class="content">
-      <div class="panel filters collapsed" id="filters">
+      <div class="panel filters" id="filters">
         <div class="field"><label>飞书审批单号</label><input placeholder="请输入审批单号" /></div>
         <div class="field"><label>商户ID</label><input placeholder="多个用逗号分隔" /></div>
         <div class="field"><label>商户名称</label><input placeholder="请输入商户名称" /></div>
         <div class="field"><label>子业务</label><select><option>全部</option><option>代发</option><option>广告</option><option>履约</option></select></div>
         <div class="field"><label>币种</label><select><option>全部</option><option>USD</option><option>EUR</option><option>CNY</option></select></div>
-
-        <div class="field extra"><label>业务组</label><select><option>全部</option><option>北斗组（原谢江组）</option><option>问鼎组（原莫启锐组）</option><option>惊鸿组（原冯媛组）</option><option>鸿鹄组（原卢芳组）</option><option>A组（原费萍萍组）</option><option>默行组（原王舒浩组）</option></select></div>
-        <div class="field extra"><label>申请类型</label><select><option>全部</option><option>首次授信</option><option>调额</option><option>账期变更</option><option>仅更新额度</option></select></div>
-        <div class="field extra"><label>开通状态</label><select><option>全部</option><option>待开通</option><option>已开通</option><option>开通失败</option><option>已失效</option><option>已作废</option></select></div>
-        <div class="field extra"><label>飞书状态</label><select><option>全部</option><option>审批中</option><option>已通过</option><option>已驳回</option><option>已撤销</option></select></div>
-        <div class="field extra"><label>差异</label><select><option>全部</option><option>核定值≠申请值</option><option>核定值≠fund现值</option><option>无差异</option></select></div>
-
-        <div class="field extra"><label>申请时间</label><div class="range"><input placeholder="开始日期" /><span>至</span><input placeholder="结束日期" /></div></div>
-        <div class="field extra"><label>开通时间</label><div class="range"><input placeholder="开始日期" /><span>至</span><input placeholder="结束日期" /></div></div>
-        <div class="field extra"><label>申请人</label><input placeholder="请输入姓名" /></div>
-        <div class="field extra"><label>核定人</label><input placeholder="请输入姓名" /></div>
-        <div class="field extra"><label>仅看待开通超时（大于24小时）</label><div><span class="switch" id="sw-timeout"><i></i>关</span></div></div>
+        <div class="field"><label>申请类型</label><select><option>全部</option><option>首次授信</option><option>调额</option><option>账期变更</option><option>仅更新额度</option></select></div>
+        <div class="field"><label>开通状态</label><select><option>全部</option><option>审批中</option><option>待开通</option><option>已开通</option><option>开通失败</option><option>已失效</option><option>已作废</option></select></div>
+        <div class="field"><label>申请时间</label><div class="range"><input placeholder="开始日期" /><span>至</span><input placeholder="结束日期" /></div></div>
 
         <div class="actions">
-          <button class="btn ghost" type="button" id="btn-more">展开筛选</button>
           <button class="btn" type="button">重置</button>
           <button class="btn primary" type="button">查询</button>
         </div>
@@ -248,7 +237,6 @@ table.cmp .fund { color: #434343; }
                 <th class="num">账期（天）</th>
                 <th class="num">宽限期（天）</th>
                 <th>授信有效期</th>
-                <th>差异</th>
                 <th>飞书状态</th>
                 <th>开通状态</th>
                 <th>申请人 / 申请时间</th>
@@ -332,7 +320,7 @@ const DATA = [
     agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
     nodes: mkNodes(8, ["谢江", "马建伟", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-18 14:44", "12-18 15:20", "12-18 17:02", "12-18 18:11", "12-18 19:05", "—", "12-18 19:20", "12-18 19:29"],
-      { 2: "账期由申请的 7 天核定为 5 天", 4: "同意", 5: "无需协议，跳过", 7: "已回写 fund 开通结果" })
+      { 2: "首次提交账期 7 天，财务要求 5 天，打回后重提为 5 天", 4: "同意", 5: "无需协议，跳过", 7: "已回写 fund 开通结果" })
   },
   {
     no: "202612182119", inst: "7720591191096609741", type: "首次授信", merchant: "12469", name: "Nora Vance",
@@ -362,7 +350,7 @@ const DATA = [
     agree: { need: "是", signed: "否", counter: "Chronos", seal: "BESTTECH LIMITED", files: ["与客户约视频会议.png"] },
     nodes: mkNodes(7, ["陈琛", "费萍萍", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-12 22:30", "12-13 09:10", "12-13 11:20", "12-13 15:02", "12-14 10:12", "12-14 14:20", "12-14 15:00"],
-      { 2: "申请值「无限期」无法解析，已按周补定结算周期与付款日", 5: "已上传账期协议", 7: "待 fund 开通后自动回写" })
+      { 2: "首次提交账期周期填「无限期」，与 fund 枚举不符，打回后重提为 一周 / 账期 1 天", 5: "已上传账期协议", 7: "待 fund 开通后自动回写" })
   },
   {
     no: "202612120801", inst: "7717987977280146630", type: "调额", merchant: "18002", name: "Ruben",
@@ -378,7 +366,7 @@ const DATA = [
     agree: { need: "是", signed: "否", counter: "Meridian Arc LLC", seal: "BESTTECH LIMITED", files: ["20261211-ruben.jpg"] },
     nodes: mkNodes(7, ["彭颖", "莫启锐", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-12 10:12", "12-12 11:05", "12-12 16:40", "12-12 17:50", "12-13 10:20", "12-13 14:00", "12-13 15:10"],
-      { 2: "客户希望 15k，核定 10k", 7: "待处理 · fund 写入失败：币种账户不存在" })
+      { 2: "首次申请 15k，财务核定 10k 打回，重提为 10k", 7: "待处理 · fund 写入失败：币种账户不存在" })
   },
   {
     no: "202612140122", inst: "7718322092873731361", type: "首次授信", merchant: "17496", name: "Liam Ortega",
@@ -393,7 +381,7 @@ const DATA = [
     agree: { need: "否", signed: "—", counter: "—", seal: "—", files: [] },
     nodes: mkNodes(8, ["夏娟", "卢芳", "黄铿", "欧亚菲", "李耀玮", "关惠琳", "黄铿", "康兴颖"],
       ["12-14 09:30", "12-14 10:24", "12-14 14:12", "12-14 16:00", "12-15 10:00", "—", "12-15 11:20", "12-14 20:31"],
-      { 2: "补充单日 10,000 与单笔 5,000 限额", 5: "无需协议，跳过" })
+      { 2: "首次申请未填单日与单笔限额，打回后重提补充 10,000 / 5,000", 5: "无需协议，跳过" })
   },
   {
     no: "202612020095", inst: "7714272308344458222", type: "仅更新额度", merchant: "21748", name: "Sofia Marsh",
@@ -446,18 +434,13 @@ const FIELDS = [
   ["结算周期类型", "cycleType"], ["周期配置", "cycle"], ["账期（天）", "term"],
   ["宽限期（天）", "grace"], ["授信有效期", "valid"], ["付款约定", "pay"]
 ];
+// 打回重提机制下，通过单据的申请人填写值与财务核定值一致，故只对照「核定值 → fund 当前值」
 
 const TAG = {
   "已通过": "green", "审批中": "blue", "已驳回": "red", "已撤销": "gray",
   "审批中": "blue", "待开通": "orange", "已开通": "green", "开通失败": "red", "已失效": "gray", "已作废": "gray",
   "首次授信": "blue", "调额": "purple", "账期变更": "orange", "仅更新额度": "gray"
 };
-const DIFF = {
-  ok: '<span class="diff ok">—</span>',
-  warn: '<span class="diff warn">核定≠申请</span>',
-  bad: '<span class="diff bad">核定≠fund</span>'
-};
-
 let tab = "all";
 
 function render() {
@@ -477,7 +460,6 @@ function render() {
       <td class="num">${d.fin.term}</td>
       <td class="num">${d.fin.grace}</td>
       <td>${d.fin.valid}</td>
-      <td>${DIFF[d.diff]}</td>
       <td><span class="tag ${TAG[d.feishu]}">${d.feishu}</span></td>
       <td><span class="tag ${TAG[d.state]}">${d.state}</span>${d.fail ? ' <span class="fail-ico" title="' + d.fail + '">⚠</span>' : ""}</td>
       <td>${d.applicant}<div class="sub">${d.applyAt}</div></td>
@@ -487,22 +469,13 @@ function render() {
         ${d.state === "待开通" ? '<button class="link" type="button" data-confirm="' + d.no + '">确认开通</button>' : ""}
         ${d.state === "开通失败" ? '<button class="link" type="button" data-confirm="' + d.no + '">重试</button>' : ""}
       </td>
-    </tr>`).join("") || '<tr><td colspan="18" class="empty" style="text-align:center;color:#8c8c8c;padding:40px 0">暂无数据</td></tr>';
+    </tr>`).join("") || '<tr><td colspan="17" class="empty" style="text-align:center;color:#8c8c8c;padding:40px 0">暂无数据</td></tr>';
 }
 
 document.getElementById("tabs").addEventListener("click", e => {
   const b = e.target.closest(".tab"); if (!b) return;
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("on"));
   b.classList.add("on"); tab = b.dataset.tab; render();
-});
-document.getElementById("btn-more").addEventListener("click", e => {
-  const f = document.getElementById("filters");
-  f.classList.toggle("collapsed");
-  e.target.textContent = f.classList.contains("collapsed") ? "展开筛选" : "收起筛选";
-});
-document.getElementById("sw-timeout").addEventListener("click", e => {
-  e.currentTarget.classList.toggle("on");
-  e.currentTarget.lastChild.textContent = e.currentTarget.classList.contains("on") ? "开" : "关";
 });
 document.getElementById("btn-sync").addEventListener("click", () => toast("已触发同步，拉取到 2 条新通过的审批单"));
 
@@ -513,13 +486,11 @@ function openDrawer(no) {
     `<span class="tag ${TAG[d.feishu]}">飞书 ${d.feishu}</span><span class="tag ${TAG[d.state]}">${d.state}</span><span class="tag ${TAG[d.type]}">${d.type}</span>`;
 
   const cmp = FIELDS.map(([label, k]) => {
-    const changed = d.req[k] !== d.fin[k];
-    const diverge = d.fin[k] !== d.fund[k] && d.state !== "待开通";
+    const changed = d.fin[k] !== d.fund[k] && d.fund[k] !== "—";
     return `<tr>
       <td class="f">${label}</td>
-      <td>${d.req[k]}${changed ? '<span class="chg">核定已调整</span>' : ""}</td>
-      <td class="fin">${d.fin[k]}${diverge ? '<span class="chg bad">与 fund 不一致</span>' : ""}</td>
-      <td class="fund">${d.fund[k]}</td>
+      <td class="fin">${d.fin[k]}</td>
+      <td class="fund">${d.fund[k]}${changed ? '<span class="chg">本次变更</span>' : ""}</td>
     </tr>`;
   }).join("");
 
@@ -531,9 +502,9 @@ function openDrawer(no) {
       <div class="card"><div class="k">飞书审批单号</div><div class="v" style="font-size:15px">${d.no}</div><div class="sub"><a class="link" href="#">在飞书中查看 ↗</a></div></div>
     </div>
     ${d.fail ? '<div class="note"><b>开通失败原因</b>：' + d.fail + "</div>" : ""}
-    <div class="sec">三段对照（申请人填写 → 财务核定 → fund 生效值）</div>
+    <div class="sec">核定值与 fund 当前值对照</div>
     <div class="table-scroll"><table class="cmp">
-      <thead><tr><th>字段</th><th>申请人填写</th><th>财务核定（落库取此列）</th><th>fund 生效值</th></tr></thead>
+      <thead><tr><th>字段</th><th>财务核定（落库取此列）</th><th>fund 当前值</th></tr></thead>
       <tbody>${cmp}</tbody>
     </table></div>
     <div class="sec">规则预览</div>
@@ -582,7 +553,7 @@ function openDrawer(no) {
       <div><span class="k">开通人 / 开通时间</span><span class="v">${d.openUser} · ${d.openAt}</span></div>
       <div><span class="k">业务组</span><span class="v">${d.group}</span></div>
     </div>
-    <p class="hint">fund 只读取「财务确认账期」节点提交后的核定值写入授信配置；申请人填写列与「财务建议账期」初评仅用于对照留档，不参与落库。</p>`;
+    <p class="hint">取数来源为「财务确认账期」节点提交后的核定值。财务意见与申请不一致时走打回重提，因此通过单据的核定值即申请人最终填写值，页面不再提供申请值与核定值的差异列。</p>`;
 
   document.getElementById("d-foot").innerHTML =
     d.state === "审批中" ? `<button class="btn" type="button" data-close>关闭</button>`

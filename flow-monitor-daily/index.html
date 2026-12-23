@@ -678,7 +678,7 @@ function crender(){
     if(c.render==="cn")return `<td class="${cls}"><span class="num red">${r.n}</span></td>`;
     if(c.render==="cwait")return `<td class="${cls}">${r.nWait?`<span class="num red">${r.nWait}</span>`:'<span class="dim num">0</span>'}</td>`;
     if(c.render==="camt")return `<td class="${cls}"><span class="num neg">-${fmt(Math.abs(r.amt))} ${esc(r.ccy)}</span></td>`;
-    if(c.render==="crisk")return `<td class="${cls}">${r.risk?badge("风险客户","red"):r.n>=2?badge("高频客户","red"):badge("一般","gray")}</td>`;
+    if(c.render==="crisk")return `<td class="${cls}">${r.risk?badge("风险客户","red"):'<span class="dim">—</span>'}</td>`;
     if(c.render==="cops")return `<td class="${cls}"><span class="oplink" data-cact="view">查看详情</span><span class="oplink" data-cact="risk">${r.risk?"取消标记":"标记"}</span></td>`;
     if(c.k==="mid")return `<td class="${cls}"><span class="mono">${esc(r.mid)}</span></td>`;
     return `<td class="${cls}">${esc(r[c.k])}</td>`;

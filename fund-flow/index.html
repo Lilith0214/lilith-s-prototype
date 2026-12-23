@@ -158,6 +158,15 @@ tbody tr:hover .ops{background:var(--hover)}
 .mbody{padding:18px 20px}
 .mfoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
 textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
+/* mark modal v2 */
+.mctx{background:var(--bg);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--sub);line-height:1.9;margin-bottom:14px}
+.mctx b{color:var(--text);font-weight:600}
+.mlabel{font-size:13px;margin-bottom:6px}
+.req{color:var(--red);margin-right:2px}
+.mcheck{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.mcheck label{font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.mhint{display:block;font-size:12px;color:var(--faint);margin-top:4px;line-height:1.6}
+.mreason{margin-top:10px}
 /* toast */
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-8px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -245,7 +254,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
           <div class="fitem"><label>飞书审批单号</label><input class="ctl" id="f_feishu" placeholder="输入飞书审批单号"></div>
           <div class="fitem"><label>认领商户ID</label><input class="ctl" id="f_merchantId" placeholder="输入认领商户ID"></div>
           <div class="fitem"><label>认领状态</label><select class="ctl" id="f_claim"><option value="">选择认领状态</option></select></div>
-          <div class="fitem"><label>标记类型</label><select class="ctl" id="f_marktype"><option value="">请选择标记类型</option><option>待财务复核</option><option>客户争议</option><option>其他</option></select></div>
+          <div class="fitem"><label>标记类型</label><select class="ctl" id="f_marktype"><option value="">请选择标记类型</option><option>履约业务 / 收款</option><option>履约业务 / 付款</option><option>广告业务 / 收款</option><option>广告业务 / 付款</option><option>拒付 / 扣款</option></select></div>
           <div class="fitem"><label>备注</label><input class="ctl" id="f_remark" placeholder="输入备注"></div>
         </div>
         <div class="fbtns">
@@ -280,15 +289,23 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
 </div>
 <!-- mark modal -->
 <div class="modal" id="markModal">
-  <div class="mhead">标记流水<button class="dclose" id="mClose">✕</button></div>
+  <div class="mhead">标记类型<button class="dclose" id="mClose">✕</button></div>
   <div class="mbody">
-    <div style="color:var(--sub);font-size:13px;margin-bottom:12px">交易号：<span class="mono" id="mTxn"></span></div>
-    <div style="font-size:13px;margin-bottom:6px">标记类型</div>
-    <select class="ctl" id="mType" style="margin-bottom:12px"><option value="">请选择标记类型</option><option>待财务复核</option><option>客户争议</option><option>其他</option></select>
-    <div style="font-size:13px;margin-bottom:6px">标记说明</div>
-    <textarea class="ctl" id="mText" placeholder="请输入标记说明，如：待财务复核 / 已联系客户确认…"></textarea>
+    <div class="mctx" id="mCtx"></div>
+    <div class="mlabel"><span class="req">*</span>标记类型</div>
+    <select class="ctl" id="mType" style="margin-bottom:12px"><option value="">请选择标记类型</option><option>履约业务 / 收款</option><option>履约业务 / 付款</option><option>广告业务 / 收款</option><option>广告业务 / 付款</option><option>拒付 / 扣款</option></select>
+    <div class="mlabel"><span class="req">*</span>修改原因</div>
+    <textarea class="ctl" id="mText" placeholder="请输入修改原因"></textarea>
+    <div class="mcheck">
+      <label><input type="checkbox" id="mAbn">标记为异常流水</label>
+      <span class="mhint">归集至【流水监控日报 · 异常流水明细】，异常类型＝手工确认异常；收付流水页面本身不新增字段或标签</span>
+    </div>
+    <div class="mreason" id="mReasonWrap" style="display:none">
+      <div class="mlabel">标记理由（选填）</div>
+      <textarea class="ctl" id="mReason" placeholder="选填，如：疑似恶意退款 / 客户争议判负待复核"></textarea>
+    </div>
   </div>
-  <div class="mfoot"><button class="btn" id="mCancel">取 消</button><button class="btn primary" id="mOk">确 定</button></div>
+  <div class="mfoot"><button class="btn" id="mCancel">取 消</button><button class="btn primary" id="mOk">确 认</button></div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -442,9 +459,37 @@ function closeAll(){$("drawer").classList.remove("show");$("mask").classList.rem
 $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 /* mark modal */
 let markIdx=null;
-function openMark(i){markIdx=i;$("mTxn").textContent=DATA[i]["交易号"];$("mType").value=DATA[i]._markType||"";$("mText").value=DATA[i]._mark||"";$("markModal").classList.add("show");$("mask").classList.add("show")}
+function openMark(i){markIdx=i;const r=DATA[i];
+  $("mCtx").innerHTML=`交易号 <b class="mono">${esc(r["交易号"])}</b><br><b>${esc(r["主体名称"])}</b> · ${esc(r["支付平台"])} · ${esc(r["账户号"])} · ${esc(r["币种"])} <b class="num">${esc(r["金额"])}</b><br>当前科目：<b>${esc(r["一级科目"]||"—")}</b> / <b>${esc(r["二级科目"]||"—")}</b>`;
+  $("mType").value=r._markType||"";$("mText").value=r._mark||"";$("mAbn").checked=false;$("mReason").value="";$("mReasonWrap").style.display="none";
+  $("markModal").classList.add("show");$("mask").classList.add("show")}
+$("mAbn").onchange=()=>{$("mReasonWrap").style.display=$("mAbn").checked?"":"none"};
+function shiftDate(d,n){const t=new Date(d+"T00:00:00");t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)}
 $("mClose").onclick=closeAll;$("mCancel").onclick=closeAll;
-$("mOk").onclick=()=>{if(markIdx!=null){DATA[markIdx]._mark=$("mText").value;DATA[markIdx]._markType=$("mType").value}closeAll();render();toast($("mType").value?`标记成功（${$("mType").value}）`:"标记成功（原型演示）")};
+$("mOk").onclick=()=>{
+  if(markIdx==null){closeAll();return}
+  const r=DATA[markIdx];
+  r._mark=$("mText").value;r._markType=$("mType").value;
+  let abn=false;
+  if($("mAbn").checked){
+    const amtN=parseFloat(String(r["金额"]).replace(/,/g,""));
+    const cands=DATA.filter(x=>x!==r&&x["支付平台"]===r["支付平台"]&&x["币种"]===r["币种"]&&x["二级科目"]==="收款"
+      &&Math.abs(parseFloat(String(x["金额"]).replace(/,/g,"")))===Math.abs(amtN)
+      &&x["发生日期"].slice(0,10)>=shiftDate(r["发生日期"].slice(0,10),-14)&&x["发生日期"].slice(0,10)<=r["发生日期"].slice(0,10))
+      .map(x=>({ch:x["支付平台"],id:x["交易号"],time:x["发生日期"],ccy:x["币种"],amt:x["金额"],
+        ctype:x["认领状态"]==="已认领"?"认领业务":"—",cbiz:x["认领业务"]||"—",bmanager:"—",bstaff:"—",fee:"—",
+        payer:"—",payerAcct:"—",claimTime:"—",claim:x["认领状态"]==="已认领"?"已认领":"未认领",
+        mid:x["认领商户ID"]||"",mch:x["认领商户"]||"",remark:x["备注"]||"—",payRemark:"—"}));
+    const flow={date:r["发生日期"],ch:r["支付平台"],acct:r["账户号"],acctId:"—",biz:"—",type:"手工确认异常",mch:"",mid:"",
+      txn:r["交易信息"],amt:amtN,ccy:r["币种"],relTxn:null,cands:cands,status:"待复核",mark:$("mReason").value.trim(),manual:true,src:"收付流水标记"};
+    try{const list=JSON.parse(localStorage.getItem("manualAbnormalFlows")||"[]");
+      if(!list.some(f=>f.txn===flow.txn&&f.date===flow.date)){list.push(flow);localStorage.setItem("manualAbnormalFlows",JSON.stringify(list))}
+      abn=true}catch(e){}
+  }
+  closeAll();render();
+  if(abn)toast("已标记为异常流水，可在【流水监控日报 · 异常流水明细】查看（类型：手工确认异常）");
+  else toast($("mType").value?`标记成功（${$("mType").value}）`:"标记成功（原型演示）");
+};
 /* export CSV (24 原字段 + 回单/标记新增列, filtered rows) */
 $("btnExport").onclick=()=>{
   const EXHEAD=HEADERS.concat(["是否已生成回单凭证","标记类型","标记说明"]);

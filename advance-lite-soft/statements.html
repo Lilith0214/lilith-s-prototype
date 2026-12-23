@@ -4,16 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Statements</title>
-<link rel="stylesheet" href="assets/app.css?v=8" />
+<link rel="stylesheet" href="assets/app.css?v=9" />
 </head>
 <body>
-<script src="assets/data.js?v=8"></script>
-<script src="assets/app.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
+<script src="assets/app.js?v=9"></script>
 <script>
 shell("statements", `Statements`);
 let view = null;
-const fmt = n => (n < 0 ? "-" : "") + "US$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = n => (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function render() { view ? detail(view) : list(); }
 
@@ -71,7 +71,7 @@ function keyText(ch) {
 function frow(label, plat, ccy, amt, chain, eur, attrs, cls = "") {
   return `<tr class="${cls}" ${attrs || ""}>
     <td class="lbl">${label}</td><td>${plat || ""}</td><td>${ccy || ""}</td>
-    <td class="r num ${amt < 0 ? "neg" : ""}">${amt === "" || amt == null ? "" : m2(Math.abs(amt), ccy === "EUR" ? "€" : "US$").replace("-", "") + (amt < 0 ? "" : "")}</td>
+    <td class="r num ${amt < 0 ? "neg" : ""}">${amt === "" || amt == null ? "" : m2(Math.abs(amt), ccy === "EUR" ? "€" : "$").replace("-", "") + (amt < 0 ? "" : "")}</td>
     <td class="r small muted num">${chain || ""}</td>
     <td class="r num strong ${eur < 0 ? "neg" : ""}">${eur == null ? "" : (eur < 0 ? "-" : "") + m2(Math.abs(eur), "EUR").replace("-", "")}</td>
     <td class="go">${attrs ? ICON.chevR : ""}</td></tr>`;
@@ -79,7 +79,7 @@ function frow(label, plat, ccy, amt, chain, eur, attrs, cls = "") {
 function stmtTable(s) {
   const B = s.blocks;
   const convB = (b, v) => Math.round(v * (b.txCcy === "EUR" ? b.fx1 : 1) * b.fx2 * 100) / 100;
-  const mm = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const mm = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const dO = (q) => `onclick="location='orders.html?pid=${s.pid}&${q}'"`;
   const dM = (q) => `onclick="location='matching.html?pid=${s.pid}${q ? "&" + q : ""}'"`;
   const dT = (q) => `onclick="location='channels.html?pid=${s.pid}&${q}'"`;

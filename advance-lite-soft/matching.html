@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Order ↔ Payments</title>
-<link rel="stylesheet" href="assets/app.css?v=8" />
+<link rel="stylesheet" href="assets/app.css?v=9" />
 </head>
 <body>
-<script src="assets/data.js?v=8"></script>
-<script src="assets/app.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
+<script src="assets/app.js?v=9"></script>
 <script>
 shell("matching", `Matching`);
 const Q = new URLSearchParams(location.search);
@@ -25,7 +25,7 @@ let q = Q.get("q") || "";
 
 const ordObj = r => ({ store: r[0], id: r[1], paid: r[2], ccy: r[3], subtotal: r[4], ship: r[5], tax: r[6], total: r[7], m: r[8], gross: r[9], fees: r[10], ch: r[11], method: r[12], ref: r[13], prod: r[14] >= 0 ? PRODUCTS[r[14]] : "", qty: r[15] });
 const pOf = o => { const x = PERIODS.find(x => o.paid >= x.id && o.paid <= x.end); return x ? x.id : PERIODS[PERIODS.length - 1].id; };
-const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const txnsOf = id => TXNS.filter(t => t.order === id);
 
 const FOCUS = {

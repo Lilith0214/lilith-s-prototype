@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Dashboard</title>
-<link rel="stylesheet" href="assets/app.css?v=8" />
+<link rel="stylesheet" href="assets/app.css?v=9" />
 </head>
 <body>
-<script src="assets/data.js?v=8"></script>
-<script src="assets/app.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
+<script src="assets/app.js?v=9"></script>
 <script>
 shell("dash", "Dashboard");
 
@@ -32,7 +32,7 @@ document.getElementById("content").innerHTML = `
       <div class="cap">Across all your wallets · converted at settlement rates · updated 17:42 UTC</div>
     </div>
     <div class="right">
-      <div class="h"><b>Settlement balance · 15 days</b><span class="num" data-amt>${money(trend[0] * 1000, "US$")} → ${money(trend[trend.length - 1] * 1000, "US$")}</span></div>
+      <div class="h"><b>Settlement balance · 15 days</b><span class="num" data-amt>${money(trend[0] * 1000, "$")} → ${money(trend[trend.length - 1] * 1000, "$")}</span></div>
       <svg class="trend" id="advTrend"></svg>
     </div>
   </div>
@@ -106,7 +106,7 @@ document.getElementById("content").innerHTML = `
       </div>`).join("")}
   </div>`;
 
-function m2l(n, c) { return (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function m2l(n, c) { return (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 lineChart(document.getElementById("advTrend"), trend, { axes: false });
 </script>
 </body>

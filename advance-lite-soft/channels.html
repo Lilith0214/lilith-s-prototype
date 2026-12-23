@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advance · Transactions</title>
-<link rel="stylesheet" href="assets/app.css?v=8" />
+<link rel="stylesheet" href="assets/app.css?v=9" />
 </head>
 <body>
-<script src="assets/data.js?v=8"></script>
-<script src="assets/app.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
+<script src="assets/app.js?v=9"></script>
 <script>
 shell("channels", `Transactions`);
 const Q = new URLSearchParams(location.search);
@@ -24,7 +24,7 @@ let spF = Q.get("sp") || "";
 let billF = Q.get("bill") || "";
 let matchF = Q.get("match") || "";
 let q = Q.get("q") || "";
-const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "US$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const m2 = (n, c) => (n < 0 ? "-" : "") + (c === "EUR" ? "€" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function scope() {
   let ts = TXNS.filter(t => (!from || t.time.slice(0, 10) >= from) && (!to || t.time.slice(0, 10) <= to) && (!Q.get("store") || t.shop === Q.get("store")));

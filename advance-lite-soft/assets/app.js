@@ -73,12 +73,12 @@ function shell(active, crumb) {
 }
 
 /* ---------- formatting ---------- */
-function money(n, ccy = "US$", dash0 = false) {
+function money(n, ccy = "$", dash0 = false) {
   if (n === 0 && dash0) return '<span class="muted">—</span>';
   const abs = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (n < 0 ? "-" : "") + ccy + abs;
 }
-function signed(n, ccy = "US$") {
+function signed(n, ccy = "$") {
   const cls = n >= 0 ? "pos" : "neg";
   return `<span class="num ${cls}">${(n >= 0 ? "+" : "-")}${ccy}${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
 }

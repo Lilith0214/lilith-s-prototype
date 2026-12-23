@@ -171,7 +171,7 @@ body.notags .tag { display: none; }
 
         <div class="f" data-k="biz">
           <label class="req">子业务<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <select class="ctl empty" id="biz"><option value="">请选择</option><option>代发</option><option>广告</option><option>履约</option></select>
+          <select class="ctl empty" id="biz"><option value="">请选择</option><option>广告</option><option>履约</option><option>垫资</option><option>拒付</option></select>
           <div class="err">子业务为必填项</div>
         </div>
 
@@ -219,13 +219,14 @@ body.notags .tag { display: none; }
 
         <div class="f" data-k="cycleType">
           <label class="req">结算周期类型<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <div class="seg" id="cycleSeg">
-            <button type="button" data-v="一周">一周</button>
-            <button type="button" data-v="两周">两周</button>
-            <button type="button" data-v="三周">三周</button>
-            <button type="button" data-v="一个月">一个月</button>
-            <button type="button" data-v="固定天数">固定天数</button>
-          </div>
+          <select class="ctl empty" id="cycleType">
+            <option value="">请选择</option>
+            <option>一周</option>
+            <option>两周</option>
+            <option>三周</option>
+            <option>一个月</option>
+            <option>固定天数</option>
+          </select>
           <div class="err">结算周期类型为必填项</div>
         </div>
 
@@ -241,16 +242,10 @@ body.notags .tag { display: none; }
           <div class="err">账单生成日为必填项</div>
         </div>
 
-        <div class="f hidden" data-k="cycleLen">
-          <label class="req">周期长度（天）<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <input class="ctl" id="cycleLen" inputmode="numeric" placeholder="请输入周期天数（1-365）" />
-          <div class="err">周期长度须为 1 至 365 的整数</div>
-        </div>
-
-        <div class="f hidden" data-k="startDay">
-          <label class="req">开始结算日期<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <div class="date"><input class="ctl" id="startDay" type="date" /><span class="cal">📅</span></div>
-          <div class="err">开始结算日期为必填项</div>
+        <div class="f hidden" data-k="fixedDays">
+          <label class="req">账期天数<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
+          <input class="ctl" id="fixedDays" inputmode="numeric" placeholder="请输入账期天数（1-365）" />
+          <div class="err">账期天数须为 1 至 365 的整数</div>
         </div>
 
         <div class="f" data-k="term">
@@ -368,16 +363,14 @@ $("wdSeg").addEventListener("click", e => {
 });
 function setCycle(v) {
   cycleType = v;
-  document.querySelectorAll("#cycleSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   const fixed = v === "固定天数", week = v === "一周" || v === "两周" || v === "三周";
-  document.querySelector('[data-k="cycleLen"]').classList.toggle("hidden", !fixed);
-  document.querySelector('[data-k="startDay"]').classList.toggle("hidden", !fixed);
+  document.querySelector('[data-k="fixedDays"]').classList.toggle("hidden", !fixed);
   document.querySelector('[data-k="weekdays"]').classList.toggle("hidden", !week);
   document.querySelector('[data-k="monthday"]').classList.toggle("hidden", v !== "一个月");
   if (v !== "一周" && wdays.length > 1) wdays = wdays.slice(0, 1);
   renderWd();
 }
-$("cycleSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setCycle(b.dataset.v); });
+$("cycleType").addEventListener("change", () => setCycle($("cycleType").value));
 $("validType").addEventListener("change", () => {
   const lim = $("validType").value === "限期";
   document.querySelector('[data-k="validTo"]').classList.toggle("hidden", !lim);
@@ -416,10 +409,9 @@ function validate() {
     } else mark("weekdays", false);
   } else if (cycleType === "一个月") need("monthday", !$("monthday").value, "账单生成日为必填项");
   if (cycleType === "固定天数") {
-    const len = parseInt($("cycleLen").value, 10);
-    need("cycleLen", !(len >= 1 && len <= 365), "周期长度须为 1 至 365 的整数");
-    need("startDay", !$("startDay").value, "开始结算日期为必填项");
-  }
+    const fd = parseInt($("fixedDays").value, 10);
+    need("fixedDays", !(fd >= 1 && fd <= 365), "账期天数须为 1 至 365 的整数");
+  } else mark("fixedDays", false);
   const term = $("term").value.trim(), termN = parseInt(term, 10);
   if (!/^\d+$/.test(term) || termN < 1 || termN > 365) {
     const msg = term === "" ? "账期（天）为必填项" : "账期须为 1 至 365 的整数";
@@ -454,12 +446,12 @@ $("btnSubmit").addEventListener("click", () => {
 });
 function clearAll() {
   ["needAgree","isUpdate","biz","validType","monthday"].forEach(id => { $(id).value = ""; $(id).classList.add("empty"); });
-  ["afc","merchant","custName","orders","daySales","margin","limit","daily","single","term","grace","cycleLen","validTo","startDay"].forEach(id => $(id).value = "");
+  ["afc","merchant","custName","orders","daySales","margin","limit","daily","single","term","grace","fixedDays","validTo"].forEach(id => $(id).value = "");
   $("status").value = ""; $("reason").value = "";
   $("dept").innerHTML = '<button class="add" type="button">+</button>';
   cycleType = ""; wdays = []; renderWd();
-  document.querySelectorAll("#cycleSeg button").forEach(b => b.classList.remove("on"));
-  ["cycleLen","startDay","weekdays","monthday","validTo"].forEach(k => document.querySelector('[data-k="' + k + '"]').classList.add("hidden"));
+  $("cycleType").value = ""; $("cycleType").classList.add("empty");
+  ["fixedDays","weekdays","monthday","validTo"].forEach(k => document.querySelector('[data-k="' + k + '"]').classList.add("hidden"));
   document.querySelectorAll(".f.bad").forEach(f => f.classList.remove("bad"));
   $("flowSteps").classList.add("hidden"); $("flowPh").classList.remove("hidden");
 }
@@ -468,7 +460,7 @@ $("btnFill").addEventListener("click", () => {
   clearAll();
   $("needAgree").value = "否"; $("isUpdate").value = "是";
   $("dept").innerHTML = '<span class="chip">👥 北斗组（原谢江组）</span>';
-  $("afc").value = "14374"; $("merchant").value = "14374"; $("biz").value = "代发"; $("biz").classList.remove("empty");
+  $("afc").value = "14374"; $("merchant").value = "14374"; $("biz").value = "履约"; $("biz").classList.remove("empty");
   $("custName").value = "Quirin Eric"; $("firstCoop").value = "2026-01-21"; $("orders").value = "1000";
   $("daySales").value = "11000"; $("margin").value = "20%";
   $("status").value = "Quirin Eric，商户ID14374，主要产品项链，合作超过 11 个月，日均单量 1000，销售额日均 1.1 万美金，平均利润 20%。";
@@ -483,15 +475,16 @@ $("btnFill").addEventListener("click", () => {
 $("btnBad").addEventListener("click", () => {
   $("btnFill").click();
   $("merchant").value = "abc"; $("term").value = "0"; $("validTo").value = "2029-12-31"; $("grace").value = "400";
-  wdays = [1, 2]; renderWd(); $("limit").value = "0";
+  $("cycleType").value = "固定天数"; $("cycleType").classList.remove("empty"); setCycle("固定天数"); $("fixedDays").value = "400"; $("limit").value = "0";
   validate();
-  toast('<div class="t" style="color:var(--red)">模拟错误填写已生效</div><ul><li>商户ID 非数字、账期 0、宽限期 400、授信额度 0、有效期跨 3 年、一周两付两个账单日仅隔 1 天</li></ul>');
+  toast('<div class="t" style="color:var(--red)">模拟错误填写已生效</div><ul><li>商户ID 非数字、账期 0、宽限期 400、授信额度 0、有效期跨 3 年、固定天数的账期天数超范围</li></ul>');
 });
 renderWd();
 const h = location.hash.slice(1);
 if (h === "filled") $("btnFill").click();
 if (h === "bad") $("btnBad").click();
 if (h === "clean") { document.body.classList.add("notags"); $("btnTags").textContent = "显示改动标记"; }
+if (h === "fixed") { $("cycleType").value = "固定天数"; $("cycleType").classList.remove("empty"); setCycle("固定天数"); }
 </script>
 </body>
 </html>

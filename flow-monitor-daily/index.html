@@ -288,7 +288,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     <div class="fitem"><label>渠道</label><select class="ctl" id="r_channel"><option value="">选择渠道</option><option>Payoneer</option><option>Airwallex</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
     <div class="fitem"><label>账户号</label><input class="ctl" id="r_acct" placeholder="输入账户号"></div>
     <div class="fitem"><label>商户ID</label><input class="ctl" id="r_mid" placeholder="输入商户ID"></div>
-    <div class="fitem"><label>异常类型</label><select class="ctl" id="r_type"><option value="">选择异常类型</option><option>异常退款</option><option>争议判负</option></select></div>
+    <div class="fitem"><label>异常类型</label><select class="ctl" id="r_type"><option value="">选择异常类型</option><option>异常退款</option><option>争议判负</option><option>手工确认异常</option></select></div>
     <div class="fitem"><label>复核状态</label><select class="ctl" id="r_status"><option value="">选择复核状态</option><option>待复核</option><option>确认故意退款</option><option>非故意退款</option></select></div>
     <div class="fbtns">
       <button class="btn primary" id="rBtnSearch">搜 索</button>
@@ -520,7 +520,7 @@ const RCOLS=[
 const RRENDER={
   mono:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">—</span>',
   kw:v=>esc(v).replace(/(debit|T1\d{3})/i,'<span class="kw">$1</span>'),
-  rtype:v=>v==="异常退款"?badge("异常退款","red"):badge(v,"blue"),
+  rtype:v=>v==="异常退款"?badge("异常退款","red"):v==="手工确认异常"?badge(v,"orange"):badge(v,"blue"),
   ramt:v=>`<span class="num neg">-${fmt(Math.abs(v))}</span>`,
   rel:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">— 未关联</span>',
   cand:(v,r)=>`<span class="oplink" data-ract="match" style="display:inline">${r.cands.length} 条</span>`,
@@ -616,7 +616,8 @@ function openMatch(i){
     return `<td>${esc(v)}</td>`;
   }).join("")+"</tr>").join("");
   $("mmTable").innerHTML=`<thead><tr><th style="width:40px"></th>${CAND_COLS.map(([,t])=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>`;
-  $("mmOk").disabled=true;$("mmHint").textContent="请人工勾选该退款对应的收款流水";
+  if(!r.cands.length)$("mmTable").innerHTML=`<tbody><tr><td style="padding:36px;color:var(--faint);text-align:center">该流水为收付流水手工标记，无自动候选收款流水；可关闭弹窗直接复核，或待认领信息完善后再匹配</td></tr></tbody>`;
+  $("mmOk").disabled=true;$("mmHint").textContent=r.cands.length?"请人工勾选该退款对应的收款流水":"手工标记流水：无自动候选，可直接复核";
   $("matchModal").classList.add("show");$("mask").classList.add("show");
   const pick=j=>{matchSel=j;document.querySelectorAll('#mmTable input[name=candSel]').forEach(x=>x.checked=+x.dataset.j===j);
     document.querySelectorAll("#mmTable .cand-row").forEach(tr=>tr.classList.toggle("sel",+tr.dataset.j===j));
@@ -654,19 +655,19 @@ const CCOLS=[
  {k:"nWait",t:"待复核",w:80,render:"cwait"},
  {k:"nYes",t:"确认故意退款",w:120},
  {k:"nNo",t:"非故意退款",w:110},
- {k:"amt",t:"累计异常金额",w:150,al:"r",render:"camt"},
- {k:"chs",t:"涉及渠道",w:150,al:"l"},
- {k:"last",t:"最近异常时间",w:160},
+ {k:"amt",t:"累计异常退款金额",w:160,al:"r",render:"camt"},
+ {k:"last",t:"最近一次异常退款时间",w:180},
  {k:"risk",t:"风险标签",w:110,render:"crisk"},
  {k:"ops",t:"操作",w:100,render:"cops"}
 ];
+let riskCust=[];try{riskCust=JSON.parse(localStorage.getItem("riskCustomers")||"[]")}catch(e){}
 function custRows(){
   const map={};
-  REFUNDS.forEach(r=>{if(!r.mid)return;const m=map[r.mid]||(map[r.mid]={mid:r.mid,mch:r.mch,ccy:r.ccy,n:0,nRefund:0,nDispute:0,nWait:0,nYes:0,nNo:0,amt:0,chs:{},last:""});
+  REFUNDS.forEach(r=>{if(!r.mid)return;const m=map[r.mid]||(map[r.mid]={mid:r.mid,mch:r.mch,ccy:r.ccy,n:0,nRefund:0,nDispute:0,nWait:0,nYes:0,nNo:0,amt:0,last:""});
     m.n++;r.type==="异常退款"?m.nRefund++:m.nDispute++;
     r.status==="待复核"?m.nWait++:r.status==="确认故意退款"?m.nYes++:m.nNo++;
-    m.amt+=r.amt;m.chs[r.ch]=1;if(r.date>m.last)m.last=r.date;});
-  return Object.values(map).map(x=>({...x,chs:Object.keys(x.chs).join(" / ")})).sort((a,b)=>b.n-a.n);
+    m.amt+=r.amt;if(r.date>m.last)m.last=r.date;});
+  return Object.values(map).map(x=>({...x,risk:riskCust.includes(x.mid)})).sort((a,b)=>b.n-a.n);
 }
 function crender(){
   if(!$("cheadRow"))return;
@@ -677,8 +678,8 @@ function crender(){
     if(c.render==="cn")return `<td class="${cls}"><span class="num red">${r.n}</span></td>`;
     if(c.render==="cwait")return `<td class="${cls}">${r.nWait?`<span class="num red">${r.nWait}</span>`:'<span class="dim num">0</span>'}</td>`;
     if(c.render==="camt")return `<td class="${cls}"><span class="num neg">-${fmt(Math.abs(r.amt))} ${esc(r.ccy)}</span></td>`;
-    if(c.render==="crisk")return `<td class="${cls}">${r.n>=2?badge("高频客户","red"):badge("一般","gray")}</td>`;
-    if(c.render==="cops")return `<td class="${cls}"><span class="oplink" data-cact="view">查看详情</span></td>`;
+    if(c.render==="crisk")return `<td class="${cls}">${r.risk?badge("风险客户","red"):r.n>=2?badge("高频客户","red"):badge("一般","gray")}</td>`;
+    if(c.render==="cops")return `<td class="${cls}"><span class="oplink" data-cact="view">查看详情</span><span class="oplink" data-cact="risk">${r.risk?"取消标记":"标记"}</span></td>`;
     if(c.k==="mid")return `<td class="${cls}"><span class="mono">${esc(r.mid)}</span></td>`;
     return `<td class="${cls}">${esc(r[c.k])}</td>`;
   }).join("")+"</tr>").join("")||`<tr><td colspan="${CCOLS.length}" style="padding:40px;color:var(--faint)">暂无客户异常记录（异常流水关联商户后自动汇总）</td></tr>`;
@@ -686,11 +687,21 @@ function crender(){
 }
 $("cbody").onclick=e=>{
   const tr=e.target.closest("tr[data-mid]");if(!tr)return;
+  const mid=tr.dataset.mid;
   if(e.target.dataset.cact==="view"){
-    const mid=tr.dataset.mid;switchView("refund");$("r_mid").value=mid;applyRefundFilters();
+    switchView("refund");$("r_mid").value=mid;applyRefundFilters();
     toast(`已带商户ID ${mid} 参数跳转异常流水明细`);
   }
+  if(e.target.dataset.cact==="risk"){
+    const i=riskCust.indexOf(mid);
+    if(i>=0){riskCust.splice(i,1);toast(`已取消商户 ${mid} 的风险客户标记`)}
+    else{riskCust.push(mid);toast(`已将该客户标记为「风险客户」（人工标记，优先于自动高频标签）`)}
+    try{localStorage.setItem("riskCustomers",JSON.stringify(riskCust))}catch(err){}
+    crender();
+  }
 };
+try{const mf=JSON.parse(localStorage.getItem("manualAbnormalFlows")||"[]");
+  mf.forEach(f=>{if(!REFUNDS.some(x=>x.txn===f.txn&&x.date===f.date))REFUNDS.push(f)});}catch(e){}
 rrender();
 function gotoFlow(i){
   const r=DATA[i];

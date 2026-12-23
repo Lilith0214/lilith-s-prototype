@@ -109,11 +109,50 @@ node server.js
 线上预览：<https://lilith0214.github.io/lilith-s-prototype/flow-monitor-daily/>
 
 - 每「账户 × 发生日期 × 币种」一行；发生额 = 入款 − 出款（净额），日初 + 发生额 = 系统推算日终。
-- 日报为渠道账户维度（账户号 × 发生日期 × 币种），含主体名称（取自收付流水），不含商户与业务线；入款 / 出款分列且出款以负数展示；笔数差额、余额差额 ≠ 0 标红；异常退款条数 >0 红色可点击，页内切换到【异常退款明细】Tab 并带入账户+日期筛选（收付流水页不新增任何字段或标签，财务已确认）；明细 Tab 含交易信息（关键词高亮）、金额、业务线（履约 / 广告 / 垫资 / 拒付）、候选收款流水条数、关联收款流水、商户名称 / 商户ID、复核状态（待复核 → 确认故意退款 / 非故意退款）；收款流水由财务人工匹配：点「匹配收款流水」弹大窗列出候选（同渠道 + 同金额 + 同币种、退款前 2 周内，展示渠道/交易ID/交易时间(UTC+8)/币种/金额/认领类型/认领业务/业务经理/业务员/手续费/付款方名称/付款方账号/认领时间/认领状态/商户ID/商户名称/备注/付款备注 18 字段），单选确认关联，商户信息仅在流水已认领时随认领信息带出；确认关联后行高亮回填并自动进入复核弹窗（顶部显示关联上下文），已关联行操作列变「重新匹配」；客户维度正式记录见 prd 2.29.8；校验结果标签：一致 / 不平 / 无法校验（Slash）。
+- 日报为渠道账户维度（账户号 × 发生日期 × 币种），含主体名称（取自收付流水），不含商户与业务线；入款 / 出款分列且出款以负数展示；笔数差额、余额差额 ≠ 0 标红；异常流水条数 >0 红色可点击，页内切换到【异常流水明细】Tab 并带入账户+日期筛选（收付流水页不新增任何字段或标签，财务已确认）；异常流水含两类来源：异常退款（命中渠道关键词，当前 Payoneer debit）与争议判负（PayPal T-Code 命中 T1201 退单 / T1106 付款撤销 / T1110 冻结余额以调查争议 / T1107 付款退款，判负枚举可配置）；明细 Tab 含异常类型标签、交易信息（关键词/T-Code 高亮）、金额、业务线（履约 / 广告 / 垫资 / 拒付）、候选收款流水条数、关联收款流水、商户名称 / 商户ID、复核状态（待复核 → 确认故意退款 / 非故意退款）；收款流水由财务人工匹配：点「匹配收款流水」弹大窗列出候选（同渠道 + 同金额 + 同币种、退款前 2 周内，展示渠道/交易ID/交易时间(UTC+8)/币种/金额/认领类型/认领业务/业务经理/业务员/手续费/付款方名称/付款方账号/认领时间/认领状态/商户ID/商户名称/备注/付款备注 18 字段），单选确认关联，商户信息仅在流水已认领时随认领信息带出；确认关联后行高亮回填并自动进入复核弹窗（顶部显示关联上下文），已关联行操作列变「重新匹配」；客户维度正式记录见 prd 2.29.8；校验结果标签：一致 / 不平 / 无法校验（Slash）。
 - 任务状态彩点：成功 / 部分成功 / 失败 / 未执行；当日无流水也生成 0 值行，未执行行金额列显示「—」。
 - 日初余额由前一日期终回推时带「推算」标签；备注仅记录定时任务执行结果（系统写入，无人工编辑）。
 - 操作列「监控日志详情」打开宽抽屉（双列，含账户 ID 与关联任务执行记录 ID）；抽屉内「跳转收付流水页」带参真实跳转 `fund-flow/`：时间范围 = 该行发生日期（当日），平台 + 账户号限定为该资金账户，fund-flow 自动解析参数并应用筛选（toast 提示）。顶部「收付流水」页签也可切换。
 - 筛选、排序（发生日期 / 发生额 / 余额差额）、导出 CSV、深色模式可用。
+
+## 垫资对客客户端原型
+
+页面在 `advance-portal/`，英文对客界面（看板+明细）：Home / Wallets / Shops & Revenue / Statements / Credit & Terms。
+
+线上地址：<https://lilith0214.github.io/lilith-s-prototype/advance-portal/> ，字段清单与页面层级见 `advance-portal/README.md`。
+
+## 垫资对客客户端 · 三页精简版
+
+`advance-lite/`：看板（总余额两层拆解）/ 店铺订单明细（按店铺切换）/ 渠道流水明细（按渠道切换）。
+
+线上地址：<https://lilith0214.github.io/lilith-s-prototype/advance-lite/>
+
+## advance-lite 风格变体（同内容 3 页，仅视觉不同）
+
+- Mono（原版）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite/>
+- Noir 深色私行：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-noir/>
+- Swiss 瑞士网格：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-swiss/>
+- Soft 奶油柔和：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-soft/>
+
+每页左下角 Styles 可互切对比。
+
+Mono 与 Soft 版已加 Statements 页（查看 + 下载 PDF/CSV）。
+
+## advance-lite 风格扩展（同内容 6 页，3 个新皮肤）
+
+- Onyx 暗色精密（Linear/Vercel 系，等宽数字）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-onyx/>
+- Azure 亲和现代（Mercury/Wise 系，青绿大圆角药丸）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-azure/>
+- Slate 务实高密度（Ramp/Stripe 企业向）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-slate/>
+
+数据/交互与 advance-lite 完全同源（含双演示客户、中英切换、对账单钻取）。
+
+## advance-lite 风格扩展 II（强差异三版）
+
+- Brutal 新粗野·印刷账本（黑框硬阴影+等宽数字）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-brutal/>
+- Aurora 极光玻璃（渐变网格+毛玻璃面板）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-aurora/>
+- Institution 机构藏青+金（衬线标题+正式报表感）：<https://lilith0214.github.io/lilith-s-prototype/advance-lite-institution/>
+
+内容与交互同 advance-lite 基线（双客户/中英/钻取/下载）。
 
 ## 线下账期审批结果（资金中台 2.40.3）
 

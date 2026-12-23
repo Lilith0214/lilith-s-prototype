@@ -374,14 +374,13 @@ const COLS=[
  {k:"net",t:"发生额",w:120,al:"r",sort:true,render:"netAmt"},
  {k:"refund",t:"异常流水条数",w:110,render:"refund"},
  {k:"open",t:"日初余额",w:130,al:"r",render:"openBal"},
- {k:"end",t:"日终余额",w:130,al:"r",render:"endBal"},
- {k:"calc",t:"系统推算日终余额",w:150,al:"r",render:"calcBal"},
+ {k:"end",t:"渠道最新余额",w:140,al:"r",render:"endBal"},
+ {k:"calc",t:"系统推算最新余额",w:150,al:"r",render:"calcBal"},
  {k:"diff",t:"余额差额",w:110,al:"r",sort:true,render:"diffAmt"},
  {k:"check",t:"校验结果",w:100,render:"check"},
  {k:"pull",t:"补拉结果",w:120,render:"pull"},
  {k:"task",t:"任务状态",w:100,render:"task"},
- {k:"exec",t:"执行时间",w:150,render:"exec"},
- {k:"remark",t:"备注",w:160,al:"l",render:"remark"}
+ {k:"exec",t:"执行时间",w:150,render:"exec"}
 ];
 const state={page:1,size:20,sortKey:"date",sortDir:2,filtered:DATA.slice()};
 const $=id=>document.getElementById(id);
@@ -426,7 +425,6 @@ const RENDER={
   pull:v=>!v?'<span class="dim">—</span>':v==="未触发"?'<span class="dim">未触发</span>':v.startsWith("补拉成功")?`<span style="color:var(--green);font-weight:600">${esc(v)}</span>`:`<span class="red">${esc(v)}</span>`,
   task:v=>{const m={"成功":"ok","部分成功":"warn","失败":"err","未执行":"idle"};return `<span class="st ${m[v]||"idle"}"><i></i>${esc(v)}</span>`},
   exec:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">—</span>',
-  remark:v=>v?`<span class="clip" title="${esc(v)}">${esc(v)}</span>`:'<span class="dim">—</span>'
 };
 function buildHead(){
   $("headRow").innerHTML=COLS.map(c=>{
@@ -727,14 +725,14 @@ function openDrawer(i){
     row("异常流水条数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund}</span>`:RENDER.refund(r.refund))+
     sec("余额对账")+
     row("日初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
-    row("日终余额（渠道）",amt(r.end))+
-    row("系统推算日终余额",amt(r.calc))+
+    row("渠道最新余额",amt(r.end))+
+    row("系统推算最新余额",amt(r.calc))+
     row("余额差额",r.diff==null?'<span class="dim">—</span>':r.diff===0?'<span class="dim num">0.00</span>':`<span class="num red">${r.diff>0?"+":""}${fmt(r.diff)}</span>`)+
     row("校验结果",RENDER.check(r.check))+row("补拉结果",RENDER.pull(r.pull))+
     sec("任务信息")+
     row("任务状态",RENDER.task(r.task))+row("执行时间",dv(r.exec))+
     row("关联任务执行记录",`<span class="mono">${dv(r.logId)}</span>`)+
-    row("备注（任务执行结果）",dv(r.remark))+
+    
     `<div style="margin-top:18px;grid-column:1/-1"><button class="btn primary" onclick="gotoFlow(${i})">跳转收付流水页</button></div>`;
   $("drawer").classList.add("show");$("mask").classList.add("show");
 }
@@ -743,9 +741,9 @@ $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 /* export */
 $("btnExport").onclick=()=>{
-  const HEAD=["发生日期","主体名称","账户号","账户ID","渠道","币种","入款金额","出款金额","发生额","异常流水条数","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
+  const HEAD=["发生日期","主体名称","账户号","账户ID","渠道","币种","入款金额","出款金额","发生额","异常流水条数","日初余额","渠道最新余额","系统推算最新余额","余额差额","校验结果","补拉结果","任务状态","执行时间","关联任务执行记录"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.subj,r.acct,r.acctId,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.refund,r.open,r.end,r.calc,r.diff,r.check,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
+  const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.subj,r.acct,r.acctId,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.refund,r.open,r.end,r.calc,r.diff,r.check,r.pull,r.task,r.exec,r.logId].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="flow_monitor_daily.csv";a.click();
   toast(`已导出 ${state.filtered.length} 条记录`);

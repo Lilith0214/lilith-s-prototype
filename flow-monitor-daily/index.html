@@ -251,6 +251,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
       <div class="vtabs">
         <button type="button" class="vtab active" data-view="daily">监控日报</button>
         <button type="button" class="vtab" data-view="refund">异常流水明细<span class="vbadge" id="refBadge">4</span></button>
+        <button type="button" class="vtab" data-view="cust">客户异常记录</button>
       </div>
       <!-- filters -->
       <div class="card filters daily-view" style="margin-top:0">
@@ -286,6 +287,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     <div class="fitem"><label>交易日期</label><div class="daterange"><input type="date" id="r_dateFrom"><span class="arrow">→</span><input type="date" id="r_dateTo"></div></div>
     <div class="fitem"><label>渠道</label><select class="ctl" id="r_channel"><option value="">选择渠道</option><option>Payoneer</option><option>Airwallex</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
     <div class="fitem"><label>账户号</label><input class="ctl" id="r_acct" placeholder="输入账户号"></div>
+    <div class="fitem"><label>商户ID</label><input class="ctl" id="r_mid" placeholder="输入商户ID"></div>
     <div class="fitem"><label>异常类型</label><select class="ctl" id="r_type"><option value="">选择异常类型</option><option>异常退款</option><option>争议判负</option></select></div>
     <div class="fitem"><label>复核状态</label><select class="ctl" id="r_status"><option value="">选择复核状态</option><option>待复核</option><option>确认故意退款</option><option>非故意退款</option></select></div>
     <div class="fbtns">
@@ -307,6 +309,12 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     <div class="pages" id="rPages"></div>
   </div>
 </div>
+      <div class="card tablecard cust-view" style="display:none">
+        <div class="tblwrap">
+          <table><thead><tr id="cheadRow"></tr></thead><tbody id="cbody"></tbody></table>
+        </div>
+        <div class="pager"><span class="total" id="cTotalTxt">共 0 条记录</span></div>
+      </div>
     </div>
   </div>
 </div>
@@ -477,7 +485,7 @@ const REFUNDS=[
  {ch:"Payoneer",id:"2026120519028073400880089401155",time:"2026-12-05 09:41:03",ccy:"USD",amt:"120.00",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Luna",fee:"0.60",payer:"WISE PAYMENTS",payerAcct:"AE0702600001234567890",claimTime:"2026-12-05 10:12:40",claim:"已认领",mid:"23565",mch:"Vlad",remark:"REF/9F2C",payRemark:"—"},
  {ch:"Payoneer",id:"2026120119028073400880089277310",time:"2026-12-01 18:33:40",ccy:"USD",amt:"120.00",ctype:"—",cbiz:"—",bmanager:"—",bstaff:"—",fee:"0.60",payer:"REVOLUT LTD",payerAcct:"NL18RABO0001234567",claimTime:"—",claim:"未认领",mid:"",mch:"",remark:"—",payRemark:"—"}
 ],status:"待复核",mark:""},
-{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",type:"异常退款",mch:"",mid:"",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",relTxn:null,cands:[
+{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",type:"异常退款",mch:"Vlad",mid:"23565",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",relTxn:"2026120519028073400880089401156",cands:[
  {ch:"Payoneer",id:"2026120519028073400880089401156",time:"2026-12-05 11:20:05",ccy:"USD",amt:"85.50",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Luna",fee:"0.42",payer:"WISE PAYMENTS",payerAcct:"AE0702600009876543210",claimTime:"2026-12-05 13:01:22",claim:"已认领",mid:"23565",mch:"Vlad",remark:"REF/9F2C17",payRemark:"—"},
  {ch:"Payoneer",id:"2026112619028073400880089120443",time:"2026-11-26 20:02:51",ccy:"USD",amt:"85.50",ctype:"—",cbiz:"—",bmanager:"—",bstaff:"—",fee:"0.42",payer:"MERCADO PAGO",payerAcct:"AR3400001234567890123",claimTime:"—",claim:"未认领",mid:"",mch:"",remark:"—",payRemark:"—"}
 ],status:"待复核",mark:""},
@@ -523,7 +531,7 @@ const RRENDER={
 const rstate={page:1,size:20,filtered:REFUNDS.slice()};
 function applyRefundFilters(){
   const dF=$("r_dateFrom").value,dT=$("r_dateTo").value,ch=$("r_channel").value,
-    acct=$("r_acct").value.trim().toLowerCase(),st=$("r_status").value,ty=$("r_type").value;
+    acct=$("r_acct").value.trim().toLowerCase(),st=$("r_status").value,ty=$("r_type").value,mm=$("r_mid").value.trim();
   rstate.filtered=REFUNDS.filter(r=>{
     if(dF&&r.date.slice(0,10)<dF)return false;
     if(dT&&r.date.slice(0,10)>dT)return false;
@@ -531,6 +539,7 @@ function applyRefundFilters(){
     if(acct&&!r.acct.toLowerCase().includes(acct))return false;
     if(st&&r.status!==st)return false;
     if(ty&&r.type!==ty)return false;
+    if(mm&&!(r.mid||"").includes(mm))return false;
     return true;
   });
   rstate.page=1;rrender();
@@ -558,11 +567,13 @@ function rrender(){
   $("rPages").querySelectorAll(".pg").forEach(b=>b.onclick=()=>{rstate.page=+b.dataset.rp;rrender()});
   $("refBadge").textContent=REFUNDS.filter(r=>r.status==="待复核").length;
   $("refBadge").style.display=+ $("refBadge").textContent?"":"none";
+  crender();
 }
 function switchView(v){
   document.querySelectorAll(".vtab").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
   document.querySelectorAll(".daily-view").forEach(el=>el.style.display=v==="daily"?"":"none");
   document.querySelectorAll(".refund-view").forEach(el=>el.style.display=v==="refund"?"":"none");
+  document.querySelectorAll(".cust-view").forEach(el=>el.style.display=v==="cust"?"":"none");
 }
 document.querySelectorAll(".vtab").forEach(b=>b.onclick=()=>switchView(b.dataset.view));
 function refundJump(i){
@@ -580,6 +591,7 @@ $("rmClose").onclick=closeAll;$("rmCancel").onclick=closeAll;
 $("rmOk").onclick=()=>{if(refIdx!=null){REFUNDS[refIdx].status=$("rmType").value;REFUNDS[refIdx].mark=$("rmText").value}closeAll();rrender();toast(`复核状态已更新为「${$("rmType").value}」；客户维度正式记录见 prd 2.29.8`)};
 ["r_channel","r_type","r_status","r_dateFrom","r_dateTo"].forEach(id=>$(id).onchange=applyRefundFilters);
 $("r_acct").onkeydown=e=>{if(e.key==="Enter")applyRefundFilters()};
+$("r_mid").onkeydown=e=>{if(e.key==="Enter")applyRefundFilters()};
 $("rBtnSearch").onclick=applyRefundFilters;
 $("rBtnReset").onclick=()=>{document.querySelectorAll("#refundFilters .ctl,#refundFilters .daterange input").forEach(c=>c.value="");applyRefundFilters();toast("已重置筛选条件")};
 $("rPageSize").onchange=e=>{rstate.size=+e.target.value;rstate.page=1;rrender()};
@@ -631,6 +643,53 @@ $("rBtnExport").onclick=()=>{
   const csv="\uFEFF"+[HEAD.join(",")].concat(rstate.filtered.map(r=>[r.date,r.ch,r.acct,r.biz,r.type,r.txn,r.amt,r.ccy,r.relTxn||"",r.cands.length,r.mid,r.mch,r.status,r.mark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="abnormal_refund_detail.csv";a.click();toast(`已导出 ${rstate.filtered.length} 条异常退款明细`);
+};
+/* ===== 客户异常记录 Tab ===== */
+const CCOLS=[
+ {k:"mid",t:"商户ID",w:90},
+ {k:"mch",t:"商户名称",w:190,al:"l"},
+ {k:"n",t:"异常流水条数",w:110,render:"cn"},
+ {k:"nRefund",t:"异常退款",w:90},
+ {k:"nDispute",t:"争议判负",w:90},
+ {k:"nWait",t:"待复核",w:80,render:"cwait"},
+ {k:"nYes",t:"确认故意退款",w:120},
+ {k:"nNo",t:"非故意退款",w:110},
+ {k:"amt",t:"累计异常金额",w:150,al:"r",render:"camt"},
+ {k:"chs",t:"涉及渠道",w:150,al:"l"},
+ {k:"last",t:"最近异常时间",w:160},
+ {k:"risk",t:"风险标签",w:110,render:"crisk"},
+ {k:"ops",t:"操作",w:100,render:"cops"}
+];
+function custRows(){
+  const map={};
+  REFUNDS.forEach(r=>{if(!r.mid)return;const m=map[r.mid]||(map[r.mid]={mid:r.mid,mch:r.mch,ccy:r.ccy,n:0,nRefund:0,nDispute:0,nWait:0,nYes:0,nNo:0,amt:0,chs:{},last:""});
+    m.n++;r.type==="异常退款"?m.nRefund++:m.nDispute++;
+    r.status==="待复核"?m.nWait++:r.status==="确认故意退款"?m.nYes++:m.nNo++;
+    m.amt+=r.amt;m.chs[r.ch]=1;if(r.date>m.last)m.last=r.date;});
+  return Object.values(map).map(x=>({...x,chs:Object.keys(x.chs).join(" / ")})).sort((a,b)=>b.n-a.n);
+}
+function crender(){
+  if(!$("cheadRow"))return;
+  const rows=custRows();
+  $("cheadRow").innerHTML=CCOLS.map(c=>`<th style="min-width:${c.w}px" class="${c.al||""} ${c.k==="ops"?"ops":""}">${esc(c.t)}</th>`).join("");
+  $("cbody").innerHTML=rows.map(r=>`<tr data-mid="${esc(r.mid)}">`+CCOLS.map(c=>{
+    const cls=(c.al||"")+(c.k==="ops"?" ops":"");
+    if(c.render==="cn")return `<td class="${cls}"><span class="num red">${r.n}</span></td>`;
+    if(c.render==="cwait")return `<td class="${cls}">${r.nWait?`<span class="num red">${r.nWait}</span>`:'<span class="dim num">0</span>'}</td>`;
+    if(c.render==="camt")return `<td class="${cls}"><span class="num neg">-${fmt(Math.abs(r.amt))} ${esc(r.ccy)}</span></td>`;
+    if(c.render==="crisk")return `<td class="${cls}">${r.n>=2?badge("高频客户","red"):badge("一般","gray")}</td>`;
+    if(c.render==="cops")return `<td class="${cls}"><span class="oplink" data-cact="view">查看详情</span></td>`;
+    if(c.k==="mid")return `<td class="${cls}"><span class="mono">${esc(r.mid)}</span></td>`;
+    return `<td class="${cls}">${esc(r[c.k])}</td>`;
+  }).join("")+"</tr>").join("")||`<tr><td colspan="${CCOLS.length}" style="padding:40px;color:var(--faint)">暂无客户异常记录（异常流水关联商户后自动汇总）</td></tr>`;
+  $("cTotalTxt").textContent=`共 ${rows.length} 条记录`;
+}
+$("cbody").onclick=e=>{
+  const tr=e.target.closest("tr[data-mid]");if(!tr)return;
+  if(e.target.dataset.cact==="view"){
+    const mid=tr.dataset.mid;switchView("refund");$("r_mid").value=mid;applyRefundFilters();
+    toast(`已带商户ID ${mid} 参数跳转异常流水明细`);
+  }
 };
 rrender();
 function gotoFlow(i){
@@ -688,6 +747,7 @@ buildHead();render();
 if(location.hash.includes("drawer"))openDrawer(0);
 if(location.hash.includes("refund"))switchView("refund");
 if(location.hash.includes("match")){switchView("refund");openMatch(0)}
+if(location.hash.includes("cust"))switchView("cust");
 </script>
 </body>
 </html>

@@ -250,7 +250,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
       </div>
       <div class="vtabs">
         <button type="button" class="vtab active" data-view="daily">监控日报</button>
-        <button type="button" class="vtab" data-view="refund">异常退款明细<span class="vbadge" id="refBadge">2</span></button>
+        <button type="button" class="vtab" data-view="refund">异常流水明细<span class="vbadge" id="refBadge">4</span></button>
       </div>
       <!-- filters -->
       <div class="card filters daily-view" style="margin-top:0">
@@ -286,6 +286,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     <div class="fitem"><label>交易日期</label><div class="daterange"><input type="date" id="r_dateFrom"><span class="arrow">→</span><input type="date" id="r_dateTo"></div></div>
     <div class="fitem"><label>渠道</label><select class="ctl" id="r_channel"><option value="">选择渠道</option><option>Payoneer</option><option>Airwallex</option><option>Worldfirst</option><option>PayPal</option><option>Slash</option></select></div>
     <div class="fitem"><label>账户号</label><input class="ctl" id="r_acct" placeholder="输入账户号"></div>
+    <div class="fitem"><label>异常类型</label><select class="ctl" id="r_type"><option value="">选择异常类型</option><option>异常退款</option><option>争议判负</option></select></div>
     <div class="fitem"><label>复核状态</label><select class="ctl" id="r_status"><option value="">选择复核状态</option><option>待复核</option><option>确认故意退款</option><option>非故意退款</option></select></div>
     <div class="fbtns">
       <button class="btn primary" id="rBtnSearch">搜 索</button>
@@ -318,7 +319,7 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
 </div>
 <!-- refund mark modal -->
 <div class="modal" id="refModal">
-  <div class="mhead">异常退款复核<button class="dclose" id="rmClose">✕</button></div>
+  <div class="mhead">异常流水复核<button class="dclose" id="rmClose">✕</button></div>
   <div class="mbody">
     <div class="rmctx" id="rmCtx"></div>
     <div style="color:var(--sub);font-size:13px;margin-bottom:12px">交易信息：<span class="mono" id="rmTxn"></span></div>
@@ -342,14 +343,14 @@ const DATA=[
 {date:"2026-12-07",subj:"BESTTECH LIMITED",acct:"Worldfirst-Besttech",acctId:"ACC-10086-02",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"广告",ch:"Worldfirst",ccy:"USD",in:"25,300.00",out:"18,940.25",net:6359.75,refund:0,cntCh:142,cntSys:142,open:"1,112,754.99",openEst:false,end:"1,119,114.74",calc:"1,119,114.74",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-07 08:05",logId:"LOG-20261207-0032",remark:""},
 {date:"2026-12-07",subj:"BESTADS LIMITED",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",biz:"履约",ch:"Payoneer",ccy:"USD",in:"8,652.30",out:"1,200.00",net:7452.30,refund:2,cntCh:45,cntSys:43,open:"230,115.40",openEst:false,end:"237,047.70",calc:"237,567.70",diff:520.00,check:"不平",pull:"补拉成功 2 笔",task:"部分成功",exec:"2026-12-07 08:12",logId:"LOG-20261207-0033",remark:"对账不平"},
 {date:"2026-12-07",subj:"MUXUE TRADE LIMITED",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"广告",ch:"Airwallex",ccy:"EUR",in:"1,500.00",out:"640.50",net:859.50,refund:0,cntCh:12,cntSys:12,open:"58,931.04",openEst:false,end:"59,790.54",calc:"59,790.54",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-07 08:03",logId:"LOG-20261207-0034",remark:""},
-{date:"2026-12-07",subj:"BESTFULFILL INC.",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",biz:"广告",ch:"PayPal",ccy:"USD",in:"4,210.80",out:"980.00",net:3230.80,refund:0,cntCh:38,cntSys:38,open:"52,301.20",openEst:true,end:"55,532.00",calc:"55,532.00",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-07 08:10",logId:"LOG-20261207-0035",remark:"日初由前日回推"},
+{date:"2026-12-07",subj:"BESTFULFILL INC.",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",biz:"广告",ch:"PayPal",ccy:"USD",in:"4,210.80",out:"980.00",net:3230.80,refund:1,cntCh:38,cntSys:38,open:"52,301.20",openEst:true,end:"55,532.00",calc:"55,532.00",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-07 08:10",logId:"LOG-20261207-0035",remark:"日初由前日回推"},
 {date:"2026-12-07",subj:"MUXUE TRADE LIMITED",acct:"Payoneer-Muxue",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",biz:"垫资",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,refund:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-07 08:12",logId:"LOG-20261207-0036",remark:"当日无流水"},
 {date:"2026-12-07",subj:"LUZHENNAN",acct:"Airwallex-垫资户",acctId:"ACC-10302-02",mch:"SNOW KING TECH CO.",mid:"10302",biz:"垫资",ch:"Airwallex",ccy:"USD",in:null,out:null,net:null,refund:null,cntCh:null,cntSys:null,open:null,openEst:false,end:null,calc:null,diff:null,check:null,pull:null,task:"未执行",exec:null,logId:"LOG-20261207-0037",remark:"拉流未执行"},
 {date:"2026-12-07",subj:"BESTADS LIMITED",acct:"Worldfirst-Bestads",acctId:"ACC-10231-03",mch:"BESTADS LIMITED",mid:"10231",biz:"广告",ch:"Worldfirst",ccy:"USD",in:"15,800.00",out:"22,310.45",net:-6510.45,refund:0,cntCh:64,cntSys:64,open:"890,120.55",openEst:false,end:"883,610.10",calc:"883,610.10",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-07 08:05",logId:"LOG-20261207-0038",remark:""},
 {date:"2026-12-06",subj:"MUXUE TRADE LIMITED",acct:"Worldfirst-Muxue B2C 1",acctId:"ACC-10086-01",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"履约",ch:"Worldfirst",ccy:"CNH",in:"9,870.20",out:"4,105.00",net:5765.20,refund:0,cntCh:77,cntSys:76,open:"4,262,555.92",openEst:false,end:"4,268,272.52",calc:"4,268,321.12",diff:48.60,check:"不平",pull:"补拉失败",task:"失败",exec:"2026-12-06 08:06",logId:"LOG-20261206-0022",remark:"补拉失败"},
 {date:"2026-12-06",subj:"BESTADS LIMITED",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",mch:"BESTADS LIMITED",mid:"10231",biz:"履约",ch:"Payoneer",ccy:"USD",in:"10,233.15",out:"3,105.00",net:7128.15,refund:1,cntCh:51,cntSys:51,open:"220,987.25",openEst:false,end:"228,115.40",calc:"228,115.40",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-06 08:07",logId:"LOG-20261206-0023",remark:""},
 {date:"2026-12-06",subj:"MUXUE TRADE LIMITED",acct:"Airwallex-Muxue",acctId:"ACC-10086-03",mch:"MUXUE TRADE LIMITED",mid:"10086",biz:"广告",ch:"Airwallex",ccy:"EUR",in:"2,340.00",out:"1,200.00",net:1140.00,refund:0,cntCh:15,cntSys:15,open:"57,791.04",openEst:false,end:"58,931.04",calc:"58,931.04",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-06 08:04",logId:"LOG-20261206-0024",remark:""},
-{date:"2026-12-06",subj:"BESTFULFILL INC.",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",biz:"广告",ch:"PayPal",ccy:"USD",in:"3,980.50",out:"1,250.00",net:2730.50,refund:0,cntCh:30,cntSys:30,open:"49,570.70",openEst:true,end:"52,301.20",calc:"52,301.20",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-06 08:09",logId:"LOG-20261206-0025",remark:"日初由前日回推"},
+{date:"2026-12-06",subj:"BESTFULFILL INC.",acct:"PayPal-美国站",acctId:"ACC-10302-01",mch:"SNOW KING TECH CO.",mid:"10302",biz:"广告",ch:"PayPal",ccy:"USD",in:"3,980.50",out:"1,250.00",net:2730.50,refund:1,cntCh:30,cntSys:30,open:"49,570.70",openEst:true,end:"52,301.20",calc:"52,301.20",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-06 08:09",logId:"LOG-20261206-0025",remark:"日初由前日回推"},
 {date:"2026-12-06",subj:"LUNA MEDIA LLC",acct:"Slash-拉美户",acctId:"ACC-10455-01",mch:"LUNA MEDIA LLC",mid:"10455",biz:"广告",ch:"Slash",ccy:"USD",in:"6,420.00",out:"2,150.00",net:4270.00,refund:0,cntCh:22,cntSys:22,open:null,openEst:false,end:null,calc:null,diff:null,check:"无法校验",pull:"未触发",task:"成功",exec:"2026-12-06 08:15",logId:"LOG-20261206-0026",remark:"渠道无余额接口"},
 {date:"2026-12-06",subj:"MUXUE TRADE LIMITED",acct:"Payoneer-Muxue",acctId:"ACC-10231-02",mch:"BESTADS LIMITED",mid:"10231",biz:"垫资",ch:"Payoneer",ccy:"USD",in:"0.00",out:"0.00",net:0,refund:0,cntCh:0,cntSys:0,open:"18,200.00",openEst:false,end:"18,200.00",calc:"18,200.00",diff:0,check:"一致",pull:"未触发",task:"成功",exec:"2026-12-06 08:11",logId:"LOG-20261206-0027",remark:"当日无流水"}
 ];
@@ -362,7 +363,7 @@ const COLS=[
  {k:"in",t:"入款金额",w:110,al:"r",render:"inAmt"},
  {k:"out",t:"出款金额",w:110,al:"r",render:"outAmt"},
  {k:"net",t:"发生额",w:120,al:"r",sort:true,render:"netAmt"},
- {k:"refund",t:"异常退款条数",w:110,render:"refund"},
+ {k:"refund",t:"异常流水条数",w:110,render:"refund"},
  {k:"open",t:"日初余额",w:130,al:"r",render:"openBal"},
  {k:"end",t:"日终余额",w:130,al:"r",render:"endBal"},
  {k:"calc",t:"系统推算日终余额",w:150,al:"r",render:"calcBal"},
@@ -403,7 +404,7 @@ function sortFiltered(){
   state.filtered.sort((a,b)=>{const x=sortVal(a,k),y=sortVal(b,k);return (x>y?1:x<y?-1:0)*dir});
 }
 const RENDER={
-  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常退款明细（页内 Tab）">${v}</span>`,
+  refund:v=>v==null?'<span class="dim">—</span>':v===0?'<span class="dim num">0</span>':`<span class="num red" style="cursor:pointer;text-decoration:underline" data-act="refund" title="点击查看当日异常流水明细（页内 Tab）">${v}</span>`,
   mid:v=>`<span class="mono">${esc(v)}</span>`,
   inAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num pos">${esc(v)}</span>`,
   outAmt:v=>v==null?'<span class="dim">—</span>':`<span class="num neg">${v==="0.00"?"0.00":"-"+v}</span>`,
@@ -471,25 +472,33 @@ $("body").onclick=e=>{
 };
 /* ===== 异常退款明细 Tab ===== */
 const REFUNDS=[
-{date:"2026-12-07 09:22:31",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"",mid:"",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",relTxn:null,cands:[
+{date:"2026-12-07 09:22:31",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",type:"异常退款",mch:"",mid:"",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88231",amt:-120.00,ccy:"USD",relTxn:null,cands:[
  {ch:"Payoneer",id:"2026120219028073400880089338726",time:"2026-12-02 14:25:17",ccy:"USD",amt:"120.00",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Kevin",fee:"0.60",payer:"REVOLUT LTD",payerAcct:"GB34REVO0001234567890",claimTime:"2026-12-02 15:02:11",claim:"已认领",mid:"23571",mch:"Muwanga juma",remark:"REF/MX 88231",payRemark:"MX order 88231"},
  {ch:"Payoneer",id:"2026120519028073400880089401155",time:"2026-12-05 09:41:03",ccy:"USD",amt:"120.00",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Luna",fee:"0.60",payer:"WISE PAYMENTS",payerAcct:"AE0702600001234567890",claimTime:"2026-12-05 10:12:40",claim:"已认领",mid:"23565",mch:"Vlad",remark:"REF/9F2C",payRemark:"—"},
  {ch:"Payoneer",id:"2026120119028073400880089277310",time:"2026-12-01 18:33:40",ccy:"USD",amt:"120.00",ctype:"—",cbiz:"—",bmanager:"—",bstaff:"—",fee:"0.60",payer:"REVOLUT LTD",payerAcct:"NL18RABO0001234567",claimTime:"—",claim:"未认领",mid:"",mch:"",remark:"—",payRemark:"—"}
 ],status:"待复核",mark:""},
-{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"",mid:"",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",relTxn:null,cands:[
+{date:"2026-12-07 06:40:12",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",type:"异常退款",mch:"",mid:"",txn:"Debit from Payoneer; WISE PAYMENTS EUROPE REF/9F2C17",amt:-85.50,ccy:"USD",relTxn:null,cands:[
  {ch:"Payoneer",id:"2026120519028073400880089401156",time:"2026-12-05 11:20:05",ccy:"USD",amt:"85.50",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Luna",fee:"0.42",payer:"WISE PAYMENTS",payerAcct:"AE0702600009876543210",claimTime:"2026-12-05 13:01:22",claim:"已认领",mid:"23565",mch:"Vlad",remark:"REF/9F2C17",payRemark:"—"},
  {ch:"Payoneer",id:"2026112619028073400880089120443",time:"2026-11-26 20:02:51",ccy:"USD",amt:"85.50",ctype:"—",cbiz:"—",bmanager:"—",bstaff:"—",fee:"0.42",payer:"MERCADO PAGO",payerAcct:"AR3400001234567890123",claimTime:"—",claim:"未认领",mid:"",mch:"",remark:"—",payRemark:"—"}
 ],status:"待复核",mark:""},
-{date:"2026-12-06 11:05:47",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",mch:"akriselic@bestfulfill.com",mid:"23572",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",relTxn:"2026112919028073400880089277310",cands:[
+{date:"2026-12-06 11:05:47",ch:"Payoneer",acct:"Payoneer-Bestads",acctId:"ACC-10231-01",biz:"履约",type:"异常退款",mch:"akriselic@bestfulfill.com",mid:"23572",txn:"Debit from Payoneer; REVOLUT LTD REF/MX 88107",amt:-64.20,ccy:"USD",relTxn:"2026112919028073400880089277310",cands:[
  {ch:"Payoneer",id:"2026112919028073400880089277310",time:"2026-11-29 10:15:33",ccy:"USD",amt:"64.20",ctype:"认领业务",cbiz:"履约",bmanager:"王磊",bstaff:"Cindy",fee:"0.32",payer:"REVOLUT LTD",payerAcct:"GB34REVO0009876543210",claimTime:"2026-11-29 11:40:09",claim:"已认领",mid:"23572",mch:"akriselic@bestfulfill.com",remark:"REF/MX 88107",payRemark:"MX order 88107"},
  {ch:"Payoneer",id:"2026120319028073400880089355008",time:"2026-12-03 16:47:29",ccy:"USD",amt:"64.20",ctype:"认领业务",cbiz:"广告",bmanager:"李娜",bstaff:"Tom",fee:"0.32",payer:"ADWARD CO",payerAcct:"SG74DBSN0009876543",claimTime:"2026-12-03 17:20:11",claim:"已认领",mid:"23550",mch:"Antoine-LHS",remark:"—",payRemark:"—"}
-],status:"确认故意退款",mark:"客户多次发起 chargeback"}
+],status:"确认故意退款",mark:"客户多次发起 chargeback"},
+{date:"2026-12-07 13:12:08",ch:"PayPal",acct:"PayPal-美国站",acctId:"ACC-10302-01",biz:"广告",type:"争议判负",mch:"",mid:"",txn:"Payment Refund (T1107); DISPUTE CASE PP-8842",amt:-320.00,ccy:"USD",relTxn:null,cands:[
+ {ch:"PayPal",id:"2026112519028073400880089012345",time:"2026-11-25 10:02:11",ccy:"USD",amt:"320.00",ctype:"认领业务",cbiz:"广告",bmanager:"李娜",bstaff:"Tom",fee:"9.34",payer:"PAYPAL *EBAYBUYER",payerAcct:"—",claimTime:"2026-11-25 11:00:02",claim:"已认领",mid:"23550",mch:"Antoine-LHS",remark:"PP-8842",payRemark:"order 8842"},
+ {ch:"PayPal",id:"2026120119028073400880089277999",time:"2026-12-01 15:40:22",ccy:"USD",amt:"320.00",ctype:"—",cbiz:"—",bmanager:"—",bstaff:"—",fee:"9.34",payer:"PAYPAL *SHOPXYZ",payerAcct:"—",claimTime:"—",claim:"未认领",mid:"",mch:"",remark:"—",payRemark:"—"}
+],status:"待复核",mark:""},
+{date:"2026-12-06 09:30:15",ch:"PayPal",acct:"PayPal-美国站",acctId:"ACC-10302-01",biz:"广告",type:"争议判负",mch:"Vlad",mid:"23565",txn:"Chargeback (T1201); DISPUTE CASE PP-8790",amt:-150.00,ccy:"USD",relTxn:"2026112419028073400880089099887",cands:[
+ {ch:"PayPal",id:"2026112419028073400880089099887",time:"2026-11-24 09:12:45",ccy:"USD",amt:"150.00",ctype:"认领业务",cbiz:"广告",bmanager:"李娜",bstaff:"Luna",fee:"4.40",payer:"PAYPAL *DISPUTEBUY",payerAcct:"—",claimTime:"2026-11-24 10:05:31",claim:"已认领",mid:"23565",mch:"Vlad",remark:"PP-8790",payRemark:"—"}
+],status:"确认故意退款",mark:"争议判负，款项退回付款方"}
 ];
 const RCOLS=[
  {k:"date",t:"交易日期",w:150},
  {k:"ch",t:"渠道",w:100},
  {k:"acct",t:"账户号",w:170,al:"l"},
  {k:"biz",t:"业务线",w:90},
+ {k:"type",t:"异常类型",w:100,render:"rtype"},
  {k:"txn",t:"交易信息",w:300,al:"l",render:"kw"},
  {k:"amt",t:"金额",w:110,al:"r",render:"ramt"},
  {k:"ccy",t:"币种",w:64},
@@ -502,7 +511,8 @@ const RCOLS=[
 ];
 const RRENDER={
   mono:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">—</span>',
-  kw:v=>esc(v).replace(/(debit)/i,'<span class="kw">$1</span>'),
+  kw:v=>esc(v).replace(/(debit|T1\d{3})/i,'<span class="kw">$1</span>'),
+  rtype:v=>v==="异常退款"?badge("异常退款","red"):badge(v,"blue"),
   ramt:v=>`<span class="num neg">-${fmt(Math.abs(v))}</span>`,
   rel:v=>v?`<span class="mono">${esc(v)}</span>`:'<span class="dim">— 未关联</span>',
   cand:(v,r)=>`<span class="oplink" data-ract="match" style="display:inline">${r.cands.length} 条</span>`,
@@ -513,13 +523,14 @@ const RRENDER={
 const rstate={page:1,size:20,filtered:REFUNDS.slice()};
 function applyRefundFilters(){
   const dF=$("r_dateFrom").value,dT=$("r_dateTo").value,ch=$("r_channel").value,
-    acct=$("r_acct").value.trim().toLowerCase(),st=$("r_status").value;
+    acct=$("r_acct").value.trim().toLowerCase(),st=$("r_status").value,ty=$("r_type").value;
   rstate.filtered=REFUNDS.filter(r=>{
     if(dF&&r.date.slice(0,10)<dF)return false;
     if(dT&&r.date.slice(0,10)>dT)return false;
     if(ch&&r.ch!==ch)return false;
     if(acct&&!r.acct.toLowerCase().includes(acct))return false;
     if(st&&r.status!==st)return false;
+    if(ty&&r.type!==ty)return false;
     return true;
   });
   rstate.page=1;rrender();
@@ -536,7 +547,7 @@ function rrender(){
       if(c.render)return `<td class="${cls}">${RRENDER[c.render](r[c.k],r)}</td>`;
       return `<td class="${cls}">${esc(r[c.k])}</td>`;
     }).join("")+"</tr>";
-  }).join("")||`<tr><td colspan="${RCOLS.length}" style="padding:40px;color:var(--faint)">暂无匹配的异常退款流水</td></tr>`;
+  }).join("")||`<tr><td colspan="${RCOLS.length}" style="padding:40px;color:var(--faint)">暂无匹配的异常流水</td></tr>`;
   $("rTotalTxt").textContent=`共 ${total} 条记录`;
   let html="";const p=rstate.page;
   const btn=(label,target,dis,on)=>`<button class="pg ${on?"on":""}" ${dis?"disabled":""} data-rp="${target}">${label}</button>`;
@@ -559,7 +570,7 @@ function refundJump(i){
   switchView("refund");
   $("r_acct").value=r.acct;$("r_dateFrom").value=r.date;$("r_dateTo").value=r.date;
   applyRefundFilters();
-  toast(`已筛选 ${r.acct} · ${r.date} 的异常退款明细`);
+  toast(`已筛选 ${r.acct} · ${r.date} 的异常流水明细`);
 }
 let refIdx=null;
 function openRefMark(i){refIdx=i;const rr=REFUNDS[i];
@@ -567,7 +578,7 @@ function openRefMark(i){refIdx=i;const rr=REFUNDS[i];
   $("rmTxn").textContent=REFUNDS[i].txn;$("rmType").value=REFUNDS[i].status==="待复核"?"":REFUNDS[i].status;$("rmText").value=REFUNDS[i].mark||"";$("refModal").classList.add("show");$("mask").classList.add("show")}
 $("rmClose").onclick=closeAll;$("rmCancel").onclick=closeAll;
 $("rmOk").onclick=()=>{if(refIdx!=null){REFUNDS[refIdx].status=$("rmType").value;REFUNDS[refIdx].mark=$("rmText").value}closeAll();rrender();toast(`复核状态已更新为「${$("rmType").value}」；客户维度正式记录见 prd 2.29.8`)};
-["r_channel","r_status","r_dateFrom","r_dateTo"].forEach(id=>$(id).onchange=applyRefundFilters);
+["r_channel","r_type","r_status","r_dateFrom","r_dateTo"].forEach(id=>$(id).onchange=applyRefundFilters);
 $("r_acct").onkeydown=e=>{if(e.key==="Enter")applyRefundFilters()};
 $("rBtnSearch").onclick=applyRefundFilters;
 $("rBtnReset").onclick=()=>{document.querySelectorAll("#refundFilters .ctl,#refundFilters .daterange input").forEach(c=>c.value="");applyRefundFilters();toast("已重置筛选条件")};
@@ -615,9 +626,9 @@ function confirmMatch(){
 }
 $("mmOk").onclick=confirmMatch;$("mmClose").onclick=closeAll;$("mmCancel").onclick=closeAll;
 $("rBtnExport").onclick=()=>{
-  const HEAD=["交易日期","渠道","账户号","业务线","交易信息","金额","币种","关联收款流水","候选收款流水条数","商户ID","商户名称","复核状态","复核说明"];
+  const HEAD=["交易日期","渠道","账户号","业务线","异常类型","交易信息","金额","币种","关联收款流水","候选收款流水条数","商户ID","商户名称","复核状态","复核说明"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv="\uFEFF"+[HEAD.join(",")].concat(rstate.filtered.map(r=>[r.date,r.ch,r.acct,r.biz,r.txn,r.amt,r.ccy,r.relTxn||"",r.cands.length,r.mid,r.mch,r.status,r.mark].map(q).join(","))).join("\r\n");
+  const csv="\uFEFF"+[HEAD.join(",")].concat(rstate.filtered.map(r=>[r.date,r.ch,r.acct,r.biz,r.type,r.txn,r.amt,r.ccy,r.relTxn||"",r.cands.length,r.mid,r.mch,r.status,r.mark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download="abnormal_refund_detail.csv";a.click();toast(`已导出 ${rstate.filtered.length} 条异常退款明细`);
 };
@@ -642,7 +653,7 @@ function openDrawer(i){
     row("出款金额",r.out?`<span class="num neg">${r.out==="0.00"?"0.00":"-"+r.out}</span>`:'<span class="dim">—</span>')+
     row("发生额（净额）",r.net==null?'<span class="dim">—</span>':`<span class="num ${r.net<0?"neg":r.net>0?"pos":""}">${r.net>0?"+":""}${fmt(r.net)}</span>`)+
     row("流水笔数 / 系统笔数",r.cntCh==null?'<span class="dim">—</span>':`${r.cntCh} / ${r.cntSys}`)+
-    row("异常退款条数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund}</span>`:RENDER.refund(r.refund))+
+    row("异常流水条数",r.refund?`<span class="num red" style="cursor:pointer;text-decoration:underline" onclick="refundJump(${i})">${r.refund}</span>`:RENDER.refund(r.refund))+
     sec("余额对账")+
     row("日初余额",r.open?`<span class="num">${esc(r.open)}</span>${r.openEst?' <span class="tagmini">推算</span>':""}`:'<span class="dim">—</span>')+
     row("日终余额（渠道）",amt(r.end))+
@@ -661,7 +672,7 @@ $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
 /* export */
 $("btnExport").onclick=()=>{
-  const HEAD=["发生日期","主体名称","账户号","账户ID","渠道","币种","入款金额","出款金额","发生额","异常退款条数","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
+  const HEAD=["发生日期","主体名称","账户号","账户ID","渠道","币种","入款金额","出款金额","发生额","异常流水条数","日初余额","日终余额","系统推算日终余额","余额差额","校验结果","补拉结果","任务状态","执行时间","关联任务执行记录","备注"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
   const csv="\uFEFF"+[HEAD.join(",")].concat(state.filtered.map(r=>[r.date,r.subj,r.acct,r.acctId,r.ch,r.ccy,r.in,r.out,r.out&&r.out!=="0.00"?"-"+r.out:r.out,r.net==null?"":r.net,r.refund,r.open,r.end,r.calc,r.diff,r.check,r.pull,r.task,r.exec,r.logId,r.remark].map(q).join(","))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));

@@ -283,15 +283,15 @@ body.notags .tag { display: none; }
         </div>
 
         <div class="f" data-k="validFrom">
-          <label class="req">账期生效日期<span class="tag grab">抓取</span></label>
+          <label class="req">授信生效日期<span class="tag grab">抓取</span></label>
           <div class="date"><input class="ctl" id="validFrom" type="date" /><span class="cal">📅</span></div>
-          <div class="err">账期生效日期为必填项</div>
+          <div class="err">授信生效日期为必填项</div>
         </div>
 
         <div class="f hidden" data-k="validTo">
-          <label class="req">账期失效日期<span class="tag grab">抓取</span></label>
+          <label class="req">授信失效日期<span class="tag grab">抓取</span></label>
           <div class="date"><input class="ctl" id="validTo" type="date" /><span class="cal">📅</span></div>
-          <div class="err">账期失效日期须晚于账期生效日期，且间隔不超过 365 天</div>
+          <div class="err">授信失效日期须晚于授信生效日期，且间隔不超过 365 天</div>
         </div>
 
         <div class="note">
@@ -421,13 +421,13 @@ function validate() {
   need("grace", gr !== "" && (!/^\d+$/.test(gr) || +gr < 1 || +gr > 365), "宽限期须留空或为 1 至 365 的整数");
   need("limit", !(num($("limit").value) > 0), "授信额度须大于 0");
   need("validType", !$("validType").value, "账期时效为必填项");
-  need("validFrom", !$("validFrom").value, "账期生效日期为必填项");
+  need("validFrom", !$("validFrom").value, "授信生效日期为必填项");
   if ($("validType").value === "限期") {
     const vf = $("validFrom").value, vo = $("validTo").value;
-    if (!vo) { mark("validTo", true, "账期失效日期为必填项"); errs.push("账期失效日期为必填项"); }
+    if (!vo) { mark("validTo", true, "授信失效日期为必填项"); errs.push("授信失效日期为必填项"); }
     else {
       const gap = (new Date(vo) - new Date(vf)) / 86400000;
-      need("validTo", gap <= 0 || gap > 365, "账期失效日期须晚于账期生效日期，且间隔不超过 365 天");
+      need("validTo", gap <= 0 || gap > 365, "授信失效日期须晚于授信生效日期，且间隔不超过 365 天");
     }
   } else mark("validTo", false);
   $("flowSteps").classList.toggle("hidden", errs.length > 0);

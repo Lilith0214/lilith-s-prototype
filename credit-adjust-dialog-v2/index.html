@@ -168,6 +168,7 @@ body.notags .tag { display: none; }
       <select class="ctl" id="mch">
         <option value="22130">履约：Djileo (Dji***@gmail.com)</option>
         <option value="14374">履约：Quirin Eric (Qui***@gmail.com)</option>
+        <option value="20168">履约：Sai (Sai***@gmail.com)</option>
         <option value="12489">履约：Marco Vela (Mar***@gmail.com)</option>
       </select>
     </div>
@@ -185,6 +186,12 @@ body.notags .tag { display: none; }
       <div class="box">
         <div class="k">信用配置预览</div>
         <div class="v" id="cfg" style="margin-top:10px;font-weight:400">当前账号暂无已生效的信用配置。</div>
+      </div>
+
+      <div class="f">
+        <label>有效期状态<span class="tag">新增</span></label>
+        <input class="ctl" id="validState" value="-" readonly />
+        <div class="hint">只读，展示该商户当前已生效授信的有效期状态；新授信客户无历史授信时展示「-」</div>
       </div>
 
       <div class="f" data-k="group">
@@ -328,14 +335,15 @@ body.notags .tag { display: none; }
 </div>
 
 <div class="note">
-  <b>本次新增 3 个字段</b>（右侧「周期与日期设置」内）：账期时效类型、授信生效日期、授信失效日期。选「限期」时后两个日期必填，失效日期须晚于生效日期且间隔不超过 365 天；选「不限期」时不展示。其余字段与布局保持现状。
+  <b>本次新增 4 个字段</b>：右侧「周期与日期设置」内 账期时效类型、授信生效日期、授信失效日期；左侧 有效期状态（只读）。选「限期」时后两个日期必填，失效日期须晚于生效日期且间隔不超过 365 天；选「不限期」时不展示。其余字段与布局保持现状。
 </div>
 
 <script>
 const CFG = {
-  "22130": { biz: "履约", text: "当前账号暂无已生效的信用配置。" },
-  "14374": { biz: "履约", text: "USD 80,000.00（已用 USD 19,322.80）· 一周 · 账单生成周二 · 账期 5 天" },
-  "12489": { biz: "履约", text: "已过期，信用额度 0.00 · 未结账单 1 笔 USD 8,400.00" }
+  "22130": { biz: "履约", text: "当前账号暂无已生效的信用配置。", state: "-" },
+  "14374": { biz: "履约", text: "USD 80,000.00（已用 USD 19,322.80）· 一周 · 账单生成周二 · 账期 5 天", state: "生效中（剩余 337 天）" },
+  "12489": { biz: "履约", text: "已过期，信用额度 0.00 · 未结账单 1 笔 USD 8,400.00", state: "已过期" },
+  "20168": { biz: "履约", text: "USD 105,000.00（已用 USD 42,300.00）· 固定天数 每 5 天 · 账期 5 天", state: "无限期" }
 };
 const $ = id => document.getElementById(id);
 let cycle = "一周";
@@ -347,7 +355,10 @@ $("btnTags").addEventListener("click", () => {
   const off = document.body.classList.toggle("notags");
   $("btnTags").textContent = off ? "显示新增标记" : "隐藏新增标记";
 });
-$("mch").addEventListener("change", () => { const c = CFG[$("mch").value]; $("mId").textContent = c.biz === "履约" ? $("mch").value : $("mch").value; $("mBiz").textContent = c.biz; $("cfg").textContent = c.text; });
+$("mch").addEventListener("change", () => {
+  const c = CFG[$("mch").value];
+  $("mId").textContent = $("mch").value; $("mBiz").textContent = c.biz; $("cfg").textContent = c.text; $("validState").value = c.state;
+});
 $("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setCycle(b.dataset.v); });
 function setCycle(v) {
   cycle = v;

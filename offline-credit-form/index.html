@@ -51,6 +51,11 @@ select.ctl.empty { color: #bbbfc4; }
 .f.bad .ctl { border-color: var(--red); }
 .f.bad .err { display: block; }
 .hidden { display: none !important; }
+.checks { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; min-height: 36px; }
+.checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.checks input { width: 15px; height: 15px; accent-color: var(--fs); }
+.checks label.dis { color: #c9cdd4; cursor: not-allowed; }
+.checks label.dis input { cursor: not-allowed; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .seg button { border: 1px solid #dee0e3; background: #fff; border-radius: 6px; padding: 7px 16px; color: #4e5969; cursor: pointer; }
 .seg button.on { border-color: var(--fs); color: var(--fs); background: #f2f6ff; font-weight: 500; }
@@ -147,8 +152,15 @@ body.notags .tag { display: none; }
           <div class="err">是否属于账期更新为必填项</div>
         </div>
 
-        <div class="f">
-          <label style="color:#a8abb2;text-decoration:line-through">账期类型<span class="tag del">删除</span></label>
+        <div class="f" data-k="accTypes">
+          <label class="req">账期类型<span class="tag keep">保持现状</span></label>
+          <div class="checks" id="accBox">
+            <label><input type="checkbox" value="时间账期" />时间账期</label>
+            <label><input type="checkbox" value="额度账期" />额度账期</label>
+            <label><input type="checkbox" value="备货账期" />备货账期</label>
+            <label><input type="checkbox" value="其他账期" />其他账期（请申请事由详细说明）</label>
+          </div>
+          <div class="err">账期类型为必填项</div>
         </div>
 
         <div class="f">
@@ -169,7 +181,7 @@ body.notags .tag { display: none; }
           <div class="err">FUND商户ID 须为数字</div>
         </div>
 
-        <div class="f" data-k="biz">
+        <div class="f" id="bizField" data-k="biz">
           <label class="req">子业务<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
           <select class="ctl empty" id="biz"><option value="">请选择</option><option>广告</option><option>履约</option><option>垫资</option><option>拒付</option></select>
           <div class="err">子业务为必填项</div>
@@ -217,6 +229,7 @@ body.notags .tag { display: none; }
           <div class="err">申请事由为必填项</div>
         </div>
 
+        <div id="fundBlock">
         <div class="f" data-k="cycleType">
           <label class="req">结算周期类型<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
           <select class="ctl empty" id="cycleType">
@@ -266,16 +279,6 @@ body.notags .tag { display: none; }
           <div class="err">授信额度须大于 0</div>
         </div>
 
-        <div class="f">
-          <label>单日额度<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <div class="amt"><input class="ctl" id="daily" inputmode="decimal" placeholder="请输入单日额度" /><select class="ctl"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
-        </div>
-
-        <div class="f">
-          <label>单笔额度<span class="tag new">新增</span><span class="tag grab">抓取</span></label>
-          <div class="amt"><input class="ctl" id="single" inputmode="decimal" placeholder="请输入单笔额度" /><select class="ctl"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
-        </div>
-
         <div class="f" data-k="validType">
           <label class="req">账期时效<span class="tag grab">抓取</span></label>
           <select class="ctl empty" id="validType"><option value="">请选择</option><option>不限期</option><option>限期</option></select>
@@ -292,6 +295,30 @@ body.notags .tag { display: none; }
           <label class="req">授信失效日期<span class="tag grab">抓取</span></label>
           <div class="date"><input class="ctl" id="validTo" type="date" /><span class="cal">📅</span></div>
           <div class="err">授信失效日期须晚于授信生效日期，且间隔不超过 365 天</div>
+        </div>
+        </div>
+
+        <div id="legacyBlock" class="hidden">
+        <div class="f">
+          <label class="req">账期周期<span class="tag keep">保持现状</span></label>
+          <input class="ctl" id="lTerm" placeholder="请输入账期天数" />
+        </div>
+        <div class="f">
+          <label class="req">授信额度（原币种）<span class="tag keep">保持现状</span></label>
+          <div class="amt"><input class="ctl" id="lLimit" inputmode="decimal" placeholder="请输入金额" /><select class="ctl"><option>USD-美元</option><option>EUR-欧元</option><option>CNY-人民币元</option></select></div>
+        </div>
+        <div class="f">
+          <label class="req">账期时效<span class="tag keep">保持现状</span></label>
+          <select class="ctl empty" id="lValidType"><option value="">请选择</option><option>不限期</option><option>限期</option></select>
+        </div>
+        <div class="f">
+          <label class="req">账期开始日期<span class="tag keep">保持现状</span></label>
+          <div class="date"><input class="ctl" id="lValidFrom" type="date" /><span class="cal">📅</span></div>
+        </div>
+        <div class="f hidden" id="lValidToWrap">
+          <label class="req">账期结束日期<span class="tag keep">保持现状</span></label>
+          <div class="date"><input class="ctl" id="lValidTo" type="date" /><span class="cal">📅</span></div>
+        </div>
         </div>
 
         <div class="note">
@@ -376,6 +403,39 @@ $("validType").addEventListener("change", () => {
   document.querySelector('[data-k="validTo"]').classList.toggle("hidden", !lim);
   if (!lim) $("validTo").value = "";
 });
+const EXCL = ["备货账期", "其他账期"];
+let acc = [];
+function applyAcc() {
+  if (acc.some(x => EXCL.includes(x)) && acc.length > 1) {
+    const last = acc[acc.length - 1];
+    acc = EXCL.includes(last) ? [last] : acc.filter(x => !EXCL.includes(x));
+  }
+  const legacy = acc.some(x => EXCL.includes(x));
+  const hasTime = acc.includes("时间账期"), hasQuota = acc.includes("额度账期");
+  document.getElementById("fundBlock").classList.toggle("hidden", legacy);
+  document.getElementById("bizField").classList.toggle("hidden", legacy);
+  document.getElementById("legacyBlock").classList.toggle("hidden", !legacy);
+  document.querySelector('[data-k="validTo"]').classList.toggle("hidden", legacy || !hasTime);
+  document.querySelector('[data-k="limit"] label').classList.toggle("req", hasQuota);
+  $("limit").placeholder = hasQuota ? "请输入金额" : "未选择额度账期，按默认上限处理（上限待财务确认）";
+  document.querySelectorAll("#accBox input").forEach(cb => {
+    cb.checked = acc.includes(cb.value);
+    const lb = cb.closest("label");
+    const keep = acc.find(x => EXCL.includes(x));
+    const dis = acc.length > 0 && (legacy ? cb.value !== keep : EXCL.includes(cb.value));
+    lb.classList.toggle("dis", !!dis); cb.disabled = !!dis;
+  });
+  document.querySelector('[data-k="accTypes"]').classList.remove("bad");
+}
+$("accBox").addEventListener("change", e => {
+  const cb = e.target.closest("input"); if (!cb) return;
+  acc = cb.checked ? [...acc, cb.value] : acc.filter(x => x !== cb.value);
+  applyAcc();
+});
+$("lValidType").addEventListener("change", () => {
+  $("lValidType").classList.toggle("empty", !$("lValidType").value);
+  document.getElementById("lValidToWrap").classList.toggle("hidden", $("lValidType").value !== "限期");
+});
 $("dept").addEventListener("click", () => { $("dept").innerHTML = '<span class="chip">👥 北斗组（原谢江组）</span>'; });
 
 function mark(k, bad, msg) {
@@ -389,6 +449,8 @@ function validate() {
   const need = (k, cond, msg) => { if (cond) { mark(k, true, msg); errs.push(msg); } else mark(k, false); };
   need("needAgree", !$("needAgree").value, "是否需要签订账期协议为必填项");
   need("isUpdate", !$("isUpdate").value, "是否属于账期更新为必填项");
+  const legacy = acc.some(x => EXCL.includes(x));
+  need("accTypes", !acc.length, "账期类型为必填项");
   need("afc", !$("afc").value.trim(), "AFC客户编码为必填项");
   need("merchant", !/^\d+$/.test($("merchant").value.trim()), "FUND商户ID 须为数字");
   need("biz", !$("biz").value, "子业务为必填项");
@@ -408,6 +470,7 @@ function validate() {
       mark("weekdays", g < 2, msg); if (g < 2) errs.push(msg);
     } else mark("weekdays", false);
   } else if (cycleType === "一个月") need("monthday", !$("monthday").value, "账单生成日为必填项");
+  if (legacy) return errs;
   if (cycleType === "固定天数") {
     const fd = parseInt($("fixedDays").value, 10);
     need("fixedDays", !(fd >= 1 && fd <= 365), "账期天数须为 1 至 365 的整数");
@@ -419,10 +482,18 @@ function validate() {
   } else mark("term", false);
   const gr = $("grace").value.trim();
   need("grace", gr !== "" && (!/^\d+$/.test(gr) || +gr < 1 || +gr > 365), "宽限期须留空或为 1 至 365 的整数");
-  need("limit", !(num($("limit").value) > 0), "授信额度须大于 0");
+  need("limit", acc.includes("额度账期") && !(num($("limit").value) > 0), "选择额度账期时授信额度须大于 0");
   need("validType", !$("validType").value, "账期时效为必填项");
   need("validFrom", !$("validFrom").value, "授信生效日期为必填项");
-  if ($("validType").value === "限期") {
+  if (acc.includes("时间账期")) {
+    const vf2 = $("validFrom").value, vo2 = $("validTo").value;
+    if (!vo2) { mark("validTo", true, "选择时间账期时授信失效日期为必填项"); errs.push("选择时间账期时授信失效日期为必填项"); }
+    else {
+      const gap2 = (new Date(vo2) - new Date(vf2)) / 86400000;
+      need("validTo", gap2 <= 0 || gap2 > 365, "授信失效日期须晚于授信生效日期，且间隔不超过 365 天");
+    }
+  } else mark("validTo", false);
+  if (false) {
     const vf = $("validFrom").value, vo = $("validTo").value;
     if (!vo) { mark("validTo", true, "授信失效日期为必填项"); errs.push("授信失效日期为必填项"); }
     else {
@@ -446,7 +517,8 @@ $("btnSubmit").addEventListener("click", () => {
 });
 function clearAll() {
   ["needAgree","isUpdate","biz","validType","monthday"].forEach(id => { $(id).value = ""; $(id).classList.add("empty"); });
-  ["afc","merchant","custName","orders","daySales","margin","limit","daily","single","term","grace","fixedDays","validTo"].forEach(id => $(id).value = "");
+  ["afc","merchant","custName","orders","daySales","margin","limit","term","grace","fixedDays","validTo","lTerm","lLimit","lValidFrom","lValidTo"].forEach(id => { if ($(id)) $(id).value = ""; });
+  $("lValidType").value = ""; $("lValidType").classList.add("empty"); document.getElementById("lValidToWrap").classList.add("hidden"); acc = []; applyAcc();
   $("status").value = ""; $("reason").value = "";
   $("dept").innerHTML = '<button class="add" type="button">+</button>';
   cycleType = ""; wdays = []; renderWd();
@@ -458,7 +530,7 @@ function clearAll() {
 $("btnClear").addEventListener("click", () => { clearAll(); toast('<div class="t">已清空</div>'); });
 $("btnFill").addEventListener("click", () => {
   clearAll();
-  $("needAgree").value = "否"; $("isUpdate").value = "是";
+  $("needAgree").value = "否"; $("isUpdate").value = "是"; acc = ["时间账期", "额度账期"]; applyAcc();
   $("dept").innerHTML = '<span class="chip">👥 北斗组（原谢江组）</span>';
   $("afc").value = "14374"; $("merchant").value = "14374"; $("biz").value = "履约"; $("biz").classList.remove("empty");
   $("custName").value = "Quirin Eric"; $("firstCoop").value = "2026-01-21"; $("orders").value = "1000";
@@ -466,9 +538,8 @@ $("btnFill").addEventListener("click", () => {
   $("status").value = "Quirin Eric，商户ID14374，主要产品项链，合作超过 11 个月，日均单量 1000，销售额日均 1.1 万美金，平均利润 20%。";
   $("reason").value = "11 月底申请一周账期额度 2 万美元，近期单量上涨，单周销售额约 8 万美元，申请将额度上限调整为 8 万美元。";
   setCycle("一周"); wdays = [1, 3]; renderWd();
-  $("term").value = "5"; $("limit").value = "80000"; $("daily").value = "20000"; $("single").value = "8000";
+  $("term").value = "5"; $("limit").value = "80000";
   $("validType").value = "限期"; $("validType").classList.remove("empty");
-  document.querySelector('[data-k="validTo"]').classList.remove("hidden");
   $("validFrom").value = "2026-11-25"; $("validTo").value = "2027-11-24";
   toast('<div class="t">已填入示例（商户 14374 · 一周两付）</div>');
 });
@@ -479,12 +550,14 @@ $("btnBad").addEventListener("click", () => {
   validate();
   toast('<div class="t" style="color:var(--red)">模拟错误填写已生效</div><ul><li>商户ID 非数字、账期 0、宽限期 400、授信额度 0、有效期跨 3 年、固定天数的账期天数超范围</li></ul>');
 });
-renderWd();
+renderWd(); applyAcc();
 const h = location.hash.slice(1);
 if (h === "filled") $("btnFill").click();
 if (h === "bad") $("btnBad").click();
 if (h === "clean") { document.body.classList.add("notags"); $("btnTags").textContent = "显示改动标记"; }
-if (h === "fixed") { $("cycleType").value = "固定天数"; $("cycleType").classList.remove("empty"); setCycle("固定天数"); }
+if (h === "fixed") { acc = ["时间账期", "额度账期"]; applyAcc(); $("cycleType").value = "固定天数"; $("cycleType").classList.remove("empty"); setCycle("固定天数"); }
+if (h === "stock") { acc = ["备货账期"]; applyAcc(); }
+if (h === "quota") { acc = ["额度账期"]; applyAcc(); }
 </script>
 </body>
 </html>

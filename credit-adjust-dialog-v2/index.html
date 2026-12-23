@@ -89,6 +89,8 @@ textarea.ctl { height: 78px; padding: 7px 10px; resize: none; }
 .f.bad .ctl { border-color: var(--red); }
 .f.bad .err { display: block; }
 .hidden { display: none !important; }
+.f.dis > label { color: #bfbfbf; }
+.f.dis .ctl { background: #f5f5f5; border-color: #e5e6eb; color: #bfbfbf; cursor: not-allowed; }
 .tag { display: inline-flex; align-items: center; height: 17px; font-size: 11px; border-radius: 3px; padding: 0 5px; margin-left: 6px; font-weight: 400; color: #d83931; background: #ffece8; }
 body.notags .tag { display: none; }
 .toggle { position: fixed; right: 18px; top: 14px; z-index: 30; }
@@ -188,10 +190,9 @@ body.notags .tag { display: none; }
         <div class="v" id="cfg" style="margin-top:10px;font-weight:400">当前账号暂无已生效的信用配置。</div>
       </div>
 
-      <div class="f">
+      <div class="f dis">
         <label>有效期状态<span class="tag">新增</span></label>
         <input class="ctl" id="validState" value="-" readonly />
-        <div class="hint">只读，展示该商户当前已生效授信的有效期状态；新授信客户无历史授信时展示「-」</div>
       </div>
 
       <div class="f" data-k="group">

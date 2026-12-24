@@ -235,7 +235,7 @@ $('#scenarioSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#scenarioSeg button').forEach(x => x.classList.toggle('on', x === b));
   state.scenario = b.dataset.scenario;
-  if (!$('#mask').hidden) openWizard();
+  openWizard();
 });
 function toast(msg, warn) {
   const el = document.createElement('div');
@@ -245,3 +245,5 @@ function toast(msg, warn) {
   setTimeout(() => el.remove(), 2400);
 }
 renderChannelTabs(); renderFlows();
+/* 打开页面即展示一键认领弹窗（默认第 1 步），与线上系统截图一致 */
+openWizard();

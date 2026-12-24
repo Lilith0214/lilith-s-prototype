@@ -162,6 +162,7 @@ function renderStep2() {
     <td>${v.no}${v.prepay?'<span class="prepay">预充</span>':''}</td>
     <td>${v.mid} ${v.name}</td><td>${v.line}</td><td>${v.platform}</td>
     <td>${fmt(v.amount, v.cur)}</td><td>${v.created}</td>
+    <td>${v.prepay?'<span class="tag" style="background:#fff7e6;color:#d46b08;border:1px solid #ffd591">是</span>':'否'}</td>
     <td><span class="tag wait">待匹配</span></td></tr>`).join('');
   const prepayTip = hits.some(v => v.prepay)
     ? `<div class="note-orange">⚠ 该商户存在预充的转账审核单，请留意回收预充金额</div>` : '';
@@ -174,8 +175,8 @@ function renderStep2() {
        </div></div></div>`
     + (state.created ? prepayTip
         + `<div class="search-row"><input id="vQuery" placeholder="输入转账审核单号查询" value="${state.query}"/><button class="btn primary" id="btnQuery">查 询</button></div>
-           <table class="grid vtable"><thead><tr><th></th><th>转账审核单号</th><th>商户</th><th>子业务</th><th>渠道</th><th>转账金额</th><th>创建时间</th><th>状态</th></tr></thead>
-           <tbody>${rows || '<tr><td colspan="8" class="empty">该商户暂无可关联的未匹配审核单</td></tr>'}</tbody></table>
+           <table class="grid vtable"><thead><tr><th></th><th>转账审核单号</th><th>商户</th><th>子业务</th><th>渠道</th><th>转账金额</th><th>创建时间</th><th>是否使用预充</th><th>状态</th></tr></thead>
+           <tbody>${rows || '<tr><td colspan="9" class="empty">该商户暂无可关联的未匹配审核单</td></tr>'}</tbody></table>
            <p class="foot-note">仅待匹配且转账币种与流水一致的审核单可关联，默认展示前 50 条。黄色底为推荐命中单（浅橙为当前选中），置顶排序：预充优先 → 金额差额小 → 自然日近 → 创建时间近。</p>`
       : `<div class="note-yellow">未创建：填写新单信息，新建单不参与推荐。</div>
          <div class="form-row">

@@ -176,7 +176,7 @@ function renderStep2() {
         + `<div class="search-row"><input id="vQuery" placeholder="输入转账审核单号查询" value="${state.query}"/><button class="btn primary" id="btnQuery">查 询</button></div>
            <table class="grid vtable"><thead><tr><th></th><th>转账审核单号</th><th>商户</th><th>子业务</th><th>渠道</th><th>转账金额</th><th>创建时间</th><th>状态</th></tr></thead>
            <tbody>${rows || '<tr><td colspan="8" class="empty">该商户暂无可关联的未匹配审核单</td></tr>'}</tbody></table>
-           <p class="foot-note">仅待匹配且转账币种与流水一致的审核单可关联，默认展示前 50 条。绿色底为推荐命中单（置顶排序：预充优先 → 金额差额小 → 自然日近 → 创建时间近）。</p>`
+           <p class="foot-note">仅待匹配且转账币种与流水一致的审核单可关联，默认展示前 50 条。黄色底为推荐命中单（浅橙为当前选中），置顶排序：预充优先 → 金额差额小 → 自然日近 → 创建时间近。</p>`
       : `<div class="note-yellow">未创建：填写新单信息，新建单不参与推荐。</div>
          <div class="form-row">
            <div class="fitem"><label>转账平台</label><input value="${state.flow.p}" disabled/></div>

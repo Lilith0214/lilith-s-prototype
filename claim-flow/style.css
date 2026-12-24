@@ -134,8 +134,8 @@ table.grid{width:max-content;min-width:100%;border-collapse:collapse}
 .search-row{display:flex;gap:8px;margin:10px 0 12px}
 .search-row input{flex:1;border:1px solid var(--bd2);border-radius:6px;padding:7px 10px}
 .vtable td,.vtable th{white-space:normal}
-.vtable tr.hit td{background:#f6ffed}
-.vtable tr.hit.sel td{background:#eaffdf}
+.vtable tr.hit td{background:#fffbe6}
+.vtable tr.hit.sel td{background:#ffe7ba}
 .vtable .prepay{background:#fff7e6;color:#d46b08;border:1px solid #ffd591;border-radius:4px;font-size:11px;padding:0 6px;margin-left:6px}
 .vtable input[type=radio]{accent-color:var(--pri);width:14px;height:14px}
 .empty{padding:26px;text-align:center;color:var(--t3)}

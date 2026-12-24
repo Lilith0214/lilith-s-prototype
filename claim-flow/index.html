@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Fund · 一键认领（推荐转账审核单）</title>
-<link rel="stylesheet" href="style.css?v=2"/>
+<title>Fund · 收款明细 / 一键认领（推荐）</title>
+<link rel="stylesheet" href="style.css?v=4"/>
 </head>
 <body>
 <div class="demo-bar">
@@ -14,8 +14,9 @@
     <button data-scenario="noprepay">无预充命中</button>
     <button data-scenario="miss">无命中</button>
     <button data-scenario="new">未创建</button>
+    <button data-scenario="norec">无推荐命中</button>
   </div>
-  <p class="demo-note">第 2 步演示「流水找转账审核单」：命中单置顶 + 统一高亮，预充单最前置顶并常驻提示，默认选中置顶第一笔（单选）。</p>
+  <p class="demo-note">第 1 步演示「系统推荐认领商户」：流水命中推荐（商户id+业务线）时默认打开使用推荐并预填；第 2 步演示「流水找转账审核单」：命中单置顶+统一高亮，预充单最前置顶并常驻提示，默认选中第一笔（单选）。点击列表「一键认领」打开弹窗；飞书卡片点击同样跳本弹窗。</p>
 </div>
 
 <header class="topbar">
@@ -36,29 +37,41 @@
     <div class="m-sub">预充管理</div><div class="m-sub">Paypal 账单管理</div>
     <div class="m-sub active">收款明细</div>
     <div class="m-group">额度管理 <span>⌃</span></div>
+    <div class="m-sub">额度账单</div><div class="m-sub">信用额度</div>
     <div class="m-group">汇率管理 <span>⌃</span></div>
+    <div class="m-sub">银联汇率</div><div class="m-sub">汇率浮动配置</div><div class="m-sub">源仟亿业务汇率</div>
+    <div class="m-group">履约汇率 <span>⌃</span></div>
+    <div class="m-sub">报价配置</div><div class="m-sub">汇率数据</div><div class="m-sub">履约报价</div>
+    <div class="m-group">信用卡管理 <span>⌃</span></div>
+    <div class="m-sub">Card日消耗</div><div class="m-sub">Card列表</div>
   </aside>
 
   <main class="page">
     <div class="tabs">
-      <span class="tab">工作台 ×</span><span class="tab">交易详情 ×</span><span class="tab">转账审核 ×</span><span class="tab on">收款明细 ×</span>
+      <span class="tab">🗂 工作台 ×</span><span class="tab">交易详情 ×</span><span class="tab">转账审核 ×</span><span class="tab on">📄 收款明细 ×</span>
     </div>
-    <div class="filters">
-      <label>账户别名<input placeholder="请选择账户别名"/></label>
-      <label>主体名称<input placeholder="选择主体名称"/></label>
-      <label>交易时间<input placeholder="2026-11-25 → 2026-12-24"/></label>
-      <label>认领类型<input placeholder="选择认领类型"/></label>
-      <div class="f-btns"><button class="btn primary">搜 索</button><button class="btn">重 置</button><span class="fold">展开 ⌄</span></div>
+
+    <div class="filters" id="filters"></div>
+
+    <div class="channel-row">
+      <div class="channel-tabs" id="channelTabs"></div>
+      <div class="ch-btns"><button class="btn">手动上传Excel</button><button class="btn">下载Excel模版</button><button class="btn primary">⬆ 导出数据</button></div>
     </div>
-    <div class="channel-tabs" id="channelTabs"></div>
+
     <div class="table-wrap">
-      <table class="grid">
-        <thead><tr>
-          <th>支付平台</th><th>账户别名</th><th>主体名称</th><th>交易ID</th><th>交易时间（UTC+8）</th><th>币种</th><th>金额</th><th>认领类型</th><th>认领业务</th><th>认领状态</th><th>操作</th>
-        </tr></thead>
-        <tbody id="flowRows"></tbody>
-      </table>
-      <div class="pager">共 5732 条记录 <select><option>20条/页</option></select> <span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">›</span></div>
+      <div class="scroller">
+        <table class="grid">
+          <thead><tr>
+            <th>支付平台</th><th>账户别名</th><th>主体名称</th><th>交易ID</th><th>交易时间（UTC+8）</th><th>币种</th><th>金额</th>
+            <th>认领类型</th><th>认领业务</th><th>业务经理</th><th>业务员</th><th>应收单标记</th><th>手续费</th>
+            <th>付款方名称</th><th>付款方账号</th><th>电商平台/支付网关</th><th>收款人店铺</th><th>附言</th><th>数据源</th><th>操作</th>
+          </tr></thead>
+          <tbody id="flowRows"></tbody>
+        </table>
+      </div>
+      <div class="pager">共 8685 条记录 <select><option>20条/页</option></select>
+        <span class="pg">«</span><span class="pg">‹</span><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">4</span><span class="pg">5</span><span class="pg">›</span><span class="pg">»</span>
+      </div>
     </div>
   </main>
 </div>
@@ -67,13 +80,11 @@
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-head"><b>一键认领</b><button class="x" id="btnClose">×</button></div>
     <div class="stepper">
-      <div class="st done" data-step="1"><i>1</i><span>认领信息</span></div><em class="line"></em>
+      <div class="st on" data-step="1"><i>1</i><span>认领信息</span></div><em class="line"></em>
       <div class="st" data-step="2"><i>2</i><span>转账审核单</span></div><em class="line"></em>
       <div class="st" data-step="3"><i>3</i><span>入账确认</span></div>
     </div>
-
     <div class="step-body" id="stepBody"></div>
-
     <div class="modal-foot">
       <button class="btn" id="btnPrev">上一步</button>
       <button class="btn" id="btnCancel">取 消</button>
@@ -84,6 +95,6 @@
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

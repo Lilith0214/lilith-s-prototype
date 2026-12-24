@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Fund · 一键认领（推荐转账审核单）</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="demo-bar">
+  <span class="demo-label">原型场景</span>
+  <div class="demo-seg" id="scenarioSeg">
+    <button class="on" data-scenario="prepay">预充命中</button>
+    <button data-scenario="noprepay">无预充命中</button>
+    <button data-scenario="miss">无命中</button>
+    <button data-scenario="new">未创建</button>
+  </div>
+  <p class="demo-note">第 2 步演示「流水找转账审核单」：命中单置顶 + 统一高亮，预充单最前置顶并常驻提示，默认选中置顶第一笔（单选）。</p>
+</div>
+
+<header class="topbar">
+  <div class="brand"><span class="logo">S</span><b>Fund</b></div>
+  <nav class="crumb">Fund <i>›</i> 业务入账 <i>›</i> 收款明细</nav>
+  <div class="top-icons"><span>🔍 搜索</span><span>⌘K</span><span>🌙</span><span>🔔</span><span class="avatar">梁</span></div>
+</header>
+
+<div class="layout">
+  <aside class="menu">
+    <div class="m-item">🗂 工作台</div>
+    <div class="m-group">商户管理 <span>⌃</span></div>
+    <div class="m-sub">商户管理</div><div class="m-sub">期初余额记录</div><div class="m-sub">账户调拨列表</div>
+    <div class="m-group">交易管理 <span>⌃</span></div>
+    <div class="m-sub">交易管理</div><div class="m-sub">交易详情</div>
+    <div class="m-group open">业务入账 <span>⌄</span></div>
+    <div class="m-sub">在线充值</div><div class="m-sub">转账审核</div><div class="m-sub">预充追踪</div>
+    <div class="m-sub">预充管理</div><div class="m-sub">Paypal 账单管理</div>
+    <div class="m-sub active">收款明细</div>
+    <div class="m-group">额度管理 <span>⌃</span></div>
+    <div class="m-group">汇率管理 <span>⌃</span></div>
+  </aside>
+
+  <main class="page">
+    <div class="tabs">
+      <span class="tab">工作台 ×</span><span class="tab">交易详情 ×</span><span class="tab">转账审核 ×</span><span class="tab on">收款明细 ×</span>
+    </div>
+    <div class="filters">
+      <label>账户别名<input placeholder="请选择账户别名"/></label>
+      <label>主体名称<input placeholder="选择主体名称"/></label>
+      <label>交易时间<input placeholder="2026-11-25 → 2026-12-24"/></label>
+      <label>认领类型<input placeholder="选择认领类型"/></label>
+      <div class="f-btns"><button class="btn primary">搜 索</button><button class="btn">重 置</button><span class="fold">展开 ⌄</span></div>
+    </div>
+    <div class="channel-tabs" id="channelTabs"></div>
+    <div class="table-wrap">
+      <table class="grid">
+        <thead><tr>
+          <th>支付平台</th><th>账户别名</th><th>主体名称</th><th>交易ID</th><th>交易时间（UTC+8）</th><th>币种</th><th>金额</th><th>认领类型</th><th>认领业务</th><th>认领状态</th><th>操作</th>
+        </tr></thead>
+        <tbody id="flowRows"></tbody>
+      </table>
+      <div class="pager">共 5732 条记录 <select><option>20条/页</option></select> <span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">›</span></div>
+    </div>
+  </main>
+</div>
+
+<div class="mask" id="mask" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><b>一键认领</b><button class="x" id="btnClose">×</button></div>
+    <div class="stepper">
+      <div class="st done" data-step="1"><i>1</i><span>认领信息</span></div><em class="line"></em>
+      <div class="st" data-step="2"><i>2</i><span>转账审核单</span></div><em class="line"></em>
+      <div class="st" data-step="3"><i>3</i><span>入账确认</span></div>
+    </div>
+
+    <div class="step-body" id="stepBody"></div>
+
+    <div class="modal-foot">
+      <button class="btn" id="btnPrev">上一步</button>
+      <button class="btn" id="btnCancel">取 消</button>
+      <button class="btn primary" id="btnNext">下一步</button>
+      <button class="btn primary" id="btnConfirm" hidden>确认认领</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

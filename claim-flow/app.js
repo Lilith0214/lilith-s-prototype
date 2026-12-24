@@ -29,6 +29,12 @@ const VOUCHERS = {
     {no:'2136051797606969366', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:210.00, created:'2026-12-10 11:30', prepay:false},
     {no:'2136051797606969377', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:216.90, created:'2026-12-23 17:21', prepay:false},
     {no:'2136051797606969388', mid:'19001', name:'STEINBERG LLC', line:'履约', platform:'Worldfirst', cur:'USD', amount:214.50, created:'2026-12-24 08:15', prepay:false},
+    {no:'2136051797606969391', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:180.00, created:'2026-12-19 10:05', prepay:false},
+    {no:'2136051797606969392', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:220.00, created:'2026-12-18 16:47', prepay:false},
+    {no:'2136051797606969393', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:250.00, created:'2026-12-16 09:12', prepay:false},
+    {no:'2136051797606969394', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:199.99, created:'2026-12-15 13:38', prepay:false},
+    {no:'2136051797606969395', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:300.00, created:'2026-12-12 11:26', prepay:false},
+    {no:'2136051797606969396', mid:'18872', name:'Alexandre--身体油--Enna', line:'履约', platform:'Worldfirst', cur:'USD', amount:150.00, created:'2026-12-08 15:52', prepay:false},
   ],
   '14638': [
     {no:'2136052306854195311', mid:'14638', name:'Nick', line:'履约', platform:'Worldfirst', cur:'USD', amount:3960.00, created:'2026-12-22 16:40', prepay:true},
@@ -175,8 +181,8 @@ function renderStep2() {
        </div></div></div>`
     + (state.created ? prepayTip
         + `<div class="search-row"><input id="vQuery" placeholder="输入转账审核单号查询" value="${state.query}"/><button class="btn primary" id="btnQuery">查 询</button></div>
-           <table class="grid vtable"><thead><tr><th></th><th>转账审核单号</th><th>商户</th><th>子业务</th><th>渠道</th><th>转账金额</th><th>创建时间</th><th>是否使用预充</th><th>状态</th></tr></thead>
-           <tbody>${rows || '<tr><td colspan="9" class="empty">该商户暂无可关联的未匹配审核单</td></tr>'}</tbody></table>
+           <div class="vscroll"><table class="grid vtable"><thead><tr><th></th><th>转账审核单号</th><th>商户</th><th>子业务</th><th>渠道</th><th>转账金额</th><th>创建时间</th><th>是否使用预充</th><th>状态</th></tr></thead>
+           <tbody>${rows || '<tr><td colspan="9" class="empty">该商户暂无可关联的未匹配审核单</td></tr>'}</tbody></table></div>
            <p class="foot-note">仅待匹配且转账币种与流水一致的审核单可关联，默认展示前 50 条。黄色底为推荐命中单（浅橙为当前选中），置顶排序：预充优先 → 金额差额小 → 自然日近 → 创建时间近。</p>`
       : `<div class="note-yellow">未创建：填写新单信息，新建单不参与推荐。</div>
          <div class="form-row">
@@ -216,7 +222,8 @@ function renderWizard() {
     el.classList.toggle('done', n < state.step);
     el.querySelector('i').textContent = n < state.step ? '✓' : n;
   });
-  $('#stepBody').innerHTML = state.step === 1 ? renderStep1() : state.step === 2 ? renderStep2() : renderStep3();
+  const body = state.step === 1 ? renderStep1() : state.step === 2 ? renderStep2() : renderStep3();
+  $('#stepBody').innerHTML = `<div class="pane${state.step === 2 ? ' fix' : ''}">${body}</div>`;
   $('#btnPrev').style.display = state.step === 1 ? 'none' : '';
   $('#btnCancel').style.display = state.step === 1 ? '' : 'none';
   $('#btnNext').hidden = state.step === 3;

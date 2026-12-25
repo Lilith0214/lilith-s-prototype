@@ -298,16 +298,19 @@ textarea.ctl{height:88px;padding:10px 12px;resize:vertical;font-family:inherit}
     <select class="ctl" id="mType" style="margin-bottom:12px"><option value="">请选择标记类型</option><option>履约业务 / 收款</option><option>履约业务 / 付款</option><option>广告业务 / 收款</option><option>广告业务 / 付款</option><option>拒付 / 扣款</option></select>
     <div class="mlabel"><span class="req">*</span>修改原因</div>
     <textarea class="ctl" id="mText" placeholder="请输入修改原因"></textarea>
-    <div class="mcheck">
-      <label><input type="checkbox" id="mAbn">标记为异常流水</label>
-      <span class="mhint">归集至【流水监控日报 · 异常流水明细】，异常类型＝手工确认异常；收付流水页面本身不新增字段或标签</span>
-    </div>
-    <div class="mreason" id="mReasonWrap" style="display:none">
-      <div class="mlabel">标记理由（选填）</div>
-      <textarea class="ctl" id="mReason" placeholder="选填，如：疑似恶意退款 / 客户争议判负待复核"></textarea>
-    </div>
   </div>
   <div class="mfoot"><button class="btn" id="mCancel">取 消</button><button class="btn primary" id="mOk">确 认</button></div>
+</div>
+<!-- confirm abnormal modal -->
+<div class="modal" id="abnModal">
+  <div class="mhead">确认异常<button class="dclose" id="aClose">✕</button></div>
+  <div class="mbody">
+    <div class="mctx" id="aCtx"></div>
+    <div class="mlabel"><span class="req">*</span>标记异常理由</div>
+    <textarea class="ctl" id="aReason" placeholder="必填，如：客户争议判负 / 疑似恶意退款 / 异常扣款待核查"></textarea>
+    <span class="mhint">确认后将归集至【流水监控日报 · 异常流水明细】，异常类型＝手工确认异常；收付流水页面本身不新增字段或标签</span>
+  </div>
+  <div class="mfoot"><button class="btn" id="aCancel">取 消</button><button class="btn primary" id="aOk">确认异常</button></div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -410,7 +413,7 @@ function render(){
   $("body").innerHTML=rows.map((r,i)=>{
     const idx=DATA.indexOf(r);
     return `<tr data-i="${idx}">`+COLS.map(c=>`<td class="${c.al||""}">${cellHtml(c,r)}</td>`).join("")+
-    `<td class="ops"><span class="oplink" data-act="mark">标记</span><span class="oplink dis" data-act="receipt">下载回单</span></td></tr>`;
+    `<td class="ops"><span class="oplink" data-act="mark">标记</span><span class="oplink" data-act="abn">确认异常</span><span class="oplink dis" data-act="receipt">下载回单</span></td></tr>`;
   }).join("")||`<tr><td colspan="${COLS.length+1}" style="padding:40px;color:var(--faint)">暂无匹配数据，请调整筛选条件</td></tr>`;
   $("totalTxt").textContent=`共 ${total} 条记录`;
   renderPages(pages);
@@ -436,6 +439,7 @@ $("body").onclick=e=>{
   const tr=e.target.closest("tr[data-i]");if(!tr)return;
   const act=e.target.dataset.act;
   if(act==="mark"){openMark(+tr.dataset.i);return}
+  if(act==="abn"){openAbn(+tr.dataset.i);return}
   if(act==="receipt"){toast("原型演示：真实系统将下载该流水的回单 PDF");return}
   openDrawer(+tr.dataset.i);
 };
@@ -457,41 +461,43 @@ function openDrawer(i){
     `<div style="margin-top:18px;display:flex;gap:10px"><button class="btn primary" onclick="toast('原型演示：进入标记流程')">标 记</button><button class="btn" onclick="toast('原型演示：下载回单')">下载回单</button></div>`;
   $("drawer").classList.add("show");$("mask").classList.add("show");
 }
-function closeAll(){$("drawer").classList.remove("show");$("mask").classList.remove("show");$("markModal").classList.remove("show")}
+function closeAll(){$("drawer").classList.remove("show");$("markModal").classList.remove("show");$("abnModal").classList.remove("show");$("mask").classList.remove("show")}
 $("dClose").onclick=closeAll;$("mask").onclick=closeAll;
 /* mark modal */
 let markIdx=null;
 function openMark(i){markIdx=i;const r=DATA[i];
   $("mCtx").innerHTML=`交易号 <b class="mono">${esc(r["交易号"])}</b><br><b>${esc(r["主体名称"])}</b> · ${esc(r["支付平台"])} · ${esc(r["账户号"])} · ${esc(r["币种"])} <b class="num">${esc(r["金额"])}</b><br>当前科目：<b>${esc(r["一级科目"]||"—")}</b> / <b>${esc(r["二级科目"]||"—")}</b>`;
-  $("mType").value=r._markType||"";$("mText").value=r._mark||"";$("mAbn").checked=false;$("mReason").value="";$("mReasonWrap").style.display="none";
+  $("mType").value=r._markType||"";$("mText").value=r._mark||"";
   $("markModal").classList.add("show");$("mask").classList.add("show")}
-$("mAbn").onchange=()=>{$("mReasonWrap").style.display=$("mAbn").checked?"":"none"};
+let abnIdx=null;
+function openAbn(i){abnIdx=i;const r=DATA[i];
+  $("aCtx").innerHTML=`交易号 <b class="mono">${esc(r["交易号"])}</b><br><b>${esc(r["主体名称"])}</b> · ${esc(r["支付平台"])} · ${esc(r["账户号"])} · ${esc(r["币种"])} <b class="num">${esc(r["金额"])}</b><br>交易信息：<b>${esc(String(r["交易信息"]).slice(0,64))}</b>`;
+  $("aReason").value="";$("abnModal").classList.add("show");$("mask").classList.add("show")}
+$("aClose").onclick=closeAll;$("aCancel").onclick=closeAll;
+$("aOk").onclick=()=>{
+  if(abnIdx==null){closeAll();return}
+  const reason=$("aReason").value.trim();
+  if(!reason){toast("请填写标记异常理由（必填）");return}
+  const r=DATA[abnIdx];
+  const amtN=parseFloat(String(r["金额"]).replace(/,/g,""));
+  const cands=DATA.filter(x=>x!==r&&x["支付平台"]===r["支付平台"]&&x["币种"]===r["币种"]&&x["二级科目"]==="收款"
+    &&Math.abs(parseFloat(String(x["金额"]).replace(/,/g,"")))===Math.abs(amtN)
+    &&x["发生日期"].slice(0,10)>=shiftDate(r["发生日期"].slice(0,10),-14)&&x["发生日期"].slice(0,10)<=r["发生日期"].slice(0,10))
+    .map(x=>({ch:x["支付平台"],id:x["交易号"],time:x["发生日期"],ccy:x["币种"],amt:x["金额"],
+      ctype:x["认领状态"]==="已认领"?"认领业务":"—",cbiz:x["认领业务"]||"—",bmanager:"—",bstaff:"—",fee:"—",
+      payer:"—",payerAcct:"—",claimTime:"—",claim:x["认领状态"]==="已认领"?"已认领":"未认领",
+      mid:x["认领商户ID"]||"",mch:x["认领商户"]||"",remark:x["备注"]||"—",payRemark:"—"}));
+  const flow={date:r["发生日期"],ch:r["支付平台"],acct:r["账户号"],acctId:"—",biz:"—",type:"手工确认异常",mch:"",mid:"",
+    txn:r["交易信息"],amt:amtN,ccy:r["币种"],relTxn:null,cands:cands,status:"待复核",mark:"",
+    abnReason:reason,op:"",matchTime:"",matchStatus:"未匹配",manual:true,src:"收付流水确认异常"};
+  try{const list=JSON.parse(localStorage.getItem("manualAbnormalFlows")||"[]");
+    if(!list.some(f=>f.txn===flow.txn&&f.date===flow.date)){list.push(flow);localStorage.setItem("manualAbnormalFlows",JSON.stringify(list))}}catch(e){}
+  closeAll();render();
+  toast("已确认异常流水，可在【流水监控日报 · 异常流水明细】查看（类型：手工确认异常）");
+};
 function shiftDate(d,n){const t=new Date(d+"T00:00:00");t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)}
 $("mClose").onclick=closeAll;$("mCancel").onclick=closeAll;
-$("mOk").onclick=()=>{
-  if(markIdx==null){closeAll();return}
-  const r=DATA[markIdx];
-  r._mark=$("mText").value;r._markType=$("mType").value;
-  let abn=false;
-  if($("mAbn").checked){
-    const amtN=parseFloat(String(r["金额"]).replace(/,/g,""));
-    const cands=DATA.filter(x=>x!==r&&x["支付平台"]===r["支付平台"]&&x["币种"]===r["币种"]&&x["二级科目"]==="收款"
-      &&Math.abs(parseFloat(String(x["金额"]).replace(/,/g,"")))===Math.abs(amtN)
-      &&x["发生日期"].slice(0,10)>=shiftDate(r["发生日期"].slice(0,10),-14)&&x["发生日期"].slice(0,10)<=r["发生日期"].slice(0,10))
-      .map(x=>({ch:x["支付平台"],id:x["交易号"],time:x["发生日期"],ccy:x["币种"],amt:x["金额"],
-        ctype:x["认领状态"]==="已认领"?"认领业务":"—",cbiz:x["认领业务"]||"—",bmanager:"—",bstaff:"—",fee:"—",
-        payer:"—",payerAcct:"—",claimTime:"—",claim:x["认领状态"]==="已认领"?"已认领":"未认领",
-        mid:x["认领商户ID"]||"",mch:x["认领商户"]||"",remark:x["备注"]||"—",payRemark:"—"}));
-    const flow={date:r["发生日期"],ch:r["支付平台"],acct:r["账户号"],acctId:"—",biz:"—",type:"手工确认异常",mch:"",mid:"",
-      txn:r["交易信息"],amt:amtN,ccy:r["币种"],relTxn:null,cands:cands,status:"待复核",mark:$("mReason").value.trim(),manual:true,src:"收付流水标记"};
-    try{const list=JSON.parse(localStorage.getItem("manualAbnormalFlows")||"[]");
-      if(!list.some(f=>f.txn===flow.txn&&f.date===flow.date)){list.push(flow);localStorage.setItem("manualAbnormalFlows",JSON.stringify(list))}
-      abn=true}catch(e){}
-  }
-  closeAll();render();
-  if(abn)toast("已标记为异常流水，可在【流水监控日报 · 异常流水明细】查看（类型：手工确认异常）");
-  else toast($("mType").value?`标记成功（${$("mType").value}）`:"标记成功（原型演示）");
-};
+$("mOk").onclick=()=>{if(markIdx!=null){DATA[markIdx]._mark=$("mText").value;DATA[markIdx]._markType=$("mType").value}closeAll();render();toast($("mType").value?`标记成功（${$("mType").value}）`:"标记成功（原型演示）")};
 /* export CSV (24 原字段 + 回单/标记新增列, filtered rows) */
 $("btnExport").onclick=()=>{
   const EXHEAD=HEADERS.concat(["是否已生成回单凭证","标记类型","标记说明"]);
